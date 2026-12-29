@@ -1,0 +1,21 @@
+{
+  "name": "mesozoico",
+  "version": "1.0.0",
+  "description": "Mesozoico · Sala de dinosaurios en 3D del Museo de Mundos",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node pruebas/test.mjs",
+    "miniaturas": "node pruebas/modelos.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/fraunces": "6.0.2",
+    "esbuild": "0.28.2",
+    "lucide": "1.96.0",
+    "puppeteer-core": "24.43.1",
+    "three": "0.187.0"
+  },
+  "private": true,
+  "type": "module"
+}

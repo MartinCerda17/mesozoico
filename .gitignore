@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+pruebas/*.png
+pruebas/*.jpg
+pruebas/postal.mjs
+pruebas/planeta.mjs
