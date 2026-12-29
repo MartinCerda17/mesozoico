@@ -81,6 +81,13 @@ try{
  await click('how');assert.equal(await n('.refs a'),5)
  await click('dismiss')
  console.log('Noche, lluvia, temperatura, sonido y recorrido OK')
+ // juego: comida, rocas, coletazo, caricia y arrastre no deben dejar errores
+ for(const k of ['comida','rocas','cola','call'])await click(k,420)
+ await p.mouse.click(660,330);await p.mouse.click(420,470)
+ await p.mouse.move(600,260);await p.mouse.down();await p.mouse.move(760,280,{steps:6});await p.mouse.up()
+ assert.equal(await p.$('#studio:not([hidden])'),null)
+ await delay(900);await snap('juego')
+ console.log('Comida, rocas, coletazo, caricia y arrastre OK')
  const ids=new Set()
  for(let i=0;i<3;i++){
   await click('era:'+i)
@@ -88,7 +95,7 @@ try{
    await click(key);await click('open')
    const t=await txt('#file h2');ids.add(t)
    assert.equal(await n('#file .chip'),2)
-   assert.match(await p.$eval('#file a',a=>a.href),/nhm.ac.uk/)
+   assert.match(await p.$eval('#file a[target=_blank]',a=>a.href),/nhm.ac.uk/)
    await click('part:1')
    await click('back')
   }
@@ -101,7 +108,7 @@ try{
   const conflicts=await p.evaluate(()=>{
    const rect=id=>document.getElementById(id).getBoundingClientRect()
    const collision=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
-   return [['motion','identity'],['weather','heading'],['dock','motion']].filter(pair=>collision(...pair.map(rect)))
+   return [['motion','identity'],['weather','heading'],['dock','motion'],['juega','motion'],['juega','weather'],['juega','identity'],['juega','heading']].filter(pair=>collision(...pair.map(rect)))
   })
   if(conflicts.length)console.warn('Revisar',w,conflicts)
   await snap('ancho'+w)

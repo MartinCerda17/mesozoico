@@ -1,10 +1,18 @@
 # Mesozoico
 
-**[Entrar al valle](https://martincerda17.github.io/mesozoico/)** · [Abrir el reto en clase](https://martincerda17.github.io/mesozoico/#clase) · [Comparar tamaños](https://martincerda17.github.io/mesozoico/#comparar) · [Museo de Mundos](https://martincerda17.github.io/)
+**[Entrar al valle](https://martincerda17.github.io/mesozoico/)** · [Abrir el reto en clase](https://martincerda17.github.io/mesozoico/#clase) · [Comparar tamaños](https://martincerda17.github.io/mesozoico/#comparar) · [Ver dónde los encontraron](https://martincerda17.github.io/meridiano/#dinos) · [Museo de Mundos](https://martincerda17.github.io/)
 
 Explora 15 dinosaurios del Triásico, Jurásico y Cretácico. Toca el nombre del periodo para seleccionar una etapa con ejemplares disponibles. El recorrido automático avanza desde los más antiguos. Los animales que aparecen juntos representan faunas compatibles en tiempo y región.
 
-![Stegosaurus en el valle](docs/valle.jpg)
+![Tyrannosaurus rex en el bosque](docs/valle.jpg)
+
+## Juega con ellos
+
+- **Rugir** (`R`) llama al animal. Los demás voltean y el suelo vibra.
+- **Alimentar** (`C`) suelta carne, peces u hojas según la dieta. El alimento cae, rueda y el dinosaurio va por él.
+- **Coletazo** (`V`) mueve la cola con fuerza y empuja lo que encuentra.
+- **Rocas** (`X`) deja caer piedras que chocan con el cuerpo, el piso y entre ellas.
+- Toca al animal para acariciarlo. En **Ver en el mapamundi** se abre el sitio de sus fósiles en Meridiano.
 
 ## Una actividad para el salón
 
@@ -25,13 +33,16 @@ El tamaño del modelo se adapta al encuadre. Usa las barras de comparación para
 
 ## Desarrollo
 
-Se puede abrir `docs/index.html` directamente en un navegador moderno con WebGL 2. El archivo incluye los modelos, las fichas, las miniaturas y las fuentes tipográficas. No requiere conexión para explorar la sala. Los marcadores se guardan localmente en el navegador.
+Se puede abrir `docs/index.html` directamente en un navegador moderno con WebGL 2. La carpeta `docs/modelos` contiene un paquete por animal, de unos 4 MB, que se carga al elegirlo. Copia `docs` completa si la llevas a otra computadora. No requiere conexión para explorar la sala. Los marcadores se guardan localmente en el navegador.
 
-Con Node.js 22 y Chrome instalados, ejecuta `npm ci`, `npm run build` y `npm test`. Si Chrome está en otra ruta, define la variable `CHROME_PATH`. Usa `npm run miniaturas` antes de compilar si cambias las formas de los animales. GitHub Pages sirve la carpeta `docs` de la rama principal.
+Con Node.js 22 y Chrome instalados, ejecuta `npm ci`, `npm run build` y `npm test`. Si Chrome está en otra ruta, define la variable `CHROME_PATH`. Usa `npm run miniaturas` antes de compilar si cambias las formas de los animales. Los modelos se esculpen y texturizan con los programas de `taller`, que necesitan Blender 5.3. GitHub Pages sirve la carpeta `docs` de la rama principal.
 
 - `src/atlas.js` contiene las fichas y la línea del tiempo.
-- `src/fauna.js` y `src/piel.js` generan las formas, los movimientos y el relieve de la piel.
-- `src/escena.js`, `src/lente.js` y `src/bosque.js` controlan la cámara, la iluminación, las plantas y el clima.
+- `src/animal.js` carga cada modelo y calcula la marcha, la respiración, la mirada y la cola.
+- `src/fisica.js` resuelve los choques de rocas y alimento con el terreno y el cuerpo.
+- `src/escena.js`, `src/lente.js`, `src/luz.js` y `src/mundo.js` controlan la cámara, la iluminación, el terreno, las plantas y el clima.
+- `src/estudio.js` prepara el visor 3D. `src/aves.js` mueve los pterosaurios.
+- `pruebas/marcha.mjs` genera las tiras animadas que usa Meridiano.
 - `src/sonido.js` sintetiza los efectos de sonido al solicitarlos.
 - `src/main.js` controla la navegación y las actividades.
 

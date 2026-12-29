@@ -2,7 +2,7 @@ import {eras,list,groups,selected} from './atlas.js'
 import pics from './animales.json'
 import {habitat} from './escena.js'
 import {atmosphere} from './sonido.js'
-import { Trees, LibraryBig, Ruler, GraduationCap, Sun, Volume2, VolumeX, Maximize, Minimize, MoonStar, CloudRain, Thermometer, X, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Play, Pause, AudioLines, Rotate3D, ZoomIn, ZoomOut, LocateFixed, Box, Leaf, Beef, ArrowUpRight, ArrowLeft, Bookmark, Check, Wind, Clock3, MapPin, Search, Lightbulb, Info, Earth, RefreshCw, Eye, Expand, Star, Sparkles, SunMoon, Footprints, BookOpen, Camera, Share2, Shuffle, CloudSun, MousePointerClick, Move3D, CircleHelp, Mouse, CirclePlay, CirclePause } from 'lucide'
+import { Trees, LibraryBig, Ruler, GraduationCap, Sun, Volume2, VolumeX, Maximize, Minimize, MoonStar, CloudRain, Thermometer, X, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Play, Pause, AudioLines, Rotate3D, ZoomIn, ZoomOut, LocateFixed, Box, Leaf, Beef, ArrowUpRight, ArrowLeft, Bookmark, Check, Wind, Clock3, MapPin, Search, Lightbulb, Info, Earth, RefreshCw, Eye, Expand, Star, Sparkles, SunMoon, Footprints, BookOpen, Camera, Share2, Shuffle, CloudSun, MousePointerClick, Move3D, CircleHelp, Mouse, Fish, Mountain, Globe, CirclePlay, CirclePause } from 'lucide'
 const $=id=>document.getElementById(id), canvas=$('jungle')
 const footprint='<svg width="40" height="42" viewBox="0 0 46 46" fill="currentColor" aria-hidden="true"><g transform="rotate(18,23,23)"><path d="M17 36C16 32 13 27 10 23Q5 19 4 10Q10 11 16 18Q21 26 20 15C19 10 20 4 24 0C28 5 29 10 27 17Q26 25 31 18Q37 10 43 10Q42 18 36 24C32 28 31 30 30 35Q32 44 23 44Q14 44 17 36"/></g></svg>'
 function I(ic,size=18){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic.map(([tag,a])=>'<'+tag+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
@@ -11,7 +11,9 @@ const btn=(id,v,cls='',label='',active=null)=>`<button type="button" data-go="${
 const icon=(n,ic,label,active=null)=>btn(n,I(ic,19),'circle',label,active)
 const ext=(name,url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${I(ArrowUpRight,14)}</a>`
 const img=d=>`<img src="${pics[d.id]}" alt="">`
-const museum='https://martincerda17.github.io/'
+const museum='https://martincerda17.github.io/',local=location.protocol==='file:'
+const mapa=id=>(local?'../../'+(location.pathname.includes('Mesozoico-v2')?'Meridiano-v2':'Meridiano-publico')+'/docs/index.html':museum+'meridiano/')+'#dinos'+(id?'/'+id:'')
+const colaSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c7 1 11-2 11-7 0-3 1.500-4.500 3.500-4.500"/><circle cx="19.300" cy="6.200" r="2.200"/><path d="M4 10a13 13 0 0 1 6-6M7.500 13a8 8 0 0 1 3.500-4.500"/></svg>'
 const audio=atmosphere()
 const env={temp:26,night:false,rain:false,auto:true}
 let g,d=selected(location.hash.slice(1).split('/')[0])||selected('stegosaurus'),sound=false,modal='',part=0,rate=1,saved=[],nightOffset=0,timer=0,story=false,tour=0,filter=-1,quiz=0,score=0,currentQuestion,answered=false,lesson='reto',comparison=[d.index,9],lastFocus,marker,first=true
@@ -23,25 +25,30 @@ const header=()=>{
  <nav>${[['home',Trees,'Hábitat'],['catalog',LibraryBig,'Dinosaurios'],['compare',Ruler,'Comparar'],['class',GraduationCap,'Modo clase']].map(([id,ic,title])=>btn(id,I(ic,18)+'<span>'+title+'</span>',(id===(modal||'home')?'active':''),title)).join('')}</nav>
  <div class="top-actions">${icon('how',Info,'Guía y fuentes')}${icon('sound',sound?Volume2:VolumeX,sound?'Silenciar':'Activar sonidos del bosque',sound)}${icon('fullscreen',document.fullscreenElement?Minimize:Maximize,'Pantalla completa')}</div>`
 }
-function note(txt){
+function note(txt,ms=2700){
  $('message').hidden=false;$('message').textContent=txt
- clearTimeout(timer);timer=setTimeout(()=>$('message').hidden=true,2700)
+ clearTimeout(timer);timer=setTimeout(()=>$('message').hidden=true,ms)
 }
 function heading(){
  const era=eras[d.era]
  document.documentElement.style.setProperty('--era',era.color)
- $('heading').innerHTML=`<div class="eyebrow"><i></i>Hace ${d.age} millones de años</div>${btn('period',era.name+I(ChevronDown,23),'eraName','Conoce el '+era.name)}<div class="site">${I(MapPin,15)}${era.place}</div>`
+ $('heading').innerHTML=`<div class="eyebrow"><i></i>Hace ${d.age} millones de años</div>${btn('period',era.name+I(ChevronDown,23),'eraName','Conoce el '+era.name)}<a class="site" href="${mapa(d.id)}" title="Ver en el mapamundi dónde se hallaron sus fósiles">${I(Globe,15)}Fósiles en ${d.place}${I(ArrowUpRight,14)}</a>`
 }
 function atmosphereUI(){
  document.body.classList.toggle('night',env.night);document.body.classList.toggle('rain',env.rain)
  $('weather').innerHTML=`<div class="glass climate">${icon('day',Sun,'Día',!env.night)}${icon('night',MoonStar,'Noche',env.night)}<i></i>${icon('rain',CloudRain,'Activar o detener lluvia',env.rain)}<i></i>${btn('climate',I(Thermometer,17)+'<span id="temp">'+env.temp+'°C</span>'+I(ChevronDown,14),'temp','Temperatura y clima')}</div>`
 }
 function transport(){
- $('motion').innerHTML=`<div class="glass pads">${icon('call',AudioLines,'Ver y escuchar una llamada ilustrativa')}${icon('pause',g.paused?Play:Pause,g.paused?'Reanudar':'Pausar')}${btn('rate',rate+'×','circle','Velocidad de marcha')}<i></i>${icon('out',ZoomOut,'Alejar')}${icon('in',ZoomIn,'Acercar')}${icon('hide',Expand,'Ocultar interfaz')}</div>`
+ $('motion').innerHTML=`<div class="glass pads">${icon('pause',g.paused?Play:Pause,g.paused?'Reanudar':'Pausar')}${btn('rate',rate+'×','circle','Velocidad de marcha')}<i></i>${icon('out',ZoomOut,'Alejar')}${icon('in',ZoomIn,'Acercar')}${icon('hide',Expand,'Ocultar interfaz')}</div>`
+}
+function juegos(){
+ const b=(id,ic,t,l)=>btn(id,'<i>'+ic+'</i><span>'+t+'</span>','jugar',l)
+ $('juega').innerHTML=b('call',I(AudioLines,22),'Rugir','Hacer que '+d.name+' llame (tecla R)')+b('comida',I(d.id==='spinosaurus'?Fish:d.meat?Beef:Leaf,22),'Alimentar','Darle de comer a '+d.name+' (tecla C)')+b('cola',colaSvg,'Coletazo','Dar un coletazo (tecla V)')+b('rocas',I(Mountain,22),'Rocas','Soltar rocas (tecla X)')
 }
 const facts=a=>`<div class="facts"><span>${I(a.meat?Beef:Leaf,16)}${a.diet}</span><span>${I(Ruler,16)}≈ ${a.length} m</span><span>${I(Footprints,16)}${a.legs} patas</span></div>`
 function selection(){
  const e=eras[d.era],set=groups[d.era]
+ juegos()
  $('identity').innerHTML=`<div><h1>${d.name}</h1>${facts(d)}</div>${btn('open',I(Box,18)+'Explorar en 3D'+I(ChevronRight,16),'primary')}`
  $('dock').innerHTML=`<section class="geo"><div class="dockNote">Línea del tiempo ${btn('tour',I(story?CirclePause:CirclePlay,16)+(story?' Detener':' Recorrido'),'textBtn',story?'Detener recorrido':'Recorrer los 15 dinosaurios')}</div><div class="geoScale">${eras.map((e,i)=>btn('era:'+i,'<b>'+e.name+'</b><small>'+e.bounds+' Ma</small>','periodBtn',e.name,i===d.era)).join('')}</div></section><i></i>
  <section class="select"><div class="dockNote">Dinosaurios del ${e.name} ${btn('catalog','Ver los 15 '+I(ChevronRight,14),'textBtn')}</div>
@@ -59,8 +66,8 @@ function select(next,manual=true){
  let newEra=next.era!==d.era
  d=next
  if(newEra&&env.auto){env.temp=[31,26,28][d.era]-(env.night?7:0);env.rain=false;nightOffset=0}
- g.choose(d)
- if(!first&&!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate([{opacity:.56},{opacity:1}],{duration:540})
+ const este=d,espera=setTimeout(()=>document.body.classList.add('cargando'),320)
+ g.choose(d).then(()=>{clearTimeout(espera);if(este===d)document.body.classList.remove('cargando')})
  first=false
  heading();selection();atmosphereUI();transport();url()
  if(g.lab){part=0;g.reset();labUI()}
@@ -123,13 +130,13 @@ function inspect(value){
 function labUI(){
  $('studio').innerHTML=`<div class="labTop">${btn('back',I(ArrowLeft,16)+'Volver al hábitat','glass back')}<div>${icon('share',Share2,'Copiar enlace')}${icon('save',Bookmark,has(d)?'Quitar de guardados':'Guardar dinosaurio',has(d))}</div></div>
  <div id="hot"></div>
- <div class="labBottom"><div class="tip">${I(Move3D,16)} Arrastra para girar · Pellizca o usa la rueda para acercar</div><div class="glass pads">${icon('spin',Rotate3D,'Giro automático')}${icon('pause',g.paused?Play:Pause,g.paused?'Reanudar':'Pausar')}${icon('call',AudioLines,'Llamada ilustrativa')}${icon('out',ZoomOut,'Alejar')}${icon('in',ZoomIn,'Acercar')}${icon('reset',LocateFixed,'Centrar modelo')}</div></div>
+ <div class="labBottom"><div class="tip">${I(Move3D,16)} Arrastra para girar · Acércate con la rueda o pellizcando · Cada cuadro mide 1 m y la silueta, 1.30 m</div><div class="glass pads">${icon('spin',Rotate3D,'Giro automático')}${icon('pause',g.paused?Play:Pause,g.paused?'Reanudar':'Pausar')}${icon('call',AudioLines,'Llamada ilustrativa')}${icon('out',ZoomOut,'Alejar')}${icon('in',ZoomIn,'Acercar')}${icon('reset',LocateFixed,'Centrar modelo')}</div></div>
  <aside id="file"><div class="between"><div class="eyebrow">${eras[d.era].name} ${d.time}</div><div>${icon('prev',ChevronLeft,'Anterior')}${icon('next',ChevronRight,'Siguiente')}</div></div>
  <h2>${d.name}</h2>${facts(d)}<div class="metas"><div>${I(Clock3,17)}<span>Hace unos<b>${d.age} millones de años</b></span></div><div>${I(MapPin,17)}<span>Hallazgos en<b>${d.place}</b></span></div></div>
  <h3>${d.headline}</h3><p>${d.text}</p><div class="chips">${d.parts.map(([k],i)=>btn('part:'+i,(i+1)+' · '+k,'chip','',i===part)).join('')}</div>
  <p class="explainer">${d.parts[part][1]}</p>
  <div class="idea">${I(Lightbulb)}${d.ask}</div>
- <div class="fileEnd">${btn('match',I(Ruler,17)+'Comparar tamaño','textBtn')}${ext('Fuente',d.link)}</div>
+ <div class="fileEnd">${btn('match',I(Ruler,17)+'Comparar tamaño','textBtn')}<a href="${mapa(d.id)}">${I(Globe,16)}Ver en el mapamundi</a>${ext('Fuente',d.link)}</div>
  <small class="disclaimer">Modelo artístico. La edad representa un momento aproximado y la longitud es orientativa. Las proporciones, la piel y las llamadas son interpretaciones.</small></aside>`
  marker=$('hot')
  marker.innerHTML=btn('part:'+(1-part),'<i>'+(part+1)+'</i>'+d.parts[part][0],'hotLabel','Cambiar detalle anatómico')
@@ -176,12 +183,13 @@ function classroom(){
 function guide(){
  show('how','Guía de campo',`<article>
  <h3>Un paseo por 186 millones de años</h3>
- <p>Toca un dinosaurio del paisaje o elige su miniatura. Pulsa el nombre del periodo para viajar a sus distintas etapas. Con <b>Recorrido</b> conocerás los 15 animales del más antiguo al más reciente.</p>
- <p>Selecciona <b>Explorar en 3D</b> para girar el modelo. Pulsa el nombre de una parte para verla de cerca. El botón de centrar vuelve a mostrar el cuerpo completo. La barra espaciadora pausa la marcha, las flechas cambian el animal y Escape vuelve atrás.</p>
+ <p>Toca al dinosaurio y verás cómo reacciona. Con los botones de la derecha puedes hacerlo rugir, darle de comer, pedirle un coletazo o soltar rocas. Si tocas el suelo o el río, lanzas una piedra. Arrastra para mirar alrededor y usa la rueda o dos dedos para acercarte.</p>
+ <p>Toca al animal del fondo o elige una miniatura para conocer a otro. Pulsa el nombre del periodo para viajar a sus distintas etapas. Con <b>Recorrido</b> conocerás los 15 animales del más antiguo al más reciente.</p>
+ <p>Selecciona <b>Explorar en 3D</b> para girar el modelo. Pulsa el nombre de una parte para verla de cerca. Cada cuadro del piso mide un metro y la silueta de la niña, 1.30 m. El botón de centrar vuelve a mostrar el cuerpo completo. La barra espaciadora pausa la marcha, las flechas cambian el animal y Escape vuelve atrás.</p>
  <h3>Para el salón</h3>
  <p>Abre <b>Modo clase</b> para proyectar un reto o conversar sobre el animal que elegiste. En <b>Comparar</b> puedes medir dos dinosaurios de épocas diferentes.</p>
  <h3>Qué sabemos y qué imaginamos</h3>
- <p>Las longitudes y edades son estimaciones redondeadas. Ma equivale a millones de años. Los colores de la piel, las voces, la marcha y el clima de cada escena son interpretaciones artísticas. Los paisajes reúnen elementos representativos de un periodo.</p>
+ <p>Las longitudes y edades son estimaciones redondeadas. Ma equivale a millones de años. Los colores de la piel, las voces, la marcha, el comportamiento y el clima de cada escena son interpretaciones artísticas. Los paisajes reúnen elementos representativos de un periodo.</p>
  <p>El termómetro ajusta la luz y la neblina. Con el clima cambiante verás pasar lluvias. Tus favoritos se guardan en este dispositivo cuando el navegador lo permite.</p>
  <h3>Para seguir investigando</h3>
  <div class="refs">${ext('Fichas · Natural History Museum','https://www.nhm.ac.uk/discover/dino-directory.html')}${ext('Los tres periodos · NHM','https://www.nhm.ac.uk/discover/when-did-dinosaurs-live.html')}${ext('Escala geológica · ICS','https://stratigraphy.org/ICSchart/ChronostratChart2024-12.pdf')}${ext('Formación Morrison · NPS','https://www.nps.gov/dino/learn/nature/morrisonformationutah.htm')}${ext('El Cretácico · AMNH','https://www.amnh.org/explore/ology/ology-cards/030-cretaceous-period')}</div>
@@ -233,7 +241,10 @@ function act(cmd){
  case 'climate':climate();break
  case 'auto':env.auto=!env.auto;nightOffset=env.rain?36:0;closePop();climate();break
  case 'closePop':closePop();break
- case 'call':g.gesture();if(!sound)toggleSound();audio.call(d);refreshPlay();break
+ case 'call':if(!sound)toggleSound();g.gesture();refreshPlay();break
+ case 'comida':{const q=g.alimenta();if(q)note(q==='pez'?'Un pez saltó del río':q==='carne'?'Hora de comer':'Hojas frescas');refreshPlay();break}
+ case 'rocas':g.rocas();refreshPlay();break
+ case 'cola':g.azota();refreshPlay();break
  case 'pause':g.pause(!g.paused);refreshPlay();break
  case 'rate':rate=rate===1?1.5:rate===1.5?.5:1;g.rate(rate);transport();break
  case 'in':g.zoom(1.22);break
@@ -293,6 +304,7 @@ document.addEventListener('keydown',e=>{
  if(modal||/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.key==='ArrowLeft')step(-1)
  if(e.key==='ArrowRight')step(1)
+ const tecla={r:'call',c:'comida',v:'cola',x:'rocas'}[e.key.toLowerCase()];if(tecla&&(!g.lab||tecla==='call'))act(tecla)
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();act('pause')}
 })
 let hoverT=0
@@ -303,16 +315,17 @@ canvas.addEventListener('pointermove',e=>{
  const id=g.hit(e.clientX,e.clientY)
  if(!id)return dehover()
  canvas.style.cursor='pointer';$('tag').style.cssText='display:block;left:'+Math.min(e.clientX+16,innerWidth-165)+'px;top:'+(e.clientY-40)+'px'
- $('tag').innerHTML='<span class="dotTag">'+I(MousePointerClick,15)+selected(id).name+'</span>'
+ $('tag').innerHTML='<span class="dotTag">'+I(MousePointerClick,15)+(id===d.id?'Acaríciame':'Conoce a '+selected(id).name)+'</span>'
 })
 canvas.addEventListener('pointerleave',dehover)
+let bajo=[0,0]
+canvas.addEventListener('pointerdown',e=>{bajo=[e.clientX,e.clientY]})
 canvas.addEventListener('click',e=>{
- if(g.lab||modal||!$('pop').hidden)return
- if(document.body.classList.contains('clean')){toggleClean();return}
- const id=g.hit(e.clientX,e.clientY)
- if(id){dehover();if(id===d.id)inspect(true);else select(selected(id))}
+ if(modal||!$('pop').hidden||Math.hypot(e.clientX-bajo[0],e.clientY-bajo[1])>8)return
+ const que=g.toca(e.clientX,e.clientY),vecino=que&&selected(que)
+ if(vecino){dehover();select(vecino)}
 })
-let last=0,prevPhase=0,soundTick=0
+let last=0,soundTick=0
 function loop(ms){
  requestAnimationFrame(loop)
  const dt=Math.min((ms-last)/1000,.185);last=ms
@@ -337,10 +350,8 @@ function loop(ms){
   marker.style.setProperty('--label-offset',Math.min(-15,canvas.clientWidth-x-marker.offsetWidth-3)+'px');marker.hidden=x<0||x>canvas.clientWidth||y<0||y>canvas.clientHeight
  }
  if(sound){
-  const [phase,t]=g.motion
-  if(!g.paused&&(phase<prevPhase||phase>=.5&&prevPhase<.5))audio.foot()
-  prevPhase=phase
-  if((soundTick+=dt)>.22){soundTick=0;audio.update(!g.lab&&env.rain,env.night,t);if(!g.paused&&!g.lab&&env.night&&Math.random()<.17)audio.cricket()}
+  const [,t]=g.motion
+  if((soundTick+=dt)>.22){soundTick=0;audio.update(!g.lab&&env.rain,env.night,t)}
  }
 }
 function boot(){
@@ -351,9 +362,10 @@ function boot(){
   return
  }
  $('app').insertAdjacentHTML('beforeend','<button id="return" hidden class="glass back" data-go="hide">'+I(ArrowLeft,16)+'Ver controles</button>')
+ g.oye((que,f)=>{if(que==='rugido')audio.call(d);else if(que==='fallo')$('loader').innerHTML='<h2>Mesozoico</h2><p>No se pudieron cargar los dinosaurios. Revisa tu conexión y vuelve a abrir la página.</p>'+ext('Volver al museo',museum);else audio.evento(que,f)})
  header();select(d)
  if(hash.endsWith('/3d'))inspect(true)
- g.animate(0,env);$('loader').hidden=true
+ g.listo.then(()=>{g.animate(.016,env);if(!g.motion[1])return;$('loader').classList.add('sale');setTimeout(()=>$('loader').hidden=true,520);if(!hash)setTimeout(()=>note('Toca al dinosaurio, dale de comer o arrastra para mirar alrededor',5200),900)})
  if(hash==='#clase')classroom()
  if(hash==='#comparar')compare()
  if(hash==='#catalogo')catalog()

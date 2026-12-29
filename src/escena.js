@@ -1,273 +1,224 @@
-import {lens} from "./lente.js"
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {dinosaur,random,child,mesh} from './fauna.js'
-import {biotope} from './bosque.js'
+import {clima,cielo,horizonte} from './luz.js'
+import {animal} from './animal.js'
+import {materia,bioma,huellas,altura,lluviaMalla,motas,haces,empuje,rafaga,NIV} from './mundo.js'
+import {fisica,particulas} from './fisica.js'
+import {aves} from './aves.js'
+import {estudio} from './estudio.js'
+import {lente} from './lente.js'
 import {selected} from './atlas.js'
-const {sin,cos,abs,PI,pow,min,max}=Math,TAU=2*PI
-const mix=T.MathUtils.lerp,clamp=T.MathUtils.clamp,C=x=>new T.Color(x)
-function sky(scene,clock){
- const u={time:clock,night:{value:0},storm:{value:0},aspect:{value:1.5},dry:{value:0}}
- const m=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
- vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
- fragmentShader:`varying vec2 v;uniform float time,night,storm,aspect,dry;
- float rnd(vec2 p){return fract(sin(dot(p,vec2(44.25,78.91)))*4643.11);}
- float noise(vec2 p){
-  vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
-  return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),a.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.)),a.x),a.y);
- }
- float cloud(vec2 p){
-  float s=0.,a=.52;
-  for(int i=0;i<5;i++){s+=a*noise(p);a*=.51;p=p*2.1+vec2(4.,7.);}
-  return s;
- }
- void main(){
- vec2 q=vec2((v.x-.71)*aspect,v.y-.796);
- float d=length(q);
- float h=smoothstep(.52,.99,v.y);
- vec3 day=mix(mix(vec3(.99,.86,.603),vec3(1.,.633,.389),dry),vec3(.205,.565,.649),h);
- vec3 n=mix(vec3(.155,.26,.387),vec3(.014,.035,.10),h);
- vec3 col=mix(day,n,night);
- vec2 skyUV=vec2(v.x*aspect,v.y);
- vec2 p=skyUV*vec2(3.,7.)+vec2(time*.009,0.);
- float c=smoothstep(.45,.77,cloud(p)+storm*.32);
- vec3 cloudCol=mix(vec3(1.,.937,.81),vec3(.164,.216,.38),night);
- col=mix(col,cloudCol,c*mix(.75,.34,night));
- vec2 st=skyUV*87.;
- float b=rnd(floor(st));
- float star=smoothstep(.863,1.,b)*(1.-smoothstep(.015,.171,length(fract(st)-.5)));
- col+=star*night*(.76+.24*sin(b*73.+time*2.));
- vec3 sun=mix(vec3(1.,.71,.23),vec3(.51,.77,1.),night);
- col+=sun*exp(-d*9.)*mix(.84,.35,night);
- col=mix(col,mix(vec3(1.,1.,.856),vec3(.775,.899,1.),night),1.-smoothstep(.031,.033,d));
- vec3 overcast=mix(vec3(.36,.49,.51),vec3(.069,.108,.177),night)*(.72+.46*cloud(p*.937));
- gl_FragColor=vec4(mix(col,overcast,storm*.95),1.);
- }`})
- const o=new T.Mesh(new T.PlaneGeometry(2,2),m);o.frustumCulled=false;o.renderOrder=-999;scene.add(o)
- return u
-}
-function shadow(){
- const a=document.createElement('canvas');a.width=a.height=128
- const c=a.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64)
- g.addColorStop(0,'#071512db');g.addColorStop(.52,'#05180db0');g.addColorStop(1,'#01170900')
- c.fillStyle=g;c.fillRect(0,0,128,128)
- return new T.CanvasTexture(a)
-}
-function elements(scene){
- const rnd=random(727),n=1230
- const rain=new Float32Array(n*6),dots=new Float32Array(350*3),base=Array.from({length:n},()=>[rnd()*23-11.5,rnd()*10,rnd()*18-11,rnd()])
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(rain,3))
- const lines=new T.LineSegments(g,new T.LineBasicMaterial({transparent:true,depthWrite:false,color:0xccefff}))
- lines.frustumCulled=false;scene.add(lines)
- const p=new T.BufferGeometry();p.setAttribute('position',new T.BufferAttribute(dots,3))
- const moths=new T.Points(p,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{level:{value:1}},vertexShader:'void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(145./-v.z,2.,17.);}',fragmentShader:'uniform float level;void main(){float d=distance(gl_PointCoord,vec2(.5));gl_FragColor=vec4(1.,.869,.36,(exp(-d*8.)+.54*(1.-smoothstep(.018,.114,d)))*level);}'}))
- moths.frustumCulled=false;scene.add(moths)
- return function(t,r,night){
-  lines.visible=r>.02;lines.material.opacity=r*.49
-  for(let j=0;j<n;j++){
-   let [x,y,z,k]=base[j]
-   if(r>.02){
-    const f=10-((y+t*(7.2+4*k))%10),a=x+.21*f,i=j*6
-    rain[i]=a;rain[i+1]=f-.09;rain[i+2]=z
-    rain[i+3]=a+.049;rain[i+4]=f+.16;rain[i+5]=z
-   }
-   if(j<350){dots[j*3]=x+.41*sin(t*.8+j);dots[j*3+1]=.12+y*.61+.28*sin(t*.71+j*.33);dots[j*3+2]=z+.35*cos(t*.86+j)}
-  }
-  g.attributes.position.needsUpdate=p.attributes.position.needsUpdate=true
-  moths.material.uniforms.level.value=(.23+night*.8)*(1-r)
- }
-}
-const palettes=[
- ['#f3c185','#a3d4da','#ffdf8e'],
- ['#ffe5a3','#c0ebe9','#ffe291'],
- ['#ffdc99','#b8dcea','#ffc36d']
-]
+const {sin,cos,abs,PI,min,max,exp,hypot,atan2,tan,random}=Math
+const mix=T.MathUtils.lerp,clamp=T.MathUtils.clamp,ss=T.MathUtils.smoothstep,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+// Solo se cruzan animales que sí compartieron lugar y época.
+const vecinos={stegosaurus:'brachiosaurus',allosaurus:'diplodocus',diplodocus:'stegosaurus',brachiosaurus:'diplodocus',tyrannosaurus:'triceratops',triceratops:'ankylosaurus',ankylosaurus:'triceratops'}
 export function habitat(canvas){
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
- const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance'})
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
- const film=lens(renderer),scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.12,170)
- scene.fog=new T.Fog('#f9d7a6',14.5,54)
- const clock={value:0},u=sky(scene,clock),weather=elements(scene)
- const skyFill=new T.HemisphereLight('#cffaff','#ddbc87',1.7)
- const light=new T.DirectionalLight(0xffecbe,2.56),rim=new T.DirectionalLight(0xffd477,3.6)
- light.position.set(4,6.1,4.69);rim.position.set(6.7,7.6,-5.1)
- rim.castShadow=true;rim.shadow.mapSize.set(1536,1536)
- Object.assign(rim.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.2,far:34})
- rim.shadow.camera.updateProjectionMatrix();rim.shadow.bias=-.00047;rim.shadow.normalBias=.018
- scene.add(skyFill,light,rim)
- const matte=new T.MeshBasicMaterial({transparent:true,map:shadow(),opacity:.85,depthWrite:false})
- const shade=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),matte)
- shade.position.y=.012;scene.add(shade)
- const museum=new T.Scene(),labCam=new T.PerspectiveCamera(34,1,.04,120),controls=new OrbitControls(labCam,canvas)
- controls.enableDamping=true;controls.enablePan=true;controls.zoomToCursor=true;controls.enabled=false;controls.autoRotateSpeed=.98;controls.maxPolarAngle=PI*.546
- const lamp=new T.DirectionalLight('#fff0cc',2.68),halo=new T.DirectionalLight('#fbd58e',4.31),bounce=new T.DirectionalLight('#a9ffe5',1.53)
- lamp.position.set(4,6,5);halo.position.set(-3,4,-5);bounce.position.set(-3,1,4)
- museum.add(lamp,halo,bounce,new T.HemisphereLight('#f6feff','#b8d3d7',1.57))
- museum.background=C('#112d2a');museum.fog=new T.FogExp2(0x102b28,.033)
- const floor=new T.GridHelper(140,140,0x669082,0x467970)
- floor.material.transparent=true;floor.material.opacity=.34;museum.add(floor)
- const stand=mesh(museum,new T.CylinderGeometry(5.19,5.3,.19,110),'#25443e',0,-.103,0)
- const ring=mesh(museum,new T.TorusGeometry(5.04,.015,7,120),'#f9bd60',0,.003,0);ring.rotation.x=PI/2
- const shadow2=shade.clone();museum.add(shadow2)
- const pads=Array.from({length:4},()=>shade.clone())
- function contact(){
-  pads.forEach((pad,i)=>{
-   pad.visible=!!animal.pads[i]
-   if(!pad.visible)return
-   animal.pads[i].getWorldPosition(pad.position)
-   const depth=clamp(1-pad.position.y*2.6,.23,1)
-   pad.position.x+=.125*worldScale;pad.position.y=lab?.008:.019
-   pad.scale.setScalar(worldScale*depth*.9)
-  })
+ const calma=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const R=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
+ R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace
+ const foto=lente(R),S=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.12,170),bov=cielo()
+ S.fog=new T.Fog('#fff',18,62);S.add(bov.malla)
+ const sol=new T.DirectionalLight('#fff',4);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);const AN=24
+ Object.assign(sol.shadow.camera,{left:-AN/2,right:AN/2,top:9,bottom:-7,near:1,far:52});sol.shadow.camera.updateProjectionMatrix();sol.shadow.bias=-.0004;sol.shadow.normalBias=.022;sol.shadow.radius=2.2;S.add(sol,sol.target);sol.target.position.set(0,1.2,-1.5)
+ const hu=huellas(),ondas=Array.from({length:8},()=>new T.Vector4(0,0,-99,0));let io=0
+ const onda=(x,z,f)=>{ondas[io].set(x,z,clima.tiempo.value,f);io=(io+1)%8}
+ const llu=lluviaMalla(),mot=motas(),ray=haces(),par=particulas(),cie=aves();S.add(llu.malla,mot.malla,ray.malla,par.malla,cie.g)
+ const lab=estudio(R),labCam=new T.PerspectiveCamera(32,1,.04,140),control=new OrbitControls(labCam,canvas)
+ Object.assign(control,{enableDamping:true,enablePan:true,zoomToCursor:true,enabled:false,autoRotateSpeed:1.1,maxPolarAngle:PI*.52})
+ let suena=()=>{}
+ let tx,fis,mundo,mundoK='',an=null,otro=null,otroX=0,otroF=0,d=null,enLab=false,turno=0,k=1,kl=1,caja=null
+ let t=1,fase=.1,avance=0,mov=1,rug=-9,rug0=false,pausa=calma,vel=1,noche=0,agua=0,acerca=1,acercaM=1,az=.2,azM=.2,el=.065,elM=.065,sacude=0,velo=1,veloM=1,comida=null,comeN=0,ocio=16,ultimo=-9,envN=-9,envL=-9,envE=-9,envT=0,rayo=0,trueno=7,screenW=14,ratio=1.6,chico=false,enfoque=null
+ const cursor=V(0,1,6),raton=new T.Vector2(),ro=new T.Raycaster(),a=V(),b=V(),c=V(),H=V(),tgt=V(),dirS=V(),q=new T.Quaternion()
+ // ---------- calidad según el equipo ----------
+ let pr=min(devicePixelRatio||1,innerWidth<780?1.7:1.5),lentos=0,cuadros=0,sumaMs=0
+ function talla(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
+  R.setPixelRatio(pr);R.setSize(w,h,false);ratio=w/h;chico=w<760;cam.aspect=labCam.aspect=ratio;screenW=9.28*ratio
+  cam.updateProjectionMatrix();labCam.updateProjectionMatrix();if(an)coloca()
  }
- let arena,animal,d,companion,pal,era=-1,t=.83,phase=.089,walk=0,action=-5,sunset=0,wet=0,zoom=1,zGoal=1,paused=reduce,lab=false,speed=1,worldScale=1,screenH=9,screenW=14,ratio=1
- let observer,focusTarget=null
- controls.addEventListener('start',()=>{focusTarget=null})
- function detail(label){
-  if(!lab)return
-  controls.autoRotate=false
-  
-  focusTarget={label,start:controls.target.clone(),from:labCam.position.clone(),elapsed:0}
+ // ---------- animales ----------
+ const guardados=new Map()
+ async function get(id){
+  if(!guardados.has(id))guardados.set(id,animal(id,{aniso:chico?4:8}).then(x=>{const bb=new T.Box3().setFromBufferAttribute(x.malla.geometry.attributes.position);x.caja=bb;return x}).catch(e=>{guardados.delete(id);throw e}))
+  const p=guardados.get(id);guardados.delete(id);guardados.set(id,p)
+  if(guardados.size>5)for(const [i,v] of guardados)if(i!==id&&i!==an?.id&&i!==otro?.id&&i!==d?.id){guardados.delete(i);v.then(x=>{x.raiz.removeFromParent();x.libera()}).catch(()=>{});break}
+  return p
  }
-
- const animals=new Map()
- const get=id=>{if(!animals.has(id))animals.set(id,dinosaur(selected(id)));return animals.get(id)}
- const bounds=new Map()
- function resize(){
-  const w=canvas.clientWidth,h=canvas.clientHeight
-  if(!w||!h)return
-  ratio=w/h
-  renderer.setPixelRatio(min(devicePixelRatio,w<780?1.55:1.4))
-  renderer.setSize(w,h,false)
-  camera.aspect=labCam.aspect=u.aspect.value=ratio
-  const small=w<760
-  screenH=9.28;screenW=ratio*screenH
-  camera.position.set(0,3.56,screenH/(2*Math.tan(35*PI/360)))
-  camera.lookAt(0,1.83,0)
-  camera.updateProjectionMatrix();labCam.updateProjectionMatrix()
-  if(animal)scale(small)
- }
- function scale(small=canvas.clientWidth<760){
-  focusTarget=null
-  let box=bounds.get(d.id)
-  if(!box){
-   animal.anchor.scale.setScalar(1);animal.anchor.position.set(0,0,0);animal.anchor.rotation.y=0
-   animal.pose(1.4,.145,.25)
-   box=new T.Box3().setFromObject(animal.anchor).getSize(new T.Vector3());bounds.set(d.id,box)
-  }
-  if(lab){
-   worldScale=min(9.6/box.x,5.9/box.y)
-   animal.anchor.scale.setScalar(worldScale)
-   animal.anchor.position.set(0,0,0);animal.anchor.rotation.y=0
-   const h=box.y*worldScale
-   const distance=max(9.65/(.53*ratio),h/.485,11.2)
-   controls.target.set(0,h*.471,0);controls.cursor.copy(controls.target);controls.maxTargetRadius=4.3;labCam.position.set(distance*.214,h*.51+distance*.093,distance)
-   controls.minDistance=2.4;controls.maxDistance=distance*1.75;controls.update()
-   shadow2.scale.set(7,2.47,1)
-  }else{
-   worldScale=min(screenW*(small?.808:.624)/box.x,screenH*(small?.414:.46)/box.y)
-   animal.anchor.scale.setScalar(worldScale);animal.anchor.rotation.y=-.161
-   shade.scale.set(worldScale*box.x*.69,worldScale*2.22,1)
-   if(companion){
-    const size=min(screenW*.29,6.32)
-    companion.anchor.scale.setScalar(size/companion.length)
-   }
+ function coloca(){
+  const bb=an.caja,L=bb.max.x-bb.min.x,Z=bb.max.z,largo=L>13?.86:.70
+  k=min(screenW*(chico?.90:largo*(ratio>1.9?.84:1))/L,9.28*(chico?.40:.50)/Z);kl=min(9.8/L,5.9/Z)
+  const e=enLab?kl:k;an.raiz.scale.setScalar(e);an.raiz.rotation.y=0;an.raiz.position.set(-(bb.min.x+bb.max.x)/2*e,0,0)
+  if(enLab){
+   lab.escala(kl,bb);const h=Z*kl,D=max(9.9/(2*tan(16*PI/180)*ratio)*1.24,h/(2*tan(16*PI/180))*1.38,10)
+   enfoque=null;control.target.set(0,h*.47,0);control.maxTargetRadius=5;control.cursor.copy(control.target);labCam.position.set(D*.36,h*.55+D*.07,D*.90);control.minDistance=.7;control.maxDistance=D*1.7;control.update()
   }
  }
- function choose(next){
-  d=next
-  ;(lab?museum:scene).add(...pads)
-  animal?.anchor.removeFromParent();companion?.anchor.removeFromParent()
-  companion=null
-  if(era!==d.era){era=d.era;arena?.dispose();arena=biotope(scene,era,clock);pal=palettes[era].map(C);u.dry.value=era===0?1:0}
-  animal=get(d.id)
-  ;(lab?museum:scene).add(animal.anchor)
-  const neighbors={stegosaurus:'brachiosaurus',allosaurus:'diplodocus',diplodocus:'stegosaurus',brachiosaurus:'diplodocus',tyrannosaurus:'triceratops',triceratops:'ankylosaurus',ankylosaurus:'triceratops'}
-  if(neighbors[d.id]){
-   companion=get(neighbors[d.id])
-   scene.add(companion.anchor);companion.anchor.rotation.y=PI+.13
-  }
-  walk=0;phase=.083;action=-5
-  scale()
+ function paisaje(){
+  const kk=clamp((k/.72)**.6,.66,2.1),id=d.era+':'+Math.round(Math.log(kk)*5);if(id===mundoK)return
+  mundoK=id;mundo?.libera();mundo=bioma(tx,d.era,kk,hu,ondas);S.add(mundo.g);hu.limpia(R);fis.vacia();bov.u.era.value=d.era;bov.suelo.set(['#8a5a3a','#4d4a30','#51482f'][d.era]);par.tono.v=[[.50,.31,.19],[.34,.28,.19],[.36,.29,.20]][d.era];envT=0;cie.era(d.era)
  }
+ function escena(){return enLab?lab.S:S}
+ async function choose(next){
+  d=next;const mio=++turno
+  try{tx??=await materia();if(!fis){fis=fisica(tx,par,onda,(...x)=>suena(...x));S.add(fis.g)}
+   const nu=await get(next.id);if(mio!==turno)return
+   const cambia=()=>{if(mio!==turno)return
+    an?.raiz.removeFromParent();otro?.raiz.removeFromParent();otro=null;comida=null;comeN=0;an=nu;an.mira(null);an.est.azote=0;coloca();paisaje();escena().add(an.raiz);fase=.1;rug=-9;rug0=false;mov=1;ocio=t+14+random()*8;veloM=0;az=azM=chico?.16:.20;el=elM=.065
+    for(let i=0;i<30;i++)an.mueve(1/40,{fase:.1,mov:pausa?0:1})
+    an.raiz.updateMatrixWorld(true)
+    const v=vecinos[d.id];if(v)get(v).then(o=>{if(mio!==turno||o===an)return;otro=o;S.add(o.raiz);otroX=screenW*.62;otroF=.3}).catch(()=>{})}
+   if(!an||enLab){cambia();velo=an===nu&&enLab?0:1}else{veloM=1;await new Promise(r=>setTimeout(r,calma?0:230));cambia()}
+   listo.ok?.()
+  }catch(e){console.warn('No se pudo mostrar',next.id,e);listo.ok?.();if(mio===turno&&!an)suena('fallo')}
+ }
+ const listo={};const pListo=new Promise(r=>listo.ok=r)
  function inspect(on){
-  lab=on
-  ;(lab?museum:scene).add(...pads)
-  controls.enabled=on
-  controls.autoRotate=false
-  ;(lab?museum:scene).add(animal.anchor)
-  resize()
+  enLab=on;control.enabled=on;control.autoRotate=false;clima.copaP.value.z=0
+  talla();if(an){escena().add(an.raiz);coloca();velo=.6;veloM=0}
+  envT=0
  }
+ // ---------- acciones ----------
+ const boca=(o=V())=>o.set(an.D.cabeza.e*.72,0,-.06*an.D.cabeza.e).applyMatrix4(an.H.cabeza.matrixWorld)
+ const G=()=>9.8*clamp(k,.75,1.5)
+ function lanza(tipo,p1,r,desde){
+  const p0=desde||cam.localToWorld(V(.9,-1.1,-1.5)),dist=p0.distanceTo(p1),T_=.55+dist*.028,v=V().subVectors(p1,p0).divideScalar(T_);v.y+=.5*G()*T_
+  return fis.suelta(tipo,p0,v,r)
+ }
+ function gesture(){rug=t;rug0=true;pausa=false}
+ function alimenta(){
+  if(!an||enLab||comida)return false
+  pausa=false;const tipo=d.id==='spinosaurus'?'pez':d.meat?'carne':'hojas',m=boca(),r=clamp(an.D.cabeza.e*k*(tipo==='hojas'?.34:.28),.11,.40),x=min(m.x+.9+r*2,screenW*.46)
+  const p1=V(x,r+.05,.12);let o
+  if(tipo==='pez'){const p0=V(x+1.2,NIV+.1,-5.3);par.agua(p0.x,NIV,p0.z,1.4);onda(p0.x+avance,p0.z,1.3);suena('agua',1);o=lanza(tipo,p1,r,p0)}else o=lanza(tipo,p1,r)
+  comida={o,t:0,f:0};return tipo
+ }
+ function rocas(){
+  if(!an||enLab||!fis)return;pausa=false
+  const x0=min(boca().x+1.4,screenW*.45);for(let i=0;i<7;i++){const r=(.17+.24*random()**2)*clamp(k,.8,1.3);fis.suelta('roca',V(x0-1.2+random()*3.0,6.5+i*1.1+random(),-.9+random()*2.1),V(random()-.5,-1,random()-.5),r)}
+ }
+ function azota(){if(!an||enLab)return;pausa=false;an.azota(random()<.5?1:-1);suena('aire',1)
+  // si no hay nada cerca de la cola, cae una roca justo donde va a pegar
+  const N=an.H['cola'+max(3,an.D.huesos.filter(h=>/^cola/.test(h[0])).length-2)],p=N?N.getWorldPosition(V()):V(-3,1,0);const r=.17*clamp(k,.8,1.4)
+  for(const s of[-1,1])for(let i=0;i<2;i++)fis.suelta('roca',V(p.x-.1+i*.55,max(.4,p.y+.3+i*.2),p.z+s*(.75+.35*i)),V(0,0,0),r*(1-.2*i))}
+ // rayo contra las cápsulas del esqueleto: rápido y suficiente para tocar al animal
+ function roza(x,m=1.12){
+  if(!x)return null;let mej=null;const E=x.raiz.scale.x,ry=ro.ray
+  for(const u of x.capsulas){a.setFromMatrixPosition(u.a.matrixWorld);if(u.b)b.setFromMatrixPosition(u.b.matrixWorld);else b.copy(u.punta).applyMatrix4(u.a.matrixWorld)
+   const s=ry.distanceSqToSegment(a,b,c,H),r=u.r*E*m;if(s<r*r){const t_=c.distanceTo(ry.origin)-Math.sqrt(max(0,r*r/(m*m)-s));if(!mej||t_<mej.t)mej={t:t_,p:ry.at(t_,V())}}}
+  return mej
+ }
+ function apunta(x,y,cm=enLab?labCam:cam){const r=canvas.getBoundingClientRect();raton.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);ro.setFromCamera(raton,cm)}
+ function hit(x,y){if(!an)return;apunta(x,y);if(roza(an))return d.id;if(!enLab&&otro&&roza(otro,1.05))return otro.id}
+ function toca(x,y){ // devuelve qué se tocó
+  if(!an)return null;apunta(x,y);const h=roza(an)
+  if(h){an.toca(h.p,1);suena('toque',1);ultimo=t;cursor.copy(h.p);cursor.z+=2;return 'animal'}
+  if(enLab)return null
+  if(otro&&roza(otro,1.05))return otro.id
+  const r=ro.ray;if(r.direction.y>-.012){cie.asusta();return 'cielo'}
+  let s=-r.origin.y/r.direction.y,p=r.at(s,V());if(p.z<-34)return 'cielo'
+  if(altura(p.x+avance,p.z)<NIV-.05){s=(NIV-r.origin.y)/r.direction.y;r.at(s,p)}
+  if(fis.L.filter(o=>o.tipo==='roca').length<34)lanza('roca',p,(.15+.16*random())*clamp(k,.85,1.35));return 'suelo'
+ }
+ // ---------- cámara con el dedo o el ratón ----------
+ const dedos=new Map();let arrastre=false,pinza=0
+ canvas.addEventListener('pointerdown',e=>{if(enLab)return;dedos.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);if(dedos.size===1)arrastre=false;pinza=0;try{canvas.setPointerCapture(e.pointerId)}catch{}})
+ canvas.addEventListener('pointermove',e=>{
+  if(!enLab&&an){apunta(e.clientX,e.clientY);const r=ro.ray,s=(1.6-r.origin.z)/r.direction.z;r.at(clamp(s,1,40),cursor);ultimo=t}
+  const p=dedos.get(e.pointerId);if(!p||enLab)return
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY
+  if(dedos.size===2){const [u,v]=[...dedos.values()],l=hypot(u[0]-v[0],u[1]-v[1]);if(pinza)zoom(l/pinza);pinza=l;arrastre=true;return}
+  if(hypot(p[0]-p[2],p[1]-p[3])>7)arrastre=true
+  if(arrastre){azM=clamp(azM-dx*.0032,-.46,.60);elM=clamp(elM+dy*.0022,-.045,.42)}
+ })
+ for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{dedos.delete(e.pointerId);pinza=0})
+ canvas.addEventListener('wheel',e=>{if(enLab)return;e.preventDefault();zoom(exp(-e.deltaY*.0011))},{passive:false})
+ const zoom=v=>{if(enLab){enfoque=null;const o=labCam.position.clone().sub(control.target).multiplyScalar(1/v);labCam.position.copy(control.target).add(o);control.update()}else acercaM=clamp(acercaM*v,.80,2.5)}
+ // ---------- cada cuadro ----------
+ function luces(env,dt){
+  const calor=clamp((env.temp-8)/28,0,1),n=ss(noche,.25,.85),fl=rayo>0?(.5+.5*sin(rayo*60))*rayo*2:0
+  dirS.set(mix(.70,-.30,n),mix(.56,.66,n),mix(.66,.62,n)).normalize()
+  bov.u.sol.value.set(.80,mix(.56,-.12,ss(noche,0,.8)),-.30).normalize();bov.u.luna.value.set(chico?.05:.36,.125,-1).normalize()
+  sol.position.copy(sol.target.position).addScaledVector(dirS,26)
+  sol.color.set('#ffe3bd').lerp(b0,calor*.35).lerp(b1,n);const ocaso=1-abs(noche*2-1);sol.color.lerp(b2,ocaso*.6)
+  sol.intensity=(mix(7.4,3.3,n)*(1-.80*agua)+fl*3)*(1-.35*ocaso)
+  S.environmentIntensity=mix(1.45,3.4,n)*(1+fl*1.6)
+  const kp=clima.copaP.value,m=sol.shadow.camera.matrixWorldInverse.elements;kp.z=(1-agua*.85)*mix([.32,.48,.44][d.era],.30,n);kp.w=2.35
+  const w=kp.w/AN;kp.x=(avance*m[0]*w)%1;kp.y=(avance*m[1]*kp.w/16)%1
+  horizonte(d.era,noche,agua,S.fog.color);if(calor<.35)S.fog.color.lerp(b3,(.35-calor)*1.1*(1-n))
+  const niebla=max(0,.42-calor)*28*(1-n*.4),D=cam.position.length();S.fog.near=D+4-agua*4-niebla*.45;S.fog.far=D+52-agua*20-niebla
+  ray.U.dir.value.copy(dirS);ray.U.col.value.copy(sol.color);ray.U.k.value=(1-agua)*mix(1.25,.35,n)*[.55,1.2,1][d.era]
+  par.U.luz.value.copy(sol.color).multiplyScalar(sol.intensity*.17).addScalar(.10+.35*(1-n));llu.U.luzc.value.set('#dfeaf2').multiplyScalar(mix(.75,.22,n)+fl)
+  mot.U.k.value=(1-agua)*(d.era===0?.7:1);clima.viento.value=.75+agua*1.5
+  foto.u.expo.value=mix(1.34,1.30,n)*(1+agua*.16+fl*.10);foto.u.sat.value=1.04-.10*agua-.12*n;foto.u.frio.value=max(n*.55,agua*.4)+max(0,.3-calor)*.8*(1-n);foto.u.noche.value=n
+  envT-=dt;if(envT<=0&&(abs(envN-noche)>.05||abs(envL-agua)>.06||envE!==d.era)){envN=noche;envL=agua;envE=d.era;S.environment=bov.entorno(R);envT=.22}
+ }
+ const b0=new T.Color('#ffcd8a'),b1=new T.Color('#9fc4ff'),b2=new T.Color('#ff8a4a'),b3=new T.Color('#c9dbe2'),mv={}
+ function vida(dt,h){ // qué está haciendo el animal
+  const rr=t-rug,ruge=rr>0&&rr<2.3?ss(rr,.12,.55)*(1-ss(rr,1.55,2.25)):0
+  if(rug0&&rr>.30){rug0=false;const p=boca();rafaga.value.set(p.x,p.z,.2,1);suena('rugido',1);cie.asusta();fis?.empuja(p.x,p.z,2.6*clamp(1.6-k*.4,.6,1.4));sacude=max(sacude,calma?0:.055);p.project(enLab?labCam:cam);foto.u.onda.value.set(p.x*.5+.5,p.y*.5+.5,0,calma?0:1)}
+  if(ruge>.4&&h>0&&!enLab&&(noche>.4||agua>.3))par.aliento(boca(),1,ruge)
+  const f=rafaga.value;f.z+=dt*8.5;f.w*=exp(-dt*1.15);const o=foto.u.onda.value;o.z+=dt*.62;o.w*=exp(-dt*2.6);if(o.w<.01)o.w=0
+  let come=0,quiere=ruge>.05||rug0?0:1
+  if(comida){const m=boca(),w=comida.o;comida.t+=h
+   if(comida.f===0){if(w.mojado||comida.t>12||w.p.x<m.x-1.2){comida=null}else if(w.p.x-m.x<.35+an.D.cabeza.e*k*.25&&comida.t>.5){comida.f=1;comida.t=0}}
+   else if(comida.f===1){quiere=0;come=1;if(comida.t>.9/Math.sqrt(1/max(.6,an.E**.5))+.35){comida.f=2;comida.t=0;suena('mordida',1)}}
+   else{quiere=0;const u=comida.t;come=u<.45?1:max(0,.35-.2*(u-.45));w.v.set(0,0,0);w.w.multiplyScalar(.8);w.p.lerp(m,1-exp(-h*(u<.12?10:26)));w.come=max(0,1-max(0,u-.55)/1.5);if(h>0&&random()<.5&&u<1.9)par.migaja(m,d.id==='spinosaurus'?[.7,.75,.75]:d.meat?[.42,.10,.08]:[.17,.27,.06]);if(u>2.1){fis.quita(w);comida=null;an.est.parp=1}}
+   if(comida&&comida.f)an.mira({x:clamp(-w.p.z*.3,-.3,.3),y:0})
+  }else if(!enLab&&quiere&&t>ocio){quiere=0;if(t>ocio+3.4)ocio=t+15+random()*14}
+  comeN=mix(comeN,come,1-exp(-h*3.4));if(!comida){
+   if(t-ultimo<3.2&&ultimo>0){an.cabeza(H);b.copy(cursor).sub(H);an.mira({x:clamp(atan2(-b.z,b.x),-.95,.95),y:clamp(atan2(b.y,hypot(b.x,b.z))*.8,-.35,.4)})}else if(t>ocio&&t<ocio+3.4)an.mira({x:-.85,y:.05});else an.mira(null)}
+  mov=mix(mov,quiere,1-exp(-h*2.8));if(!quiere&&mov<.04)mov=0
+  return ruge
+ }
+ let ultimoMs=0
  function animate(dt,env){
-  const delta=paused?0:min(dt,.075)*speed
-  t+=delta
-  clock.value=t
-  const leap=1-Math.exp(-dt*(reduce?20:2.25))
-  sunset=mix(sunset,env.night?1:0,leap);wet=mix(wet,env.rain?1:0,leap)
-  const call=Math.max(0,1-abs((t-action)-.918)/.919)
-  const move=(paused?.0:1)*(1-pow(call,.7))
-  if(!paused){
-   const last=phase
-   phase=(phase+delta*(d.length>13?.48:d.length>6?.602:.808)*move)%1
-   walk+=((phase-last+1)%1)*animal.step*worldScale
+  if(!an||!d)return
+  // si el equipo no alcanza, baja resolución antes que fluidez
+  if(dt>0&&dt<.18){sumaMs+=dt;if(++cuadros>=40){const m=sumaMs/cuadros;cuadros=0;sumaMs=0;if(m>.0245&&pr>.62){if(++lentos>1){pr*=.84;lentos=0;talla()}}else lentos=0}}
+  const h=pausa?0:min(dt,.05)*vel,s=1-exp(-dt*(calma?20:1.9));t+=h
+  noche=mix(noche,env.night?1:0,s);agua=mix(agua,env.rain?1:0,s);velo=mix(velo,veloM,1-exp(-dt*(veloM?16:5)));if(abs(velo-veloM)<.004)velo=veloM
+  clima.tiempo.value=t;clima.noche.value=noche;bov.u.lluvia.value=agua;clima.humedad.value=enLab?0:agua
+  const ruge=vida(dt,h),largo=d.length,cad=(largo>13?.44:largo>6?.60:.92)
+  const da0=h*cad*(mov>.01?.40+.60*mov:0);fase=(fase+da0)%1;const da=enLab?0:da0*an.paso*mov*k;avance+=da
+  Object.assign(mv,{fase,mov,ruge,come:comeN});if(h>0||enLab&&dt>0)an.mueve(h||1e-4,mv);an.raiz.updateMatrixWorld(true)
+  if(enLab){
+   if(enfoque){const f=enfoque;f.t+=dt;punto(f.l,a);const u=calma?1:T.MathUtils.smootherstep(f.t,0,1.05);control.target.lerpVectors(f.a,a,u);labCam.position.lerpVectors(f.b,b.copy(a).add(f.o),u);if(u===1)enfoque=null}
+   control.update(dt);foto.u.velo.value=velo;foto.u.veloC.value.set('#0d211c');foto.u.foco.value=labCam.position.distanceTo(control.target);foto.u.expo.value=1;foto.u.sat.value=1.03;foto.u.frio.value=0;foto.u.noche.value=0;foto.u.t.value=t%7
+   lab.S.environment??=lab.entorno();foto.pinta(lab.S,labCam,{abre:.28,oclusion:1});return
   }
-  animal.pose(t,phase,1-call,Math.sin(call*PI/2))
-  if(lab){
-   if(focusTarget){
-    const f=focusTarget
-    f.elapsed+=dt
-    const target=animal.point(f.label),pos=target.clone().add(new T.Vector3(1.52,.762,max(5.1,4.6/ratio)))
-    const a=reduce?1:T.MathUtils.smootherstep(f.elapsed,0,.82)
-    controls.target.lerpVectors(f.start,target,a)
-    labCam.position.lerpVectors(f.from,pos,a)
-    if(a===1)focusTarget=null
-   }
-   contact();controls.update(dt)
-   renderer.render(museum,labCam)
-   return
-  }
-  const z=zGoal+call*.08
-  zoom=mix(zoom,z,leap)
-  camera.zoom=zoom;camera.updateProjectionMatrix()
-  const shift=sin(walk*.276)*min(.727,screenW*.044)
-  const x=shift+screenW*.003
-  animal.anchor.position.set(x,0,0)
-  shade.position.x=x+.37*worldScale
-  arena.ground.position.x=shift-(walk%50)
-  if(arena.ground.position.x< -25)arena.ground.position.x+=50
-  if(companion){
-   companion.anchor.position.set(screenW*.5-((walk*.37)% (screenW*1.94)),-.045,-8.75)
-   if(companion.anchor.position.x< -screenW*.982)companion.anchor.position.x+=screenW*1.94
-   companion.pose(t+.56,(t*.325)%1,1)
-  }
-  u.night.value=sunset;u.storm.value=wet
-  const heat=clamp((env.temp-10)/27,0,1)
-  scene.fog.color.copy(pal[1]).lerp(pal[0],heat*.36).lerp(C('#153d59'),sunset).lerp(C('#638186'),wet*(1-sunset*.78))
-  scene.fog.near=14.7-wet*2-Math.max(0,.48-heat)*9;scene.fog.far=58-wet*20+heat*4
-  skyFill.color.copy(C('#dcfaff')).lerp(C('#97d7ff'),sunset)
-  skyFill.groundColor.copy(C('#efcea1')).lerp(C('#42617c'),sunset)
-  skyFill.intensity=1.07-.24*sunset-.21*wet
-  light.color.copy(C('#fffafa')).lerp(pal[0],heat*.52).lerp(C('#84bcff'),sunset)
-  light.intensity=(2.76-1.36*sunset)*(1-wet*.574)
-  rim.color.copy(pal[2]).lerp(C('#b2e6ff'),sunset)
-  rim.intensity=(5.5-2.55*sunset)*(1-wet*.774)
-  contact();weather(t,wet,sunset)
-  film(scene,camera,sunset,wet)
+  clima.avance.value=avance;bov.u.corre.value=avance
+  // pisadas: polvo, huella, sacudida
+  const peso=clamp(largo/12,.12,1.5);let ie=0
+  an.pisadas.forEach((p,i)=>{a.copy(p.pos);an.cuerpo.localToWorld(a);empuje[ie++].set(a.x,a.z,.20*an.alto*k+.12,p.peso*.95)
+   if(p.golpe){const cu=d.legs===4&&!['iguanodon','parasaurolophus'].includes(d.id),r=an.alto*k*(cu?.105:i>1?.07:.165);hu.pisa(a.x+avance,a.z,r,0,cu?1:0);par.polvo(a.x,.02,a.z,.28+.5*peso,null);if(!calma)sacude=max(sacude,.008*peso*peso);suena('paso',peso)}})
+  for(;ie<4;ie++)empuje[ie].w=0
+  empuje[4].set(cursor.x,cursor.z<-4?-99:cursor.z+1.2,.75,t-ultimo<1.4?.55:0)
+  // el otro animal, a la misma escala, del otro lado del río
+  if(otro){const o=otro,Lo=o.caja.max.x-o.caja.min.x,z=-13.2-max(0,Lo*k-8)*.72;otroF=(otroF+h*(Lo>13?.36:.48))%1;otroX-=da+h*(Lo>13?.36:.48)*o.paso*k*.9;const lim=(screenW*.5)*(15-z)/14.7+Lo*k*.7;if(otroX<-lim)otroX=lim+random()*8;o.raiz.scale.setScalar(k);o.raiz.rotation.y=PI;o.raiz.position.set(otroX,altura(otroX+avance,z)-.05,z);if(h>0&&abs(otroX)<lim+3)o.mueve(h,{fase:otroF,mov:.9})}
+  if(rayo>0)rayo=max(0,rayo-dt*2.6);if(agua>.7&&h>0&&(trueno-=h)<0){trueno=9+random()*11;if(!calma)rayo=.55;setTimeout(()=>suena('trueno',1),500+random()*900)}
+  // cámara
+  const ea=1-exp(-dt*7);az=mix(az,azM,ea);el=mix(el,elM,ea);acerca=mix(acerca,acercaM,1-exp(-dt*5));sacude*=exp(-dt*5.5)
+  const zc=ss(acerca,1.05,2.3);an.cabeza(H);const dist=14.72/acerca,vivo=calma?0:1
+  tgt.set(mix(0,H.x-.35,zc),mix(chico?(ratio<1?.9:1.55):1.98,max(H.y*.80,.9),zc),mix(0,0,zc));const A=az+vivo*sin(t*.13)*.022,Ev=el+vivo*sin(t*.17+1)*.006
+  cam.position.set(tgt.x+dist*sin(A)*cos(Ev),max(.45,tgt.y+dist*sin(Ev)),tgt.z+dist*cos(A)*cos(Ev))
+  cam.lookAt(tgt);if(sacude>.0005){cam.position.y+=sin(t*47)*sacude;cam.position.x+=sin(t*39+1)*sacude*.6;cam.rotation.z+=sin(t*43)*sacude*.05}
+  cam.updateMatrixWorld()
+  luces(env,dt);sol.updateMatrixWorld();sol.target.updateMatrixWorld()
+  llu.pon(agua);par.lluvia(agua);const px=R.domElement.height/860;par.U.px.value=px;mot.U.px.value=px*9;mot.U.raton.value.copy(cursor)
+  fis.mueve(h,avance,da,an,(p,f)=>{par.polvo(p.x,p.y,p.z,f*.4);if(!calma)sacude=max(sacude,.006*f)},k)
+  par.mueve(h,da);if(h>0&&d.era>0&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
+  cie.mueve(h,t,da);hu.pinta(R,h,agua)
+  foto.u.foco.value=cam.position.distanceTo(tgt);foto.u.velo.value=velo;foto.u.veloC.value.copy(S.fog.color).multiplyScalar(.7);foto.u.t.value=t%7
+  foto.pinta(S,cam,{abre:1})
  }
- function screen(point){
-  const v=point.project(lab?labCam:camera)
-  return [(v.x+1)*.5*canvas.clientWidth,(1-v.y)*.5*canvas.clientHeight]
- }
- function hit(x,y){
-  const b=canvas.getBoundingClientRect(),caster=new T.Raycaster()
-  caster.setFromCamera({x:(x-b.left)/b.width*2-1,y:1-(y-b.top)/b.height*2},camera)
-  for(const a of [animal,companion])if(a&&caster.intersectObject(a.anchor,true).length)return a===animal?d.id:[...animals.entries()].find(([,v])=>v===a)[0]
- }
- resize();observer=new ResizeObserver(resize);observer.observe(canvas)
- return {detail,choose,animate,inspect,hit,focus:x=>screen(animal.point(x)),get paused(){return paused},pause:v=>paused=v,
- gesture(){action=t;paused=false},get lab(){return lab},turn(){return controls.autoRotate=!controls.autoRotate},
- zoom(v){focusTarget=null;if(lab){const offset=labCam.position.clone().sub(controls.target).multiplyScalar(1/v);labCam.position.copy(controls.target).add(offset);controls.update()}else zGoal=clamp(zGoal*v,.81,1.5)},
- reset:()=>{zGoal=1;controls.autoRotate=false;scale()},rate:v=>speed=v,
- get motion(){return [phase,t]},get camera(){return labCam.position.toArray()}}
+ function punto(l,o=V()){const p=an?.D.extra.puntos?.[l];if(!p)return an?an.cabeza(o):o;return an.punto(p[0].replace(/I$/,'D'),[p[1][0],-abs(p[1][1]),p[1][2]],o)}
+ function detail(l){if(!enLab||!an)return;control.autoRotate=false;punto(l,a);const p=an.D.extra.puntos?.[l],cab=/cabeza|mandibula/.test(p?.[0]||''),D=cab?max(1.5,an.D.cabeza.e*kl*3.1):/mano|antebrazo/.test(p?.[0])?max(1.7,an.alto*kl*.95):4.4;enfoque={l,t:0,a:control.target.clone(),b:labCam.position.clone(),o:V(.40,.13,.90).multiplyScalar(D/min(1,ratio*.8))}}
+ function screen(p){const v=p.project(enLab?labCam:cam);return [(v.x+1)*.5*canvas.clientWidth,(1-v.y)*.5*canvas.clientHeight]}
+ control.addEventListener('start',()=>{enfoque=null})
+ talla();new ResizeObserver(talla).observe(canvas)
+ return {detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
+ get arrastre(){return arrastre},get paused(){return pausa},pause:v=>pausa=v,gesture,get lab(){return enLab},turn(){return control.autoRotate=!control.autoRotate},zoom,
+ reset(){acercaM=1;azM=.2;elM=.065;control.autoRotate=false;if(an)coloca()},rate:v=>vel=v,get motion(){return [fase,t]},get camera(){return labCam.position.toArray()},
+ // para revisar tomas
+ taller:{get an(){return an},get otro(){return otro},get fis(){return fis},foto,cam,S,R,sol,get mundo(){return mundo},pon(o){if(o.az!=null)az=azM=o.az;if(o.el!=null)el=elM=o.el;if(o.zoom!=null)acerca=acercaM=o.zoom;if(o.noche!=null)noche=o.noche;if(o.agua!=null)agua=o.agua;ocio=t+99;velo=veloM=0},get comida(){return comida}}}
 }
