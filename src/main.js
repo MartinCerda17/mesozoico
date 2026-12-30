@@ -12,7 +12,7 @@ const icon=(n,ic,label,active=null)=>btn(n,I(ic,19),'circle',label,active)
 const ext=(name,url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${I(ArrowUpRight,14)}</a>`
 const img=d=>`<img src="${pics[d.id]}" alt="">`
 const museum='https://martincerda17.github.io/',local=location.protocol==='file:'
-const mapa=id=>(local?'../../'+(location.pathname.includes('Mesozoico-v2')?'Meridiano-v2':'Meridiano-publico')+'/docs/index.html':museum+'meridiano/')+'#dinos'+(id?'/'+id:'')
+const mapa=id=>(local?'../../Meridiano/docs/index.html':museum+'meridiano/')+'#dinos'+(id?'/'+id:'')
 const colaSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c7 1 11-2 11-7 0-3 1.500-4.500 3.500-4.500"/><circle cx="19.300" cy="6.200" r="2.200"/><path d="M4 10a13 13 0 0 1 6-6M7.500 13a8 8 0 0 1 3.500-4.500"/></svg>'
 const audio=atmosphere()
 const env={temp:26,night:false,rain:false,auto:true}
