@@ -12,7 +12,7 @@ Tres valles vivos, uno por periodo, con 15 dinosaurios y 41 plantas de su tiempo
 - **Tocar un dinosaurio o una planta.** Su ficha dice cuándo y dónde vivió, qué comía o quién se la comía, y de dónde sale el dato. Muchas plantas enlazan a su pariente de hoy en [Botánica](https://martincerda17.github.io/botanica/).
 - **Misión.** Cinco pistas para encontrar animales y plantas dentro del valle. Lo que descubres se anota en tu cuaderno.
 - **Recorrido.** Visita a los animales del valle, del más antiguo al más reciente.
-- **Día, tarde y noche**, música tranquila y sonidos del bosque. La sala te saluda una vez por visita y algunas fichas cuentan su historia en voz alta. El botón de la bocina lo apaga todo y el navegador lo recuerda.
+- **Día, tarde y noche**, música tranquila y sonidos del bosque. La sala te saluda una vez por visita y los quince dinosaurios cuentan su historia en voz alta. El botón de la bocina lo apaga todo y el navegador lo recuerda.
 
 Los enlaces se pueden compartir: `#triasico`, `#stegosaurus`, `#stegosaurus/cerca`, `#stegosaurus/3d`, `#planta/ginkgo-j`, `#plantas`, `#clase`.
 
