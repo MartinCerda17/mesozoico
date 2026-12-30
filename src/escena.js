@@ -1,22 +1,29 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {clima,cielo,horizonte} from './luz.js'
+import {clima,cielo,horizonte} from './vivo/luz.js'
 import {animal} from './animal.js'
 import {materia,bioma,huellas,altura,lluviaMalla,motas,haces,empuje,rafaga,NIV} from './mundo.js'
 import {fisica,particulas} from './fisica.js'
 import {aves} from './aves.js'
 import {estudio} from './estudio.js'
-import {lente} from './lente.js'
+import {lente} from './vivo/lente.js'
+import {ritmo} from './vivo/ritmo.js'
 import {selected} from './atlas.js'
 const {sin,cos,abs,PI,min,max,exp,hypot,atan2,tan,random}=Math
 const mix=T.MathUtils.lerp,clamp=T.MathUtils.clamp,ss=T.MathUtils.smoothstep,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 // Solo se cruzan animales que sí compartieron lugar y época.
 const vecinos={stegosaurus:'brachiosaurus',allosaurus:'diplodocus',diplodocus:'stegosaurus',brachiosaurus:'diplodocus',tyrannosaurus:'triceratops',triceratops:'ankylosaurus',ankylosaurus:'triceratops'}
-export function habitat(canvas){
- const calma=matchMedia('(prefers-reduced-motion: reduce)').matches
+// Un solo renderizador para todo el museo: el valle, la vista de cerca y el laboratorio comparten lienzo y memoria.
+export function motor(canvas){
  const R=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace
- const foto=lente(R),S=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.12,170),bov=cielo()
+ return {R,foto:lente(R)}
+}
+export function habitat(canvas,{R,foto}){
+ const calma=matchMedia('(prefers-reduced-motion: reduce)').matches
+ // Mientras se pasea por el valle esta escena duerme: no escucha el lienzo ni cambia su tamaño.
+ let duerme=false
+ const S=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.12,170),bov=cielo()
  S.fog=new T.Fog('#fff',18,62);S.add(bov.malla)
  const sol=new T.DirectionalLight('#fff',4);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);const AN=24
  Object.assign(sol.shadow.camera,{left:-AN/2,right:AN/2,top:9,bottom:-7,near:1,far:52});sol.shadow.camera.updateProjectionMatrix();sol.shadow.bias=-.0004;sol.shadow.normalBias=.022;sol.shadow.radius=2.2;S.add(sol,sol.target);sol.target.position.set(0,1.2,-1.5)
@@ -30,10 +37,11 @@ export function habitat(canvas){
  let t=1,fase=.1,avance=0,mov=1,rug=-9,rug0=false,pausa=calma,vel=1,noche=0,agua=0,acerca=1,acercaM=1,az=.2,azM=.2,el=.065,elM=.065,sacude=0,velo=1,veloM=1,comida=null,comeN=0,ocio=16,ultimo=-9,envN=-9,envL=-9,envE=-9,envT=0,rayo=0,trueno=7,screenW=14,ratio=1.6,chico=false,enfoque=null
  const cursor=V(0,1,6),raton=new T.Vector2(),ro=new T.Raycaster(),a=V(),b=V(),c=V(),H=V(),tgt=V(),dirS=V(),q=new T.Quaternion()
  // ---------- calidad según el equipo ----------
- let pr=min(devicePixelRatio||1,innerWidth<780?1.7:1.5),lentos=0,cuadros=0,sumaMs=0
+ const rit=ritmo(min(devicePixelRatio||1,innerWidth<780?1.7:1.5),()=>talla())
  function talla(){
+  if(duerme)return
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return
-  R.setPixelRatio(pr);R.setSize(w,h,false);ratio=w/h;chico=w<760;cam.aspect=labCam.aspect=ratio;screenW=9.28*ratio
+  R.setPixelRatio(rit.pr);R.setSize(w,h,false);ratio=w/h;chico=w<760;cam.aspect=labCam.aspect=ratio;screenW=9.28*ratio
   cam.updateProjectionMatrix();labCam.updateProjectionMatrix();if(an)coloca()
  }
  // ---------- animales ----------
@@ -121,8 +129,9 @@ export function habitat(canvas){
  }
  // ---------- cámara con el dedo o el ratón ----------
  const dedos=new Map();let arrastre=false,pinza=0
- canvas.addEventListener('pointerdown',e=>{if(enLab)return;dedos.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);if(dedos.size===1)arrastre=false;pinza=0;try{canvas.setPointerCapture(e.pointerId)}catch{}})
+ canvas.addEventListener('pointerdown',e=>{if(enLab||duerme)return;dedos.set(e.pointerId,[e.clientX,e.clientY,e.clientX,e.clientY]);if(dedos.size===1)arrastre=false;pinza=0;try{canvas.setPointerCapture(e.pointerId)}catch{}})
  canvas.addEventListener('pointermove',e=>{
+  if(duerme)return
   if(!enLab&&an){apunta(e.clientX,e.clientY);const r=ro.ray,s=(1.6-r.origin.z)/r.direction.z;r.at(clamp(s,1,40),cursor);ultimo=t}
   const p=dedos.get(e.pointerId);if(!p||enLab)return
   const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY
@@ -131,7 +140,7 @@ export function habitat(canvas){
   if(arrastre){azM=clamp(azM-dx*.0032,-.46,.60);elM=clamp(elM+dy*.0022,-.045,.42)}
  })
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{dedos.delete(e.pointerId);pinza=0})
- canvas.addEventListener('wheel',e=>{if(enLab)return;e.preventDefault();zoom(exp(-e.deltaY*.0011))},{passive:false})
+ canvas.addEventListener('wheel',e=>{if(enLab||duerme)return;e.preventDefault();zoom(exp(-e.deltaY*.0011))},{passive:false})
  const zoom=v=>{if(enLab){enfoque=null;const o=labCam.position.clone().sub(control.target).multiplyScalar(1/v);labCam.position.copy(control.target).add(o);control.update()}else acercaM=clamp(acercaM*v,.80,2.5)}
  // ---------- cada cuadro ----------
  function luces(env,dt){
@@ -174,7 +183,7 @@ export function habitat(canvas){
  function animate(dt,env){
   if(!an||!d)return
   // si el equipo no alcanza, baja resolución antes que fluidez
-  if(dt>0&&dt<.18){sumaMs+=dt;if(++cuadros>=40){const m=sumaMs/cuadros;cuadros=0;sumaMs=0;if(m>.0245&&pr>.62){if(++lentos>1){pr*=.84;lentos=0;talla()}}else lentos=0}}
+  rit.cuadro(dt)
   const h=pausa?0:min(dt,.05)*vel,s=1-exp(-dt*(calma?20:1.9));t+=h
   noche=mix(noche,env.night?1:0,s);agua=mix(agua,env.rain?1:0,s);velo=mix(velo,veloM,1-exp(-dt*(veloM?16:5)));if(abs(velo-veloM)<.004)velo=veloM
   clima.tiempo.value=t;clima.noche.value=noche;bov.u.lluvia.value=agua;clima.humedad.value=enLab?0:agua
@@ -184,7 +193,7 @@ export function habitat(canvas){
   if(enLab){
    if(enfoque){const f=enfoque;f.t+=dt;punto(f.l,a);const u=calma?1:T.MathUtils.smootherstep(f.t,0,1.05);control.target.lerpVectors(f.a,a,u);labCam.position.lerpVectors(f.b,b.copy(a).add(f.o),u);if(u===1)enfoque=null}
    control.update(dt);foto.u.velo.value=velo;foto.u.veloC.value.set('#0d211c');foto.u.foco.value=labCam.position.distanceTo(control.target);foto.u.expo.value=1;foto.u.sat.value=1.03;foto.u.frio.value=0;foto.u.noche.value=0;foto.u.t.value=t%7
-   lab.S.environment??=lab.entorno();foto.pinta(lab.S,labCam,{abre:.28,oclusion:1});return
+   lab.S.environment??=lab.entorno();foto.pinta(lab.S,labCam,{abre:rit.ligero?0:.28,oclusion:rit.ligero?0:1});return
   }
   clima.avance.value=avance;bov.u.corre.value=avance
   // pisadas: polvo, huella, sacudida
@@ -209,14 +218,14 @@ export function habitat(canvas){
   par.mueve(h,da);if(h>0&&d.era>0&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
   cie.mueve(h,t,da);hu.pinta(R,h,agua)
   foto.u.foco.value=cam.position.distanceTo(tgt);foto.u.velo.value=velo;foto.u.veloC.value.copy(S.fog.color).multiplyScalar(.7);foto.u.t.value=t%7
-  foto.pinta(S,cam,{abre:1})
+  foto.pinta(S,cam,{abre:rit.ligero?0:1,oclusion:rit.ligero?0:1})
  }
  function punto(l,o=V()){const p=an?.D.extra.puntos?.[l];if(!p)return an?an.cabeza(o):o;return an.punto(p[0].replace(/I$/,'D'),[p[1][0],-abs(p[1][1]),p[1][2]],o)}
  function detail(l){if(!enLab||!an)return;control.autoRotate=false;punto(l,a);const p=an.D.extra.puntos?.[l],cab=/cabeza|mandibula/.test(p?.[0]||''),D=cab?max(1.5,an.D.cabeza.e*kl*3.1):/mano|antebrazo/.test(p?.[0])?max(1.7,an.alto*kl*.95):4.4;enfoque={l,t:0,a:control.target.clone(),b:labCam.position.clone(),o:V(.40,.13,.90).multiplyScalar(D/min(1,ratio*.8))}}
  function screen(p){const v=p.project(enLab?labCam:cam);return [(v.x+1)*.5*canvas.clientWidth,(1-v.y)*.5*canvas.clientHeight]}
  control.addEventListener('start',()=>{enfoque=null})
  talla();new ResizeObserver(talla).observe(canvas)
- return {detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
+ return {get duerme(){return duerme},set duerme(x){duerme=x;dedos.clear();if(x){control.enabled=false}else{envT=0;talla()}},detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
  get arrastre(){return arrastre},get paused(){return pausa},pause:v=>pausa=v,gesture,get lab(){return enLab},turn(){return control.autoRotate=!control.autoRotate},zoom,
  reset(){acercaM=1;azM=.2;elM=.065;control.autoRotate=false;if(an)coloca()},rate:v=>vel=v,get motion(){return [fase,t]},get camera(){return labCam.position.toArray()},
  // para revisar tomas

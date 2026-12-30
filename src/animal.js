@@ -4,7 +4,7 @@ import * as T from 'three'
 const {sin,cos,abs,PI,min,max,atan2,sqrt,acos,exp,hypot}=Math,TAU=PI*2
 const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-import {clima,comun} from './luz.js'
+import {clima,comun} from './vivo/luz.js'
 export {clima}
 const paquetes=new Map(),espera=new Map()
 globalThis.MESO_PAQUETE=(id,p)=>{paquetes.set(id,p);espera.get(id)?.(p)}
@@ -13,7 +13,7 @@ export function traer(id){
  if(paquetes.has(id))return Promise.resolve(paquetes.get(id))
  return new Promise((ok,no)=>{
   espera.set(id,ok)
-  const s=document.createElement('script');s.src=(globalThis.MESO_RAIZ||'modelos/')+id+'.js';s.onerror=()=>no(new Error('No se pudo cargar '+id));document.head.append(s)
+  const s=document.createElement('script');s.src=id.endsWith('~')?(globalThis.MESO_LIGEROS||'ligeros/')+id.slice(0,-1)+'.js':(globalThis.MESO_RAIZ||'modelos/')+id+'.js';s.onerror=()=>no(new Error('No se pudo cargar '+id));document.head.append(s)
  })
 }
 const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0))
@@ -61,12 +61,34 @@ function materialOjo(color,ranura){
 }
 const dientes=new T.MeshStandardMaterial({vertexColors:true,roughness:.4})
 dientes.onBeforeCompile=s=>{comun(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.66,.33,smoothstep(.02,.35,dot(vColor.rgb,vec3(.33))));')}
-export async function animal(id,{aniso=8,mitad=false}={}){
+// Malla y texturas se comparten: una manada entera ocupa la memoria de un solo animal.
+const modelos=new Map()
+async function modelo(id,aniso){
  const p=await traer(id),bin=bytes(p.bin),dv=new DataView(bin.buffer),n=dv.getUint32(0,true)
  const D=JSON.parse(new TextDecoder().decode(bin.subarray(4,4+n))),base=4+n
  const tipo={uint16:Uint16Array,int8:Int8Array,uint8:Uint8Array,uint32:Uint32Array}
  const lee=k=>{const [o,c,t]=D.buf[k];return new tipo[t](bin.buffer.slice(base+o,base+o+c*tipo[t].BYTES_PER_ELEMENT))}
  const posi=k=>{const a=lee(k),m=a.length/4,f=new Float32Array(m*3);for(let i=0;i<m;i++)for(let j=0;j<3;j++)f[i*3+j]=a[i*4+j]/65535*D.esc+D.min[j];return new T.BufferAttribute(f,3)}
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',posi('pos'));g.setAttribute('normal',new T.BufferAttribute(lee('nor'),4,true));g.setAttribute('uv',new T.BufferAttribute(lee('uv'),2,true))
+ g.setAttribute('skinIndex',new T.BufferAttribute(lee('hue'),4));g.setAttribute('skinWeight',new T.BufferAttribute(lee('pes'),4,true));g.setIndex(new T.BufferAttribute(lee('idx'),1))
+ const x=new T.BufferGeometry(),xh=lee('xhue'),w=new Uint8Array(xh.length)
+ for(let i=0;i<w.length;i+=4){w[i]=255;xh[i+1]=xh[i+2]=xh[i+3]=0}
+ const xc=lee('xcol'),xf=new Float32Array(xc.length/4*3);for(let i=0;i<xf.length/3;i++)for(let j=0;j<3;j++)xf[i*3+j]=(xc[i*4+j]/255)**2.2
+ x.setAttribute('position',posi('xpos'));x.setAttribute('normal',new T.BufferAttribute(lee('xnor'),4,true));x.setAttribute('color',new T.BufferAttribute(xf,3));x.setAttribute('skinIndex',new T.BufferAttribute(xh,4));x.setAttribute('skinWeight',new T.BufferAttribute(w,4,true));x.setIndex(new T.BufferAttribute(lee('xidx'),1))
+ const [map,normalMap,orm]=await Promise.all([textura(p.color,true,aniso),textura(p.normal,false,aniso),textura(p.orm,false,4)])
+ // Grosor de cada tramo del cuerpo, para tocarlo y para la física.
+ const tramos=[]
+ {const P=g.attributes.position.array,I=g.attributes.skinIndex.array,n=D.huesos.length,ds=Array.from({length:n},()=>[]),hijo=D.huesos.map((_,i)=>D.huesos.findIndex((b,j)=>b[1]===i&&b[0]!=='mandibula'))
+  const a=V(),b=V(),q=V(),l=new T.Line3()
+  for(let i=0;i<P.length/3;i+=id.endsWith('~')?1:5){const k=I[i*4],h=hijo[k];if(h<0)continue;a.set(...D.huesos[k][2]);b.set(...D.huesos[h][2]);q.set(P[i*3],P[i*3+1],P[i*3+2]);if(D.huesos[k][0][0]==='p'||D.huesos[k][0][0]==='l')q.y*=.8;l.set(a,b).closestPointToPoint(q,true,a);ds[k].push(a.distanceTo(q))}
+  D.huesos.forEach(([nm],k)=>{const h=hijo[k];if(nm==='cabeza'){tramos.push({k,h:-1,r:D.cabeza.e*.24,nm});return}if(h<0||ds[k].length<8)return;ds[k].sort((x,y)=>x-y);tramos.push({k,h,r:ds[k][ds[k].length*.6|0],nm})})}
+ return {D,g,x,map,normalMap,orm,tramos}
+}
+export async function animal(id,{aniso=8}={}){
+ let ficha=modelos.get(id);if(!ficha)modelos.set(id,ficha={usos:0,p:modelo(id,aniso)})
+ ficha.usos++
+ const M=await ficha.p.catch(e=>{modelos.delete(id);throw e}),{D,g,x,map,normalMap,orm}=M
  const E=D.talla,raiz=new T.Group(),cuerpo=new T.Group();cuerpo.rotation.x=-PI/2;raiz.add(cuerpo)
  // esqueleto
  const huesos=D.huesos.map(([nombre])=>{const b=new T.Bone();b.name=nombre;return b}),H={},R0={}
@@ -76,10 +98,6 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   else{huesos[i].position.set(q[0]-D.huesos[pa][2][0],q[1]-D.huesos[pa][2][1],q[2]-D.huesos[pa][2][2]);huesos[pa].add(huesos[i])}
  })
  raiz.updateMatrixWorld(true);const esq=new T.Skeleton(huesos)
- const g=new T.BufferGeometry()
- g.setAttribute('position',posi('pos'));g.setAttribute('normal',new T.BufferAttribute(lee('nor'),4,true));g.setAttribute('uv',new T.BufferAttribute(lee('uv'),2,true))
- g.setAttribute('skinIndex',new T.BufferAttribute(lee('hue'),4));g.setAttribute('skinWeight',new T.BufferAttribute(lee('pes'),4,true));g.setIndex(new T.BufferAttribute(lee('idx'),1))
- const [map,normalMap,orm]=await Promise.all([textura(p.color,true,aniso),textura(p.normal,false,aniso),textura(p.orm,false,4)])
  const piel=new T.MeshStandardMaterial({map,normalMap,aoMap:orm,roughnessMap:orm,roughness:1,metalness:0,aoMapIntensity:1.15,normalScale:new T.Vector2(1.25,1.25)})
  const pecho=R0.lomo2||R0.lomo1||R0.pelvis
  const U={resp:{value:0},voz:{value:0},temblor:{value:V()},toque:{value:new T.Vector4(0,0,0,0)}}
@@ -104,6 +122,9 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   .replace('#include <normal_fragment_maps>',`
   vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;mapN.xy*=normalScale;
   mapN.xy+=((fn.xy-.502)*1.15+(fn2.xy-.502)*.7)*cerca;normal=normalize(tbn*normalize(mapN));`)
+  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+  // A la sombra, el cielo tiñe de azul; el ojo lo compensa y la piel conserva su color.
+  iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(.34,.42,.24))),iblIrradiance,.42);`)
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   // luz que atraviesa la piel en el borde de la sombra
   reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.16,.045,.02)*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.)*.5;`)
@@ -111,10 +132,6 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   reflectedLight.indirectSpecular*=1.-.95*bocaM;reflectedLight.directSpecular*=1.-.86*bocaM;reflectedLight.indirectDiffuse+=diffuseColor.rgb*bocaM*vec3(.20,.10,.09);`)
  }
  const malla=new T.SkinnedMesh(g,piel);cuerpo.add(malla);malla.bind(esq);malla.frustumCulled=false;malla.castShadow=malla.receiveShadow=true
- const x=new T.BufferGeometry(),xh=lee('xhue'),w=new Uint8Array(xh.length)
- for(let i=0;i<w.length;i+=4){w[i]=255;xh[i+1]=xh[i+2]=xh[i+3]=0}
- const xc=lee('xcol'),xf=new Float32Array(xc.length/4*3);for(let i=0;i<xf.length/3;i++)for(let j=0;j<3;j++)xf[i*3+j]=(xc[i*4+j]/255)**2.2
- x.setAttribute('position',posi('xpos'));x.setAttribute('normal',new T.BufferAttribute(lee('xnor'),4,true));x.setAttribute('color',new T.BufferAttribute(xf,3));x.setAttribute('skinIndex',new T.BufferAttribute(xh,4));x.setAttribute('skinWeight',new T.BufferAttribute(w,4,true));x.setIndex(new T.BufferAttribute(lee('xidx'),1))
  const marfil=new T.SkinnedMesh(x,dientes);cuerpo.add(marfil);marfil.bind(esq);marfil.frustumCulled=false;marfil.castShadow=true
  // ojos y párpados
  const ojos=[],{ojo}=D,pm=new T.MeshStandardMaterial({color:new T.Color().fromArray(ojo.parpado),roughness:.62})
@@ -172,17 +189,12 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   P.b[3].quaternion.setFromAxisAngle(Y,bt*(1)-b3)
   const z=pisadas[i];z.pos.set(tx,ty,0);z.peso=en?smooth(u,0,.1)*(1-smooth(u,.88,1)):0;if(mov<.5)z.peso=1;z.golpe=mov>.3&&z.antes>apoyo&&en;z.antes=f
  }
- const capsulas=[];{
-  const P=g.attributes.position.array,I=g.attributes.skinIndex.array,n=D.huesos.length,ds=Array.from({length:n},()=>[]),hijo=D.huesos.map((_,i)=>{const h=D.huesos.findIndex((b,j)=>b[1]===i&&b[0]!=='mandibula');return h})
-  const a=V(),b=V(),q=V(),l=new T.Line3()
-  for(let i=0;i<P.length/3;i+=5){const k=I[i*4],h=hijo[k];if(h<0)continue;a.set(...D.huesos[k][2]);b.set(...D.huesos[h][2]);q.set(P[i*3],P[i*3+1],P[i*3+2]);if(D.huesos[k][0][0]==='p'||D.huesos[k][0][0]==='l')q.y*=.8;l.set(a,b).closestPointToPoint(q,true,a);ds[k].push(a.distanceTo(q))}
-  D.huesos.forEach(([nm],k)=>{const h=hijo[k];if(nm==='cabeza'){capsulas.push({a:huesos[k],b:null,punta:V(D.cabeza.e*.75,0,D.cabeza.e*.1),r:D.cabeza.e*.24,nm});return}if(h<0||ds[k].length<8)return;ds[k].sort((x,y)=>x-y);capsulas.push({a:huesos[k],b:huesos[h],r:ds[k][ds[k].length*.6|0],nm})})
- }
+ const capsulas=M.tramos.map(({k,h,r,nm})=>h<0?{a:huesos[k],b:null,punta:V(D.cabeza.e*.75,0,D.cabeza.e*.1),r,nm}:{a:huesos[k],b:huesos[h],r,nm})
  // resortes: cola y cuello tienen inercia propia
  const colas=D.huesos.filter(h=>/^cola/.test(h[0])).map(h=>H[h[0]]),cuellos=[...D.huesos.filter(h=>/^cuello/.test(h[0])).map(h=>H[h[0]]),H.cabeza]
  const resorte=n=>Array.from({length:n},()=>({y:0,p:0,vy:0,vp:0}))
  const rc=resorte(colas.length),rn=resorte(cuellos.length)
- const est={t:0,mira:null,mx:0,my:0,parp:0,sigue:2,abre:0,azote:0,ta:0,jig:0,vj:0,golpes:[]}
+ const est={t:0,giro:0,mira:null,mx:0,my:0,parp:0,sigue:2,abre:0,azote:0,ta:0,jig:0,vj:0,golpes:[]}
  const quieto=D.extra.cuello0||0
  function resortes(a,dt,k,am,meta){
   for(let i=0;i<a.length;i++){
@@ -192,14 +204,14 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   }
  }
  const suelta=1/sqrt(E)
- function mueve(dt,{fase=0,mov=1,ruge=0,come=0}={}){
-  const h=min(dt,.05);est.t+=h;const t=est.t,F=fase*TAU
+ function mueve(dt,{fase=0,mov=1,ruge=0,come=0,giro=0}={}){
+  const h=min(dt,.05);est.t+=h;est.giro=mix(est.giro,giro,1-exp(-h*3));const gi=est.giro;const t=est.t,F=fase*TAU
   const bal=(D.cuad?.035:.055)*mov,golpe=cos(F*2+(D.cuad?.4:.9))
   // pelvis: sube, baja, gira y traslada el peso a la pata que apoya
   const pe=H.pelvis;pe.position.copy(R0.pelvis);pe.position.z+=(golpe*.014-.018)*alto*mov+sin(t*1.3)*.0035*alto-(come?.05*alto*come:0);pe.position.y+=sin(F+.4)*(D.cuad?.018:.028)*alto*mov
   eu.set(sin(F+.35)*bal*.55,sin(F*2+.4)*.012*mov+ruge*(D.extra.alza??.05)*-1+come*.13,sin(F-.6)*bal*.9-(est.azote?sin(est.ta*TAU)*.10*est.azote:0),'ZYX');pe.quaternion.setFromEuler(eu)
   const lom=[H.lomo1,H.lomo2].filter(Boolean)
-  for(const b of lom){eu.set(-sin(F+.35)*bal*.45,-sin(F*2+.4)*.008*mov-ruge*.03+come*.09,-sin(F-.6)*bal*.95,'ZYX');b.quaternion.setFromEuler(eu)}
+  for(const b of lom){eu.set(-sin(F+.35)*bal*.45,-sin(F*2+.4)*.008*mov-ruge*.03+come*.09,-sin(F-.6)*bal*.95+gi*.14,'ZYX');b.quaternion.setFromEuler(eu)}
   // mirada
   const mira=est.mira;let gx=sin(t*.37)*.22+sin(t*.83+1)*.10,gy=sin(t*.53+2)*.06
   if(mira){gx=clamp(mira.x,-1.05,1.05);gy=clamp(mira.y,-.5,.6)}
@@ -207,7 +219,7 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   const nc=cuellos.length
   resortes(rn,h,95*suelta,13*suelta,i=>{
    const peso=(i===nc-1?.36:.64/(nc-1))
-   return [est.mx*peso+sin(F-.5-i*.35)*.016*mov+ruge*sin(t*17+i)*.010,-est.my*peso-ruge*(D.extra.levanta??.30)*(i===nc-1?-.35:1)/(nc-1)*1.3+come*(D.extra.baja??1.0)/(nc)+cos(F*2-.8-i*.5)*.013*mov+sin(t*1.15-i*.4)*.006]
+   return [est.mx*peso+gi*.55*peso+sin(F-.5-i*.35)*.016*mov+ruge*sin(t*17+i)*.010,-est.my*peso-ruge*(D.extra.levanta??.30)*(i===nc-1?-.35:1)/(nc-1)*1.3+come*(D.extra.baja??1.0)/(nc)+cos(F*2-.8-i*.5)*.013*mov+sin(t*1.15-i*.4)*.006]
   })
   cuellos.forEach((b,i)=>{eu.set(i===nc-1?sin(t*.61)*.05+est.mx*.1+ruge*sin(t*21)*.03:0,rn[i].p,rn[i].y,'ZYX');b.quaternion.setFromEuler(eu)})
   const N=colas.length,lz=D.extra.cola??1
@@ -215,7 +227,7 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   const ta=est.ta,az=est.azote?(ta<.34?-.85*smooth(ta,0,.34):ta<.56?mix(-.85,1.55,smooth(ta,.34,.56)):1.55*(1-smooth(ta,.60,1)))*est.azote*.52:0
   resortes(rc,h,est.azote?150*suelta:46*suelta,est.azote?10*suelta:6.2*suelta,i=>{
    const u=(i+1)/N
-   return [(sin(F-.9-i*.52)*(.028+.05*u)*mov+sin(t*.72-i*.42)*(.012+.035*u)+ruge*sin(t*3.1-i*.5)*.04)*lz+az*2.6/N*(1.25-u*.5),(cos(F*2-1.2-i*.5)*.012*mov+sin(t*.55-i*.35)*.012+ruge*.022)*lz]
+   return [(sin(F-.9-i*.52)*(.028+.05*u)*mov+sin(t*.72-i*.42)*(.012+.035*u)+ruge*sin(t*3.1-i*.5)*.04)*lz-gi*.62/N+az*2.6/N*(1.25-u*.5),(cos(F*2-1.2-i*.5)*.012*mov+sin(t*.55-i*.35)*.012+ruge*.022)*lz]
   })
   colas.forEach((b,i)=>{eu.set(0,rc[i].p,rc[i].y,'ZYX');b.quaternion.setFromEuler(eu)})
   // mandíbula: cerrada en reposo; el modelo está esculpido con la boca entreabierta
@@ -249,8 +261,8 @@ export async function animal(id,{aniso=8,mitad=false}={}){
   est.vj-=1.1*fuerza
  }
  mueve(.016,{fase:.1,mov:0});mueve(.016,{fase:.1,mov:0})
- return {id,raiz,cuerpo,malla,piel,D,H,R0,E,alto,paso:paso/apoyo,pisadas,est,mueve,toca,capsulas,azota(f=1){est.azote=f},
+ return {id,raiz,cuerpo,malla,marfil,ojos,piel,D,H,R0,E,alto,paso:paso/apoyo,pisadas,est,mueve,toca,capsulas,azota(f=1){est.azote=f},
   mira(v){est.mira=v},cabeza:(o=V())=>H.cabeza.getWorldPosition(o),
   punto(hueso,q,o=V()){return o.set(...q).sub(R0[hueso]).applyMatrix4(H[hueso].matrixWorld)},
-  libera(){g.dispose();x.dispose();map.dispose();normalMap.dispose();orm.dispose();piel.dispose();map.image.close?.();normalMap.image.close?.();orm.image.close?.();paquetes.delete(id)}}
+  libera(){piel.dispose();pm.dispose();if(--ficha.usos>0)return;for(const q of[g,x,map,normalMap,orm])q.dispose();for(const q of[map,normalMap,orm])q.image.close?.();modelos.delete(id);paquetes.delete(id)}}
 }

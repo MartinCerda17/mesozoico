@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {comun} from './luz.js'
+import {comun} from './vivo/luz.js'
 // Pterosaurios a lo lejos: bandada que sigue reglas sencillas y se dispersa con los rugidos.
 const {sin,cos,abs,PI,random,min,max,hypot}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 function cuerpo(cresta){

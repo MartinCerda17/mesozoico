@@ -9,7 +9,7 @@ const js=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three'
 import {list} from './src/atlas.js'
 import {animal} from './src/animal.js'
-import {clima} from './src/luz.js'
+import {clima} from './src/vivo/luz.js'
 import {estudio} from './src/estudio.js'
 const W=560,H=328,R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(2);R.setSize(W,H);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;clima.copaP.value.z=0
 const S=new T.Scene(),cam=new T.PerspectiveCamera(20,W/H,.1,300),k=new T.DirectionalLight('#fff0d8',5.2),b=new T.DirectionalLight('#ffd49a',3.4),c=new T.DirectionalLight('#a8dcff',2)

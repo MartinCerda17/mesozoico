@@ -27,7 +27,7 @@ const records=[
 'Una cola interminable','Su cuello y su cola componen gran parte de su longitud. Muchos huesos de su cola presentan arcos dobles por debajo de las vértebras.',
 'Dientes','Sus dientes estrechos se agrupaban en la parte delantera del hocico, como las púas de un peine.','Cola','Una larga serie de vértebras formaba una cola que se afinaba hacia la punta.','¿Cuántas veces cabría una persona de 1.5 m a lo largo de este dinosaurio?'],
 [1,'Dilophosaurus',7,184,'temprano','Estados Unidos',1,2,'#638069','#f08847',
-'Dos crestas delicadas','Dos láminas de hueso recorrían la parte superior del cráneo. Su tamaño y su fragilidad sugieren que podían servir para llamar la atención.',
+'Dos crestas reforzadas','Dos láminas de hueso recorrían la parte superior del cráneo. Eran delgadas, pero unos huecos de aire las reforzaban por dentro. Quizá servían para llamar la atención.',
 'Crestas','Estas estructuras finas pudieron ayudar a reconocer a otros individuos. Su color es desconocido.','Hocico','El perfil de la mandíbula superior presenta una muesca. No hay evidencia fósil de que escupiera veneno.','¿Qué partes de su aspecto podemos conocer a partir de un cráneo?'],
 [1,'Cetiosaurus',18,166,'medio','Reino Unido',0,4,'#8d8252','#b69249',
 'El lagarto ballena','Cuando se describieron sus enormes huesos se interpretaron como restos de un gran reptil acuático. Nuevos hallazgos ayudaron a reconocer a un saurópodo terrestre.',

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {altura,roca,matRoca,NIV,LARGO} from './mundo.js'
-import {semilla} from './luz.js'
+import {semilla} from './vivo/luz.js'
 // Cuerpos rígidos sencillos (esferas con giro) que chocan con el suelo, el agua, entre sí y con el esqueleto del animal.
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),{sin,cos,PI,min,max,random,hypot}=Math
 const NR=36

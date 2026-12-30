@@ -5,8 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 const [out,tam,...tomas]=process.argv.slice(2),[W,H]=tam.split('x').map(Number)
 const js=(await build({stdin:{resolveDir:process.cwd(),contents:`
-import {habitat} from './src/escena.js';import {selected} from './src/atlas.js'
-const g=habitat(document.querySelector('canvas'));window.g=g;const ev=window.ev=[];g.oye((n,f)=>ev.push(n))
+import {habitat,motor} from './src/escena.js';import {selected} from './src/atlas.js'
+const c=document.querySelector('canvas'),g=habitat(c,motor(c));window.g=g;const ev=window.ev=[];g.oye((n,f)=>ev.push(n))
 window.toma=async(id,az,el,zoom,noche,lluvia,seg,acc,temp)=>{
  if(window.id!==id){await g.choose(selected(id));window.id=id}
  const env={temp:temp||26,night:!!noche,rain:!!lluvia};if(g.lab!==(acc==='lab'||acc.startsWith('det')))g.inspect(!g.lab)

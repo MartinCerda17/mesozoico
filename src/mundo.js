@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clima,comun,semilla} from './luz.js'
+import {clima,comun,semilla} from './vivo/luz.js'
 import {traer,textura} from './animal.js'
 // Paisaje sin fin: todo se repite cada LARGO unidades y se recorre con clima.avance.
 export const LARGO=88

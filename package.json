@@ -4,8 +4,9 @@
   "description": "Mesozoico · Sala de dinosaurios en 3D del Museo de Mundos",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node pruebas/test.mjs",
-    "miniaturas": "node pruebas/modelos.mjs"
+    "test": "node pruebas/todas.mjs",
+    "miniaturas": "node pruebas/modelos.mjs",
+    "plantas": "node taller/plantas.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

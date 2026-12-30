@@ -1,0 +1,24 @@
+# Mesozoico: guía para agentes
+
+Tres valles vivos con 15 dinosaurios y 41 plantas. Lee primero el [estándar de desarrollo](https://github.com/MartinCerda17/MartinCerda17.github.io/blob/main/ESTANDAR.md). Si las salas están juntas en tu computadora, es `../MuseoDeMundos/ESTANDAR.md`.
+
+## Reglas que no cambian
+
+- Trabaja en esta carpeta. No hagas copias, versiones paralelas ni respaldos.
+- No hagas commit, no publiques y no gastes créditos sin permiso de quien mantiene el museo, cada vez.
+- Edita `src`, nunca `docs/index.html`. Después: `npm run build`, `npm test` y mirar capturas en computadora y celular.
+- Ocupa poco y gasta poco: genera con código antes que agregar archivos, carga lo pesado cuando se pida y no dibujes si nada cambia.
+- Cada dato lleva una fuente que se pueda abrir. Lo imaginado se aclara en pantalla.
+- Textos en español de México, de tú y con frases cortas.
+
+## Lo propio de esta sala
+
+- Al entrar a un periodo se ve una manada en la primera imagen, con su nombre y sin plantas que la tapen. `llega`, en `src/valles.js`, dice cuál.
+- En cada región solo conviven los animales y plantas que comparten lugar y época. Antes de mover una especie, revisa sus fuentes en `src/atlas.js` o `src/flora.js`.
+- Cada animal tiene dos modelos: `docs/ligeros` para el valle y `docs/modelos` para verlo de cerca. Si cambias el segundo, rehaz el primero con `node taller/ligeros.mjs <id>`.
+- `src/vivo` (plantas y paisaje) y `src/comun` (música, voz y botón «atrás») son copias de Botánica. Se cambian allá y se reparten con `npm run motor`.
+- `src/animal.js`, `src/manada.js` y `src/sonido.js` son los originales; la portada lleva copia. Después de tocarlos, corre `npm run motor` en Botánica y compila la portada.
+- Lo que se abre encima del valle se cuenta en `capas` y se cierra en `cierra`, en `src/main.js`. De ahí sale lo que hace «atrás».
+- Los modelos se esculpen con los programas de Python de `taller`, en Blender 5.3.
+- Topes: 3.5 MB para entrar a un valle, 120 MB el sitio, 9 ms por cuadro desde arriba y 14 ms a pie.
+- En la consola, `meso` da acceso al valle, la interfaz y el sonido.

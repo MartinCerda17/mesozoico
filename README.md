@@ -1,18 +1,30 @@
 # Mesozoico
 
-**[Entrar al valle](https://martincerda17.github.io/mesozoico/)** · [Abrir el reto en clase](https://martincerda17.github.io/mesozoico/#clase) · [Comparar tamaños](https://martincerda17.github.io/mesozoico/#comparar) · [Ver dónde los encontraron](https://martincerda17.github.io/meridiano/#dinos) · [Museo de Mundos](https://martincerda17.github.io/)
+**[Entrar al valle](https://martincerda17.github.io/mesozoico/)** · [Abrir el reto en clase](https://martincerda17.github.io/mesozoico/#clase) · [Comparar tamaños](https://martincerda17.github.io/mesozoico/#comparar) · [Plantas](https://martincerda17.github.io/mesozoico/#plantas) · [Ver dónde los encontraron](https://martincerda17.github.io/meridiano/#dinos) · [Museo de Mundos](https://martincerda17.github.io/)
 
-Explora 15 dinosaurios del Triásico, Jurásico y Cretácico. Toca el nombre del periodo para seleccionar una etapa con ejemplares disponibles. El recorrido automático avanza desde los más antiguos. Los animales que aparecen juntos representan faunas compatibles en tiempo y región.
+Tres valles vivos, uno por periodo, con 15 dinosaurios y 41 plantas de su tiempo. Los miras desde arriba, te acercas, te metes entre los árboles y tocas lo que te dé curiosidad para leer su historia.
 
 ![Tyrannosaurus rex en el bosque](docs/valle.jpg)
 
+## Qué se puede hacer
+
+- **Recorrer el valle.** Arrastra para moverte, acerca con la rueda o con dos dedos y gira con el clic derecho. Las flechas de la orilla señalan a las manadas que no se ven. **Caminar por el bosque** te baja a la altura de los ojos.
+- **Tocar un dinosaurio o una planta.** Su ficha dice cuándo y dónde vivió, qué comía o quién se la comía, y de dónde sale el dato. Muchas plantas enlazan a su pariente de hoy en [Botánica](https://martincerda17.github.io/botanica/).
+- **Misión.** Cinco pistas para encontrar animales y plantas dentro del valle. Lo que descubres se anota en tu cuaderno.
+- **Recorrido.** Visita a los animales del valle, del más antiguo al más reciente.
+- **Día, tarde y noche**, música tranquila y sonidos del bosque. La sala te saluda una vez por visita y algunas fichas cuentan su historia en voz alta. El botón de la bocina lo apaga todo y el navegador lo recuerda.
+
+Los enlaces se pueden compartir: `#triasico`, `#stegosaurus`, `#stegosaurus/cerca`, `#stegosaurus/3d`, `#planta/ginkgo-j`, `#plantas`, `#clase`.
+
 ## Juega con ellos
 
-- **Rugir** (`R`) llama al animal. Los demás voltean y el suelo vibra.
-- **Alimentar** (`C`) suelta carne, peces u hojas según la dieta. El alimento cae, rueda y el dinosaurio va por él.
-- **Coletazo** (`V`) mueve la cola con fuerza y empuja lo que encuentra.
-- **Rocas** (`X`) deja caer piedras que chocan con el cuerpo, el piso y entre ellas.
-- Toca al animal para acariciarlo. En **Ver en el mapamundi** se abre el sitio de sus fósiles en Meridiano.
+**Verlo de cerca** pone al animal frente a ti, y entonces puedes:
+
+- **Rugir** (`R`). Los demás voltean y el suelo vibra.
+- **Alimentar** (`C`). Cae carne, peces u hojas según la dieta, y el dinosaurio va por su comida.
+- **Coletazo** (`V`). Mueve la cola con fuerza y empuja lo que encuentra.
+- **Rocas** (`X`). Caen piedras que chocan con el cuerpo, el piso y entre ellas.
+- Tocarlo para acariciarlo. En **Ver en el mapamundi** se abre el sitio de sus fósiles en Meridiano.
 
 ## Una actividad para el salón
 
@@ -21,7 +33,7 @@ Explora 15 dinosaurios del Triásico, Jurásico y Cretácico. Toca el nombre del
 3. En **Comparar** elijan ambos animales. Las barras muestran longitudes, no alturas. ¿Pueden explicar cómo aprovecharían distintas partes del bosque?
 4. Abran **Modo clase** para jugar en equipo. En la pestaña **Observación** cada dinosaurio tiene una pregunta y una pista.
 
-Las flechas cambian el animal y la barra espaciadora pausa la marcha. En el visor, arrastra para girar, acerca con la rueda o dos dedos y pulsa un detalle anatómico para verlo de cerca. Escape vuelve atrás. El cielo, el tiempo atmosférico y la vegetación son parte de la escena. El icono de audio activa el ambiente. Las llamadas son efectos sintetizados.
+De cerca, las flechas cambian de animal y la barra espaciadora pausa la marcha. En el visor 3D, arrastra para girar, acerca con la rueda o con dos dedos y pulsa un detalle anatómico para verlo. Escape vuelve atrás.
 
 ## Criterios y fuentes
 
@@ -29,21 +41,35 @@ La selección, longitudes redondeadas, dieta y ejemplos de hallazgos se basan en
 
 Para ampliar, consulta [la cronología del museo de Londres](https://www.nhm.ac.uk/discover/when-did-dinosaurs-live.html), [el entorno de la formación Morrison en el National Park Service](https://www.nps.gov/dino/learn/nature/morrisonformationutah.htm) y [la flora del Cretácico en el AMNH](https://www.amnh.org/explore/ology/ology-cards/030-cretaceous-period).
 
-El tamaño del modelo se adapta al encuadre. Usa las barras de comparación para ver la escala relativa. Las reconstrucciones 3D son ilustraciones didácticas originales. Su anatomía, coloración, tegumento, movimiento y sonidos contienen decisiones artísticas. El termómetro controla la iluminación y la bruma de la simulación. Las temperaturas no son mediciones del pasado.
+Cada valle reúne varios lugares: en el Jurásico, por ejemplo, Kayenta, Oxfordshire y la Formación Morrison. Son regiones separadas del paisaje, y solo comparten región los animales y plantas del mismo lugar y época. Al cruzar de una a otra cambian el sitio y los millones de años que se leen arriba. La cantidad de árboles, el relieve y el río son una composición.
+
+Cada planta enlaza las fuentes que se usaron para describirla. De varias solo se conocen las hojas o la madera, y su ficha aclara qué parte del dibujo es imaginada.
+
+En el valle los animales están a escala entre ellos. De cerca, el tamaño del modelo se adapta al encuadre. Usa las barras de comparación para ver la escala relativa. Las reconstrucciones 3D son ilustraciones didácticas originales. Su anatomía, coloración, tegumento, movimiento y sonidos contienen decisiones artísticas. El termómetro controla la iluminación y la bruma de la simulación. Las temperaturas no son mediciones del pasado.
 
 ## Desarrollo
 
-Se puede abrir `docs/index.html` directamente en un navegador moderno con WebGL 2. La carpeta `docs/modelos` contiene un paquete por animal, de unos 4 MB, que se carga al elegirlo. Copia `docs` completa si la llevas a otra computadora. No requiere conexión para explorar la sala. Los marcadores se guardan localmente en el navegador.
+`docs/index.html` se abre con doble clic en un navegador con WebGL 2, sin conexión. Si llevas la sala a otra computadora, copia `docs` completa. Los marcadores y el cuaderno se guardan en el navegador.
 
-Con Node.js 22 y Chrome instalados, ejecuta `npm ci`, `npm run build` y `npm test`. Si Chrome está en otra ruta, define la variable `CHROME_PATH`. Usa `npm run miniaturas` antes de compilar si cambias las formas de los animales. Los modelos se esculpen y texturizan con los programas de `taller`, que necesitan Blender 5.3. GitHub Pages sirve la carpeta `docs` de la rama principal.
+Con Node.js 22 y Chrome instalados: `npm ci`, `npm run build` y `npm test`. Si Chrome está en otra ruta, define `CHROME_PATH`. GitHub Pages sirve la carpeta `docs` de la rama principal.
 
-- `src/atlas.js` contiene las fichas y la línea del tiempo.
-- `src/animal.js` carga cada modelo y calcula la marcha, la respiración, la mirada y la cola.
-- `src/fisica.js` resuelve los choques de rocas y alimento con el terreno y el cuerpo.
-- `src/escena.js`, `src/lente.js`, `src/luz.js` y `src/mundo.js` controlan la cámara, la iluminación, el terreno, las plantas y el clima.
-- `src/estudio.js` prepara el visor 3D. `src/aves.js` mueve los pterosaurios.
-- `pruebas/marcha.mjs` genera las tiras animadas que usa Meridiano.
-- `src/sonido.js` sintetiza los efectos de sonido al solicitarlos.
-- `src/main.js` controla la navegación y las actividades.
+| Orden | Para qué |
+| --- | --- |
+| `npm run build` | Compila `src` en `docs/index.html` |
+| `npm test` | Tamaños de pantalla, valle, vista de cerca, ventanas, sonido, botón «atrás», peso y fluidez. Tarda alrededor de minuto y medio |
+| `npm run miniaturas` | Vuelve a retratar a los animales del catálogo |
+| `npm run plantas` | Vuelve a retratar las plantas en `docs/plantas` |
+| `node taller/ligeros.mjs` | Rehace las versiones ligeras de los animales, las que usa el valle |
 
-Para proponer una corrección, incluye el nombre del dinosaurio, el cambio y un enlace al museo o artículo de investigación que lo respalda. Las licencias de Three.js, Lucide, Fraunces y DM Sans están en [LICENCIAS.txt](LICENCIAS.txt).
+- `src/valles.js` describe cada valle: ríos, regiones, manadas y flora. `src/valle.js` lo construye y lo dibuja, `src/mirador.js` es su interfaz y `src/manada.js` mueve a los animales.
+- `src/atlas.js` y `src/fichas.js` son los dinosaurios, `src/flora.js` las plantas y `src/misiones.js` las pistas.
+- `src/cerca.js`, `src/escena.js`, `src/mundo.js` y `src/fisica.js` forman la vista de cerca. `src/salon.js` son las ventanas: catálogos, comparador, clase y guía.
+- `src/animal.js` carga cada modelo y calcula la marcha, la respiración, la mirada y la cola. `src/sonido.js` sintetiza llamadas, viento y aves.
+- `src/vivo` (plantas y paisaje) y `src/comun` (música, voz y botón «atrás») son copias exactas. El original vive en [Botánica](https://github.com/MartinCerda17/botanica): se cambia allá y se reparte con `npm run motor`.
+- `docs/modelos` tiene un paquete de unos 4 MB por animal, que solo se descarga al verlo de cerca. `docs/ligeros` tiene las versiones del valle, de unos 360 kB.
+- Los modelos se esculpen y pintan con los programas de Python de `taller`, que necesitan Blender 5.3.
+- `pruebas/marcha.mjs` genera las tiras animadas que usa Meridiano. `pruebas/visor.mjs` y `pruebas/toma.mjs` sacan fotos para revisar un animal.
+
+Entrar al Jurásico descarga unos 2 MB, y cada cuadro del valle se dibuja muy por debajo de los 16 ms. Las pruebas cuidan esos topes. El [estándar de desarrollo](https://github.com/MartinCerda17/MartinCerda17.github.io/blob/main/ESTANDAR.md) explica cómo se construyen las salas.
+
+Para proponer una corrección, incluye el nombre del dinosaurio o la planta, el cambio y un enlace al museo o artículo de investigación que lo respalda. Las licencias de Three.js, Lucide, Fraunces y DM Sans están en [LICENCIAS.txt](LICENCIAS.txt).

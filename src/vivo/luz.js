@@ -3,6 +3,7 @@ import * as T from 'three'
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 export const clima={humedad:{value:0},viento:{value:1},tiempo:{value:0},avance:{value:0},noche:{value:0},copa:{value:null},copaP:{value:new T.Vector4(0,0,0,3)}}
 // Sombra de las copas: se multiplica por la luz directa de cada material, en el mismo espacio que la sombra.
+// Con dos soles, el segundo no alumbra: guarda la sombra de todo el terreno y se usa donde termina la cercana.
 const K=T.ShaderChunk
 if(!K.shadowmap_pars_fragment.includes('canopia')){
  K.shadowmap_pars_fragment+=`
@@ -10,10 +11,29 @@ if(!K.shadowmap_pars_fragment.includes('canopia')){
  uniform sampler2D copa;uniform vec4 copaP;
  float canopia(vec3 c){if(copaP.z<.01)return 1.;vec2 u=c.xy*copaP.w+copaP.xy;float a=texture2D(copa,u,1.6).r,b=texture2D(copa,u*.5+.31,2.4).r;
   return mix(1.,mix(.07,1.22,smoothstep(.30,.72,a*.55+b*.52)),copaP.z);}
+ float orillaS(vec3 c){vec2 q=abs(c.xy-.5);return smoothstep(.44,.497,max(q.x,q.y));}
 #endif
 `
- K.lights_fragment_begin=K.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ] ) : 1.0;','vDirectionalShadowCoord[ i ] ) * canopia( vDirectionalShadowCoord[ i ].xyz ) : 1.0;')
- if(!K.lights_fragment_begin.includes('canopia'))console.warn('sin sombra de copas')
+ const linea='directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;'
+ let q=K.lights_fragment_begin
+ const antes=q
+ q=q.replace(linea,`#if UNROLLED_LOOP_INDEX == 0
+  if(directLight.visible&&receiveShadow){float sC=1.;vec3 cS=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;
+   #if NUM_DIR_LIGHT_SHADOWS > 1
+    float oS=orillaS(cS),lS=max(oS,smoothstep(26.,48.,length(geometryPosition)));if(oS<1.)sC=getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+    // Los árboles que se dibujan como retrato no entran en la sombra cercana: a esa distancia se suma la del terreno.
+    if(lS>0.){float fS=getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );sC=mix(min(sC,mix(1.,fS,lS)),fS,oS);}
+   #else
+    sC=getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+   #endif
+   directLight.color*=sC*canopia(vDirectionalShadowCoord[0].xyz);}
+  #endif`)
+ if(q===antes)console.warn('sin sombra de copas')
+ // El sol de la sombra lejana no vuelve a iluminar.
+ const ini=q.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'),fin=q.indexOf('#pragma unroll_loop_end',ini)
+ let dir=q.slice(ini,fin)
+ dir=dir.replace('directionalLight = directionalLights[ i ];','\n#if UNROLLED_LOOP_INDEX == 0\n directionalLight = directionalLights[ i ];').replace('RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );','RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#endif\n').replace('#if UNROLLED_LOOP_INDEX == 0\n  if(','{\n  if(').replace('canopia(vDirectionalShadowCoord[0].xyz);}\n  #endif','canopia(vDirectionalShadowCoord[0].xyz);}\n  }')
+ K.lights_fragment_begin=q.slice(0,ini)+dir+q.slice(fin)
 }
 export const comun=s=>{s.uniforms.copa=clima.copa;s.uniforms.copaP=clima.copaP}
 T.Material.prototype.onBeforeCompile=comun
@@ -56,7 +76,8 @@ vec3 cielo(vec3 d){
 `
 export function cielo(){
  const u={sol:{value:V(0,1,0)},luna:{value:V(0,1,0)},t:clima.tiempo,noche:clima.noche,lluvia:{value:0},era:{value:1},corre:{value:0},inv:{value:new T.Matrix4()},cam:{value:new T.Matrix4()},rel:{value:0}}
- const m=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec3 d;uniform mat4 inv,cam;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=mat3(cam)*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}',
+ // El cielo se pinta al final y al fondo: lo que tapan los árboles no se calcula.
+ const m=new T.ShaderMaterial({uniforms:u,depthWrite:false,vertexShader:'varying vec3 d;uniform mat4 inv,cam;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=mat3(cam)*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}',
  fragmentShader:'varying vec3 d;'+CIELO+`
  float cresta(float a,float f,float s){float x=a*f+s,h=0.,k=.5;for(int i=0;i<6;i++){h+=k*(1.-abs(ns(vec2(x,s))*2.-1.));x=x*2.07+3.1;k*=.48;}return h;}
  void main(){vec3 r=normalize(d);vec3 c=cielo(r);
@@ -75,7 +96,7 @@ export function cielo(){
   }
   if(r.y<0.)c=mix(c,hz,smoothstep(0.,-.04,r.y));
   gl_FragColor=vec4(min(c,vec3(40.)),1.);}`})
- const o=new T.Mesh(new T.PlaneGeometry(2,2),m);o.frustumCulled=false;o.renderOrder=-999
+ const o=new T.Mesh(new T.PlaneGeometry(2,2),m);o.frustumCulled=false;o.renderOrder=900
  o.onBeforeRender=(r,s,c)=>{u.inv.value.copy(c.projectionMatrixInverse);u.cam.value.copy(c.matrixWorld)}
  // el mismo cielo alimenta los reflejos
  const dm=new T.ShaderMaterial({side:T.BackSide,uniforms:{...u,suelo:{value:new T.Color('#4a4330')}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;uniform vec3 suelo;'+CIELO+`void main(){vec3 r=normalize(d);vec3 c=cielo(vec3(r.x,abs(r.y),r.z));float n=smoothstep(.3,1.,noche);vec3 lz=mix(sol,luna,n);c=min(c,vec3(9.));

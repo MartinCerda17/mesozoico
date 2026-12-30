@@ -1,0 +1,8 @@
+/* Botón de la voz (con su avance) y palabra que se va diciendo. */
+.voz { --va: 0 }
+.voz .vozI { flex: none; margin-inline: -3px 0 }
+.voz .vozA { stroke-dashoffset: calc(1 - var(--va)); opacity: 0 }
+.voz[aria-pressed='true'] .vozA { opacity: 1 }
+.voz .vozD, .voz[aria-pressed='true'] .vozP { display: none }
+.voz[aria-pressed='true'] .vozD { display: block }
+::highlight(voz) { background-color: #ffd76a; color: #14261d }

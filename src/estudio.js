@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {comun} from './luz.js'
+import {comun} from './vivo/luz.js'
 // Sala de examen: luz de estudio, piso con cuadros de un metro y una niña de 1.30 m como referencia.
 export function estudio(R){
  const S=new T.Scene(),fo=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:'varying vec2 v;void main(){vec2 p=(v-vec2(.5,.56))*vec2(1.15,1.35);float d=length(p);vec3 c=mix(vec3(.050,.115,.098),vec3(.0045,.013,.0115),smoothstep(.0,.72,d));gl_FragColor=vec4(c,1.);}'}))

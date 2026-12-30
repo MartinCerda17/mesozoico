@@ -1,0 +1,162 @@
+/* El valle: todo flota sobre la escena y deja libre el centro. */
+#valle{pointer-events:none;overflow:hidden}
+.enValle .vignette{background:linear-gradient(180deg,#041915c4 0,#081f1952 11%,transparent 25%,transparent 74%,#081c1766 calc(100% - var(--dock) + 2px),transparent),radial-gradient(ellipse 38% 34% at 0 17%,#061e198f 8%,transparent 78%)}
+.enValle.clean .vignette{display:none}
+#donde{position:absolute;left:var(--margin);top:calc(var(--header) + clamp(16px,3.2dvh,44px));text-shadow:0 1px 14px #021916a8;display:grid;justify-items:start}
+#donde .eyebrow span{font-variant-numeric:tabular-nums}
+.lugar{text-shadow:inherit;padding:5px 0;text-align:left}
+.lugar small{color:#e4ede4}
+.lugar svg{color:var(--era)}
+#donde.cruza .lugar{animation:cruza .9s ease-out}
+@keyframes cruza{from{opacity:0;translate:-8px 0}}
+/* Etiquetas sobre las manadas */
+#rotulos{position:absolute;inset:0;overflow:hidden;contain:strict}
+.rotulo{position:absolute;left:0;top:0;visibility:hidden;will-change:transform,opacity;gap:9px;padding:4px 15px 4px 4px;border-radius:40px;background:#0b211ce0;border:1px solid #ffffed42;box-shadow:0 5px 20px #0516114d;white-space:nowrap;text-align:left;transition:background .25s,border-color .25s}
+.rotulo:after{content:'';position:absolute;left:50%;top:100%;width:1px;height:13px;background:linear-gradient(#ffffed90,transparent)}
+.rotulo img{width:42px;height:34px;object-fit:contain;border-radius:30px;background:radial-gradient(circle at 50% 30%,#46615699,#1a342c);filter:brightness(1.18)}
+.rotulo b{display:block;font-size:14px;line-height:1.2}
+.rotulo small{display:block;font-size:11.5px;line-height:1.25;color:var(--mist)}
+.rotulo.hoja{padding:6px 14px 6px 11px;gap:7px}.rotulo.hoja svg{color:var(--mint)}.rotulo.hoja b{font-size:13px;font-weight:600}
+/* Manada fuera de la vista: solo su retrato, con una punta que señala hacia dónde está */
+.rotulo.fuera{padding:3px;border-color:color-mix(in srgb,var(--era) 65%,transparent)}
+.rotulo.fuera>span{display:none}
+.rotulo.fuera img{width:40px;height:40px}
+.rotulo.fuera:after{left:50%;top:50%;width:9px;height:9px;margin:-4.5px;background:var(--era);clip-path:polygon(0 0,100% 50%,0 100%);transform:rotate(var(--g)) translateX(32px)}
+.rotulo.incognita{padding:3px}.duda{display:grid;place-content:center;width:36px;height:36px;border-radius:50%;background:var(--era);color:#142a23;font:600 21px var(--f)}
+.rotulo:hover,.rotulo:focus-visible{background:#1c3f34;border-color:var(--gold)}
+/* Mandos de cámara */
+#mando{position:absolute;right:var(--margin);top:calc(var(--header) + (100% - var(--header) - var(--dock))/2);translate:0 -50%;display:grid;gap:10px;pointer-events:auto;transition:right .55s cubic-bezier(.3,.7,.2,1)}
+#mando>div{display:grid;gap:2px;padding:4px;border-radius:30px;background:#0b211cd6;border:1px solid #ffffed38;box-shadow:0 7px 28px #0815122e}
+#mando .circle{width:40px;height:40px}
+#mando [aria-pressed=true]{background:var(--gold);color:#1a271e}
+.conFicha #mando{right:calc(var(--margin) + var(--ficha) + 14px)}
+/* Ficha de animal o planta */
+:root{--ficha:clamp(340px,28vw,440px)}
+#ficha{position:absolute;right:var(--margin);top:calc(var(--header) + 16px);bottom:calc(var(--dock) + 16px);width:var(--ficha);display:flex;flex-direction:column;background:linear-gradient(150deg,#15302af5,#0b201cf7);border:1px solid #ffffed30;border-radius:24px;box-shadow:0 18px 70px #02120e80;pointer-events:auto;overflow:hidden;z-index:3}
+@media (prefers-reduced-motion:no-preference){#ficha,#reto{transition:opacity .4s ease-out,translate .5s cubic-bezier(.2,.75,.25,1),height .45s cubic-bezier(.2,.75,.25,1);@starting-style{opacity:0;translate:26px 0}}}
+.fichaCuerpo{overflow:auto;overscroll-behavior:contain;padding:20px 24px 24px;flex:1;scrollbar-width:thin;scrollbar-color:#4c6b61 transparent;outline:none}
+.asa{display:none}
+.fichaTop,.retoTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fichaTop .circle,.retoTop .circle{width:34px;height:34px;border:1px solid var(--wire);margin:-6px -8px -6px 0}
+#ficha h2{font-size:clamp(29px,2.5vw,40px);margin-top:9px;overflow-wrap:break-word}
+#ficha .significa{color:var(--gold);font-size:15px;margin-top:4px}
+#ficha .facts{flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:12px 0 0}
+#ficha .facts span+span{border:0;padding:0}
+#ficha .facts svg{color:var(--era)}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.accion{min-height:42px;padding:0 15px;border-radius:24px;border:1px solid #ffffed38;background:#ffffff0d;font-size:13.5px;font-weight:650;gap:7px;text-align:left}
+.accion:hover{background:#ffffff1f}
+.accion.fuerte{background:var(--gold);border-color:transparent;color:#1a271e}.accion.fuerte:hover{background:#ffe1a7}
+#ficha h3{font-size:22px;line-height:1.16;margin:17px 0 8px;text-wrap:balance}
+#ficha h4{font:700 11px/1.4 dm-sans,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--mist);margin:18px 0 6px}
+#ficha p{font-size:15px;line-height:1.58}
+#ficha .cuento{color:#eef4ea}
+.vecinos{display:flex;flex-wrap:wrap;gap:7px}
+.vecino{gap:7px;padding:3px 12px 3px 4px;border-radius:30px;background:#ffffff0f;border:1px solid #ffffff14;font-size:13px;font-weight:600;min-height:36px;text-align:left}
+.vecino:hover{background:#ffffff24;border-color:#ffd18577}
+.vecino img{width:34px;height:28px;object-fit:contain;filter:brightness(1.15)}
+#ficha .fileEnd{flex-wrap:wrap;gap:8px 18px;justify-content:flex-start;border:0;padding:4px 0}
+#ficha .disclaimer{margin-top:10px;line-height:1.45}
+/* Muelle */
+#dock .solapas{display:flex;gap:4px;padding:3px;margin:-6px 0;border-radius:22px;background:#ffffff0d}
+.solapas button{padding:5px 13px;border-radius:20px;font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--mist)}
+.solapas [aria-pressed=true]{background:#ffffff21;color:var(--cream)}
+.avance{letter-spacing:0;text-transform:none;font-weight:500;font-size:12.5px;margin-left:auto}
+.select .dockNote{gap:16px}
+.mini{position:relative}
+.enValle .mini{flex:1 0 auto;width:92px;max-width:150px}
+.visto{position:absolute;top:5px;right:5px;width:18px;height:18px;display:grid;place-content:center;border-radius:50%;background:var(--mint);color:#0f2a21}
+.geoScale{position:relative}
+#cursorT{position:absolute;top:-7px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--cream);border:3px solid #0d241f;box-shadow:0 0 0 2px var(--era);transition:left .9s cubic-bezier(.4,0,.2,1);pointer-events:none}
+/* Misión */
+#reto{position:absolute;left:50%;top:calc(var(--header) + 16px);width:min(470px,calc(100% - 2*var(--margin)));margin-left:calc(min(470px,100% - 2*var(--margin))/-2);padding:17px 22px 19px;border-radius:22px;background:#0d2621f2;border:1px solid #ffffed30;box-shadow:0 14px 50px #02120e70;pointer-events:auto;text-align:center;z-index:2}
+#reto h3{font-size:23px;line-height:1.2;margin:11px 0 12px;text-wrap:balance;display:flex;gap:9px;justify-content:center;align-items:center}
+#reto h3 svg{color:var(--gold)}
+#reto p{font-size:14.5px;margin:0 0 12px}
+#reto .chips{justify-content:center}
+#reto .primary{min-height:42px}
+@media(max-width:1250px){.enReto #donde{display:none}}
+.enReto #mando [aria-label="Hora del día"]{display:none}
+/* Viaje entre periodos */
+#viaje{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#1b3b33,#0c1c19 68%);transition:opacity .85s ease,visibility 0s .85s;padding:24px}
+#viaje.sale{opacity:0;visibility:hidden;pointer-events:none}
+#viaje small,#viaje span{font-size:15px;color:var(--mist)}
+#viaje b{font:420 clamp(84px,17dvh,170px)/.98 var(--f);letter-spacing:-.05em;color:var(--era,var(--gold));font-variant-numeric:tabular-nums}
+#viaje strong{font:480 clamp(27px,4dvh,40px)/1.2 var(--f);letter-spacing:-.03em;margin-top:15px}
+#viaje i{width:min(240px,60vw);height:3px;border-radius:3px;background:#ffffff1c;margin-top:20px;overflow:hidden}
+#viaje u{display:block;height:100%;background:var(--era,var(--gold));transform-origin:0 50%;scale:0 1;transition:scale .3s ease-out}
+#message{pointer-events:none}
+/* Catálogos */
+.catalogCard.planta img{height:128px;filter:none}
+.speciesLine.zona{padding:12px 6px;gap:13px;align-items:flex-start}.speciesLine.zona svg{margin-top:3px}.speciesLine.zona svg:first-child{margin-left:0;color:var(--era)}.speciesLine.zona small{line-height:1.45}
+.clean #valle,.clean #dock{display:none}
+#heading .back{pointer-events:auto;margin:12px 0 10px;padding:10px 17px 10px 13px}
+
+@media(max-width:1160px){.enValle .mini{width:82px}.avance{display:none}#mando .circle{width:37px;height:37px}}
+@media(min-width:761px) and (max-height:740px){#mando{gap:6px}#mando .circle{width:33px;height:33px}#ficha h2{font-size:27px}.fichaCuerpo{padding:16px 20px 20px}#donde .eraName{font-size:40px;padding:1px 0}}
+/* Celular: escena completa, ficha como hoja inferior */
+@media(max-width:760px),(max-aspect-ratio:9/11){
+ :root{--ficha:100%}
+ .enValle{--header:calc(88px + env(safe-area-inset-top));--dock:calc(clamp(139px,19dvh,190px) + env(safe-area-inset-bottom))}
+ body.enValle:not(.examining,.clean) #jungle{top:0;height:100%}
+ .enValle header{padding-top:calc(6px + env(safe-area-inset-top));background:linear-gradient(#0b241ff2,#0b241fc9 70%,#0b241f8c);border:0}
+ .enValle .vignette{background:linear-gradient(#0a201cb8 6%,transparent 27%,transparent 72%,#081c1766)}
+ .enValle nav svg{display:none}.enValle nav{gap:4px}.enValle nav button{min-height:40px;font-size:13px;padding:0 2px}
+ #donde{top:calc(var(--header) + 9px)}
+ #donde .eraName{font-size:clamp(29px,8vw,42px);padding:0;min-height:40px}
+ .lugar{font-size:13px;min-height:30px}
+ .lugar small{font-size:12px}
+ #mando{right:max(8px,env(safe-area-inset-right));top:auto;bottom:calc(var(--dock) + 12px);translate:none;gap:8px}
+ #mando .circle{width:44px;height:44px}
+ #mando [aria-label="Acercamiento"],#mando [data-go=hide]{display:none}
+ /* La hora cambia con un solo botón. */
+ #mando [aria-label="Hora del día"] .circle:not([aria-pressed=true]){display:none}
+ .conFicha #mando,.conFicha #donde{opacity:0;visibility:hidden}
+ .enReto #donde{display:none}
+ #dock{grid-template-rows:auto auto}
+ .enValle #dock{height:var(--dock);gap:8px;padding:8px var(--margin) calc(8px + env(safe-area-inset-bottom))}
+ .enValle .geo .dockNote{display:none}.enValle .geoScale{margin-top:4px}
+ .enValle .periodBtn{height:44px}
+ .enValle .select{min-width:0}
+ .enValle .select .dockNote{gap:8px;margin-bottom:5px}
+ .solapas button{min-height:30px;padding:4px 11px}
+ .enValle .mini{width:auto;min-width:74px;padding-inline:9px;height:clamp(50px,7.4dvh,84px)}
+ .rotulo b{font-size:13px}.rotulo small{font-size:11px}.rotulo img{width:38px;height:31px}
+ #ficha{left:0;right:0;top:auto;bottom:0;width:auto;height:min(52dvh,560px);border-radius:24px 24px 0 0;border-width:1px 0 0;z-index:7}
+ #ficha{background:linear-gradient(150deg,#15302a,#0b201c)}
+ #message{bottom:calc(var(--dock) + 16px);left:var(--margin);right:76px;transform:none;width:fit-content;font-size:14px;padding:11px 17px}
+ #ficha.alta{height:calc(100dvh - 60px - env(safe-area-inset-top))}
+ @starting-style{#ficha{translate:0 40%}}
+ .asa{display:grid;place-content:center;width:100%;height:26px;flex:none;touch-action:none;margin-bottom:-6px}
+ .asa i{width:44px;height:4px;border-radius:4px;background:#ffffff4d}
+ .fichaTop{touch-action:none;margin:0 -20px;padding:2px 20px 4px}
+ .fichaTop .circle{width:44px;height:44px;margin:-8px -8px -8px 0;border-color:transparent;background:#ffffff14}
+ .fichaCuerpo{padding:4px 20px calc(24px + env(safe-area-inset-bottom))}
+ #ficha h2{font-size:29px;margin-top:4px}
+ .accion{min-height:44px}
+ .vecino{min-height:42px}
+ #reto{top:calc(var(--header) + 8px);padding:12px 16px 14px;border-radius:19px}
+ #reto h3{font-size:19px;margin:8px 0 9px}
+ .retoTop .circle{width:44px;height:44px;margin:-9px -11px -9px 0}
+ #viaje b{font-size:27vw}
+ .catalogCard.planta img{height:104px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .enValle{--dock:74px;--header:46px}
+ .enValle header{background:linear-gradient(#0b241fe6,transparent)}
+ .enReto #donde{display:none}
+ #donde{top:52px}#donde .eraName{font-size:25px;min-height:0}
+ .lugar{font-size:12px;padding:0;display:flex!important}
+ #mando{grid-auto-flow:column;top:calc(var(--header) + 6px);bottom:auto;translate:none;gap:6px}
+ #mando>div{grid-auto-flow:column}#mando .circle{width:38px;height:38px}
+ #mando [aria-label="Acercamiento"],#mando [data-go=hide]{display:none}
+ #ficha{left:auto;right:0;top:0;bottom:0;height:auto!important;width:min(46vw,400px);border-radius:22px 0 0 22px;z-index:7}
+ .conFicha #mando{opacity:0;visibility:hidden}
+ .asa{display:none}.enValle .mini{width:78px;height:48px}.enValle .geo .dockNote,.enValle .select .dockNote{display:none}
+ #reto{width:min(420px,60vw);margin-left:calc(min(420px,60vw)/-2);padding:9px 14px 11px;top:50px}#reto h3{font-size:16px;margin:5px 0 7px}
+}
+@media(pointer:coarse){#ficha .fichaTop .circle{width:44px;height:44px}#header .circle,#mando .circle{width:40px;height:40px}.solapas button{min-height:34px}.textBtn{min-height:34px}}
+@media(max-width:374px){.enValle nav{gap:0}.enValle nav button{font-size:11.5px;letter-spacing:-.02em}#header .top-actions{gap:4px}}
+@media(prefers-reduced-motion:reduce){#cursorT,#mando,#viaje{transition:none}}
+
+@media (max-width:350px){#reto .eyebrow{font-size:10px;letter-spacing:.05em;white-space:nowrap}#reto h3{font-size:17.5px}}

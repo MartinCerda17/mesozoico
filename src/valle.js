@@ -1,0 +1,215 @@
+import * as T from 'three'
+import {VALLES,region,senderos} from './valles.js'
+import {manada} from './manada.js'
+import {selected} from './atlas.js'
+import {FLORA,cual} from './flora.js'
+import {ANTIGUAS} from './vivo/antiguas.js'
+import {ESPECIES} from './vivo/especies.js'
+import {especie,nitidez} from './vivo/planta.js'
+import {bosque} from './vivo/bosque.js'
+import {aire} from './vivo/materia.js'
+import {clima} from './vivo/luz.js'
+import {dia} from './vivo/dia.js'
+import {terreno} from './vivo/terreno.js'
+import {suelo} from './vivo/suelo.js'
+import {agua} from './vivo/agua.js'
+import {reparte} from './vivo/reparto.js'
+import {paseo} from './vivo/camara.js'
+import {ritmo} from './vivo/ritmo.js'
+const {min,max,hypot,exp,sin,round,PI}=Math,clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,ss=T.MathUtils.smoothstep
+// Lo que cambia según el equipo: 0 celular, 1 equipo modesto, 2 computadora.
+const CALIDAD=[
+ {px:256,retrato:80,sombra:1024,lejana:1024,hierba:.34,arbol:.78,suelo:512,variantes:1,alcance:62,aniso:2,muestras:4},
+ {px:384,retrato:128,sombra:1536,lejana:2048,hierba:.65,arbol:1,suelo:1024,variantes:2,alcance:90,aniso:4,muestras:4},
+ {px:512,retrato:160,sombra:2048,lejana:2048,hierba:1,arbol:1,suelo:1024,variantes:2,alcance:120,aniso:4,muestras:4}]
+const LADO=500
+// Color promedio de una planta, para pintarla en el suelo cuando está muy lejos.
+const medio=sp=>{const c=(sp.hoja?.col||['#3a5a28','#7a9a45']).map(x=>new T.Color(x)),l=c.length;return [0,1,2].map(i=>c.reduce((s,x)=>s+x.toArray()[i],0)/l*.82)}
+const azar=(x,z)=>{const s=sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s)}
+const respira=()=>new Promise(r=>setTimeout(r))
+export const plantaDe=id=>ANTIGUAS[id]||ESPECIES[id]
+export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()=>{}}){
+ const q=CALIDAD[nivel],S=new T.Scene(),D=dia(S,R,{sombra:q.sombra})
+ let W=null,turno=0,t=0,sel=null,pausa=false,hora=null,velo=1,veloM=1,marca=0,anillo=null,atento=null
+ const suelta={altura:(x,z)=>W?W.G.altura(x,z):0}
+ const cam=paseo(lienzo,suelta,{limite:150,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?W.troncos.get((x>>3)*4096+(z>>3))||[]:[]})
+ const F=new T.Frustum(),PV=new T.Matrix4(),E=new T.Sphere(),som=new T.Vector3(),cen=new T.Vector3(),v3=new T.Vector3()
+ const ve=(x,y,z,r)=>{E.center.set(x,y,z);E.radius=r;return F.intersectsSphere(E)}
+ function cierra(){
+  if(!W)return
+  W.M.forEach(m=>m.libera());W.B.libera();S.remove(W.G.malla,W.A);W.G.libera();W.A.userData.libera();W.suelos.forEach(x=>x.libera());W=null
+ }
+ // Construye un valle por pasos cortos: la página nunca se queda congelada.
+ async function abre(era,progreso=()=>{}){
+  const mio=++turno,v=VALLES[era];sel=null;anillo=null;veloM=1
+  if(W){await new Promise(r=>setTimeout(r,calma?0:420));if(mio!==turno)return}
+  cierra();cam.suelta()
+  const pasos=6+v.flora.length+v.manadas.length;let k=0;const da=async()=>{progreso(++k/pasos);await respira();if(mio!==turno)throw 'otro'}
+  const N={v,era,M:[],suelos:[],troncos:new Map(),especies:new Map()}
+  try{
+   // Los animales se piden desde el principio; mientras llegan se siembra el valle.
+   for(const m of v.manadas)traeLuego(m.id)
+   for(const [n,o] of v.suelos){N.suelos.push(suelo(R,n,o,q.suelo));await da()}
+   hora=v.hora;D.pon({hora,azimut:v.azimut,era,agua:0,dorado:0,relleno:1.2});S.fog.near=v.neblina[0];S.fog.far=v.neblina[1]
+   N.G=terreno(R,{lado:LADO,semilla:v.semilla,ondula:v.ondula,borde:44,vega:26,rios:v.rios,lagos:v.lagos,claros:v.claros,verdor:v.verdor,tintes:v.regiones.map(z=>({x:z.x,z:z.z,r:z.r,c:z.tinte})),veredas:senderos(v)},{suelos:N.suelos,malla:nivel?256:192,mapa:512})
+   S.add(N.G.malla);N.A=agua(N.G,D);S.add(N.A);await da()
+   nitidez.lejos=nivel>1?clamp(devicePixelRatio||1,1,1.5):1
+   N.B=bosque(S,R,{px:q.retrato})
+   const receta=v.flora.map(e=>({...e,n:round(e.n*(e.bajo?q.hierba:q.arbol))}))
+   const sitios=reparte(N.G,receta,{sem:v.semilla,libre:(x,z,e)=>{
+    const zona=region(v,x,z).id,ralo=e.ralo?.[zona]
+    if(e.en&&!e.en.includes(zona)||ralo!=null&&azar(x,z)>ralo)return false
+    // Los senderos quedan libres: ningún tronco estorba el paso de la manada.
+    const a=N.G.vereda(x,z);return e.bajo?a>.35:a>1.2+(e.radio||0)*.55}})
+   await da()
+   for(const e of receta){
+    const l=sitios.get(e.id),sp=plantaDe(e.id);if(!l.length){await da();continue}
+    if(e.agua)for(const p of l)p.y=.03
+    const E=especie(R,sp,{px:e.bajo?max(192,q.px/2):q.px,corte:q.px,variantes:q.variantes})
+    const g=N.B.siembra(E,l,e.bajo?{lejos:false,alcance:q.alcance,celda:14}:{foto:sp.alto>20&&nivel?1.4:sp.alto>7?1:sp.alto>3?.7:.45});g.id=e.id;N.especies.set(e.id,g)
+    if(sp.tronco&&!sp.leno)for(const p of l){const k=(p.x>>3)*4096+(p.z>>3);for(const [i,j] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const c=k+i*4096+j;N.troncos.has(c)||N.troncos.set(c,[]);N.troncos.get(c).push({x:p.x,z:p.z,r:(sp.tronco.radio||.2)*p.talla*1.3})}}
+    await da()
+   }
+   N.G.mata(receta.filter(e=>e.bajo).map(e=>({lista:sitios.get(e.id),radio:N.especies.get(e.id)?.radio*.86||.6,col:medio(plantaDe(e.id)),fuerza:e.id==='equisetites'||e.id==='cola'?.5:1.1})),q.alcance*.62,q.alcance*.98)
+   sombra(N);N.B.limpia();await da()
+   for(const [i,m] of v.manadas.entries()){N.M.push(await manada(S,N.G,m,selected(m.id),N.G.veredas[i],{aniso:q.aniso}));await da()}
+   claro(N,N.M.find(m=>m.d.id===v.llega));W=N;cam.pon({...v.inicio,inc:0,alza:0})
+   aire.ojo.value.copy(cam.C.position);prepara(.016);await R.compileAsync(S,cam.C);if(mio!==turno)throw 'otro'
+   progreso(1);veloM=0;velo=1;avisa('listo',era)
+  }catch(e){
+   if(W!==N){N.M.forEach(m=>m.libera());N.B?.libera();for(const o of[N.G?.malla,N.A])if(o)S.remove(o);N.G?.libera();N.A?.userData.libera();N.suelos.forEach(x=>x.libera())}
+   if(e!=='otro')throw e
+  }
+ }
+ // Los animales reciben más luz del cielo de noche y al atardecer; si no, quedarían como siluetas. También desde lejos,
+ // para distinguirlos bajo los árboles; de cerca se quedan con su sombra natural.
+ const ambiental=()=>2.1+clima.noche.value*5.5+D.e.dorado*1.4+(cam.modo==='pie'?0:ss(cam.actual.d,14,44)*1.2*(1-clima.noche.value)*(1-D.e.dorado*.7))
+ function sombra(N){D.sombraLejana(LADO/2,()=>N.B.todas(),q.lejana);N.B.vuelve();som.set(-D.dir.x/D.dir.y,0,-D.dir.z/D.dir.y)}
+ function prepara(dt){
+  const C=cam.C;C.updateMatrixWorld();F.setFromProjectionMatrix(PV.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));aire.ojo.value.copy(C.position)
+  const pie=cam.modo==='pie',a=cam.actual;atento=pie||a.d<11?C.position:null
+  for(const m of W.M)m.actualiza(pausa?0:dt,C.position,ve,{atento})
+  // Las copas que tapan lo elegido se abren; de lejos el bosque queda entero y se cierra poco a poco.
+  let foco={x:a.x,y:0,z:a.z,r:0,dt}
+  if(sel?.tipo==='dino'&&a.d<60)foco={x:sel.q.x,y:sel.q.y+sel.q.alto*.5,z:sel.q.z,r:sel.q.L*.42,dt}
+  else if(sel?.tipo==='planta'&&a.d<75)foco={x:sel.x,y:sel.y+sel.alto*.55,z:sel.z,r:min(3,sel.radio*.6),dt,g:sel.g,i:sel.i}
+  // Al entrar entre los árboles, las copas entre la cámara y el lugar que se mira también se abren.
+  else if(!pie&&a.d<86*holga())foco={x:a.x,y:max(0,W.G.altura(a.x,a.z))+1.4,z:a.z,r:clamp(a.d/holga()*.17,2.2,9),dt}
+  W.B.reparte(C,som,foco)
+  if(pie){v3.set(0,0,-1).applyQuaternion(C.quaternion);cen.set(C.position.x+v3.x*22,0,C.position.z+v3.z*22);D.sigue(cen,34)}
+  else{cen.set(a.x,0,a.z);D.sigue(cen,clamp(a.d*.82,18,150))}
+ }
+ // Si el equipo no alcanza, baja la resolución antes que la fluidez, y al final aligera el bosque.
+ const rit=ritmo(min(devicePixelRatio||1,[1.25,1.3,1.5][nivel]),r=>{aire.lupa.value=r.ligero?1.6:1;mide()})
+ function mide(){
+  const w=lienzo.clientWidth,h=lienzo.clientHeight;if(!w||!h)return
+  R.setPixelRatio(rit.pr);R.setSize(w,h,false);cam.mide(w,h)
+ }
+ function anima(dt){
+  if(!W)return false
+  // En reposo se dibuja a la mitad a propósito: eso no cuenta como lentitud.
+  if(velo<.5&&cam.ocio<60)rit.cuadro(dt)
+  const h=min(dt,.05);if(!pausa){t+=h;aire.tiempo.value=t}
+  velo+=(veloM-velo)*(1-exp(-dt*(veloM?7:2.2)));if(Math.abs(velo-veloM)<.004)velo=veloM
+  clima.copaP.value.z=0;clima.humedad.value=0
+  cam.actualiza(h);prepara(h);S.environmentIntensity=ambiental()
+  // Desde arriba se mira a través de menos bruma.
+  {const v=W.v.neblina,lj=cam.modo==='pie'?0:cam.actual.d;S.fog.near=v[0]+lj*.9;S.fog.far=v[1]+lj*1.6}
+  // Aro de lo elegido: entra y respira despacio, sin destellos.
+  const m=W.G.uniforms.marca.value,z=sel&&(sel.tipo==='dino'?sel.q:sel);marca+=((z?1:0)-marca)*(1-exp(-dt*3))
+  const r0=z?(sel.tipo==='dino'?z.L:max(z.alto,z.radio)):1
+  if(z){const r=sel.tipo==='dino'?z.L*.5:max(.6,min(z.radio*.7,5));m.x=z.x;m.y=z.z;m.z=m.z===1||anillo!==z?r:mix(m.z,r,.1);anillo=z}
+  // Al llegar se desvanece: de cerca no hace falta señalar nada.
+  m.w=marca*(.42+.06*sin(t*1.1))*(cam.modo==='pie'?0:ss(cam.actual.d,r0*1.9,r0*1.9+30))
+  const a=cam.actual,u=foto.u,n=clima.noche.value,cerca=cam.modo==='pie'?0:1-ss(a.d,14,42)
+  u.foco.value=sel?hypot(cam.C.position.x-(z?.x||0),cam.C.position.y-(z?.y||0),cam.C.position.z-(z?.z||0)):a.d;u.velo.value=velo;u.veloC.value.set('#0c1c19');u.t.value=t%7;u.onda.value.w=0
+  u.expo.value=mix(1.2,2.35,n)+D.e.dorado*.22;u.sat.value=1.02;u.frio.value=n*.5;u.noche.value=n;foto.mAO.uniforms.radio.value=.8
+  foto.pinta(S,cam.C,{abre:sel&&nivel&&!rit.ligero?cerca*.30:0,oclusion:!rit.ligero&&(nivel||a.d<60)?1:0})
+  return true
+ }
+ const holgura=d=>max(.05,d*.012)
+ function toca(x,y){
+  if(!W)return null
+  const ry=cam.rayo(x,y);let mej=null
+  for(const m of W.M){const r=m.toca(ry,holgura);if(r&&(!mej||r.t<mej.t))mej=r}
+  // Punto donde el rayo entra al terreno.
+  let piso=null,s=ry.direction.y<0?max(0,(46-ry.origin.y)/ry.direction.y):0;const p=v3
+  for(let k=0;k<420&&s<700;k++){p.copy(ry.origin).addScaledVector(ry.direction,s);const e=p.y-max(-.05,W.G.altura(p.x,p.z));if(e<.04){piso=p.clone();break}s+=max(.06,e*.55)}
+  if(mej&&(!piso||mej.t<s+mej.q.L))return {tipo:'dino',id:mej.q.d.id,q:mej.q,p:mej.p}
+  const b=W.B.toca(ry,piso,{chicas:cam.actual.d<70||cam.modo==='pie',vale:g=>g.id!=='roca'&&g.id!=='arenisca'&&g.id!=='leno'})
+  // La misma forma puede ser otra planta según la región: la ficha sale del lugar donde crece.
+  const f=b&&cual(W.era,b.g.id,region(W.v,b.x,b.z).id);if(f)return {tipo:'planta',...b,id:f.id}
+  return piso?{tipo:'suelo',x:piso.x,z:piso.z}:null
+ }
+ function elige(o,{vuela=true}={}){
+  sel=o;if(!o){cam.suelta();return}
+  if(!vuela)return
+  if(o.tipo==='dino'){const z=o.q,d=max(5.4,z.L*1.5)*holga();cam.vuela({x:z.x,z:z.z,obj:z,d,alza:z.alto*.50,inc:-.10,az:lado(z),cerca:max(3,z.L*.5)},2.6);cam.sigue(z)}
+  else{const d=max(2.5,o.alto*(1.75+.3*ss(o.alto,4,14))+o.radio*.55+.5)*(1+(holga()-1)*.5);cam.vuela({x:o.x,z:o.z,d,alza:o.alto*.47,inc:o.alto>5?-.12:.04,cerca:min(4.5,max(1.3,o.alto*.7))},2.4)}
+ }
+ // La manada protagonista empieza en el mejor claro de su sendero: con sol y sin copas encima. Después camina libre.
+ function claro(N,m){
+  const A=[...N.especies.values()].filter(g=>g.alto>4),s2=som.x*som.x+som.z*som.z;let mejor=-1e9,en=m.s
+  for(let s=0;s<m.largo;s+=5){
+   m.lleva(s);let p=0
+   for(const q of m.ind)for(const g of A)for(let i=0;i<g.n;i++){
+    const dx=q.x-g.x[i],dz=q.z-g.z[i];if(dx>60||dx<-60||dz>60||dz<-60)continue
+    const alto=g.alto*g.t[i],r=g.radio*g.t[i],h=(dx*som.x+dz*som.z)/s2
+    // h: a qué altura del árbol pasa el sol que llega a este animal.
+    if(h>alto*.25&&h<alto&&hypot(dx-som.x*h,dz-som.z*h)<r)p-=2
+    if(hypot(dx,dz)<r+q.L*.45)p-=.35
+   }
+   if(p>mejor){mejor=p;en=s}
+  }
+  // Unos pasos antes: así llega caminando a su mejor lugar.
+  m.lleva(en-4)
+ }
+ // Al llegar se baja desde lo alto hasta la manada: completa, de tres cuartos y del lado del sol.
+ function llegada(caja){
+  const m=busca(W.v.llega)||W.M[0],sol=Math.atan2(D.dir.x,D.dir.z),dif=x=>Math.abs(Math.atan2(sin(x-sol),Math.cos(x-sol)));let hx=0,hz=0,x=0,z=0
+  for(const q of m.ind){hx+=Math.cos(q.rumbo);hz-=sin(q.rumbo);x+=q.x/m.ind.length;z+=q.z/m.ind.length}
+  const f=Math.atan2(hx,hz),az=dif(f+.98)<dif(f-.98)?f+.98:f-.98,L=[...m.ind].sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z)),k=holga()
+  // De cada animal: cabeza, cola y patas, en donde estarán cuando termine de bajar la cámara. Si la manada va muy
+  // separada, se queda con los que van juntos.
+  const P=o=>{const c=Math.cos(o.rumbo),s=-sin(o.rumbo),a=m.vel*4.6,q={x:o.x+c*a,y:o.y,z:o.z+s*a,L:o.L,alto:o.alto};return [{x:q.x+c*q.L*.4,y:q.y+q.alto,z:q.z+s*q.L*.4},{x:q.x-c*q.L*.5,y:q.y+q.alto*.4,z:q.z-s*q.L*.5},{x:q.x,y:q.y,z:q.z}]}
+  let v;do{v=cam.encuadra(L.flatMap(P),{az,d0:42*k,d1:84*k,caja});L.pop()}while(!v.cabe&&L.length)
+  cam.vuela({x:v.x,z:v.z,d:v.d,az},4.4)
+ }
+ // Se mira al animal de tres cuartos y de frente, por el costado más cercano a la cámara.
+ function lado(z){const a=cam.actual.az,dif=x=>Math.abs(Math.atan2(sin(x-a),Math.cos(x-a))),p=z.rumbo+PI/2+.98,q=z.rumbo+PI/2-.98;return dif(p)<dif(q)?p:q}
+ // En una pantalla angosta cabe menos a lo ancho: la cámara se aleja para que se vea completo.
+ const holga=()=>{const k=cam.C.aspect;return k<1?1+(1-k)*.95:1}
+ const busca=id=>W?.M.find(m=>m.d.id===id)
+ // Un ejemplar de la planta: el más cercano a donde se mira y con espacio para verlo, o uno al azar lejos de «lejosDe».
+ function ejemplar(id,lejosDe){
+  const f=FLORA[id];if(!f||!W)return null
+  const a=cam.actual;let m=null,k=1e9,g=null
+  for(const nombre of[f.modelo,...f.tambien||[]]){
+   const s=W.especies.get(nombre);if(!s)continue
+   for(let i=0;i<s.n;i++){
+    const x=s.x[i],z=s.z[i],r=hypot(x,z);if(r>135||!f.en.includes(region(W.v,x,z).id))continue
+    let d
+    if(lejosDe){if(hypot(x-lejosDe.x,z-lejosDe.z)<20)continue;d=Math.random()}
+    else{
+     d=hypot(x-a.x,z-a.z)+Math.abs(s.t[i]-1)*40+(W.G.claro(x,z)>.2||W.G.vereda(x,z)<9?0:26)
+     // Junto a un animal grande no se vería la planta.
+     for(const m of W.M)for(const q of m.ind)if(hypot(x-q.x,z-q.z)<q.L*.8+3)d+=70
+    }
+    if(d<k){k=d;m=i;g=s}
+   }
+   if(g)break
+  }
+  return g&&{tipo:'planta',id,g,i:m,x:g.x[m],y:g.y[m],z:g.z[m],talla:g.t[m],alto:g.alto*g.t[m],radio:g.radio*g.t[m]}
+ }
+ function pantalla(x,y,z){v3.set(x,y,z).project(cam.C);return {x:(v3.x+1)/2*lienzo.clientWidth,y:(1-v3.y)/2*lienzo.clientHeight,fr:v3.z<1,ve:v3.z<1&&Math.abs(v3.x)<1.02&&Math.abs(v3.y)<1.02}}
+ return {S,cam,D,abre,cierra,anima,mide,toca,elige,llegada,busca,ejemplar,pantalla,nivel,
+  get mundo(){return W},get sel(){return sel},get era(){return W?.era},
+  region(){return W?region(W.v,cam.actual.x,cam.actual.z):null},
+  get pausa(){return pausa},set pausa(x){pausa=x},
+  async hora(h,dorado=0){hora=h;if(!W)return;veloM=1;await new Promise(r=>setTimeout(r,calma?0:420));D.pon({hora:h,dorado});sombra(W);veloM=0},
+  ruge(q){const m=q?.manada;if(m?.ruge(q))setTimeout(()=>avisa('rugido',q),320)},
+  set velo(x){velo=veloM=x},get ritmo(){return {pr:rit.pr,ligero:rit.ligero,visibles:W?.B.visibles}}}
+}
+const pedidos=new Set()
+import {traer} from './animal.js'
+function traeLuego(id){if(!pedidos.has(id)){pedidos.add(id);traer(id+'~').catch(()=>pedidos.delete(id))}}
