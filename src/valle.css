@@ -98,6 +98,17 @@
 /* Viaje entre periodos */
 #viaje{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#1b3b33,#0c1c19 68%);transition:opacity .85s ease,visibility 0s .85s;padding:24px}
 #viaje.sale{opacity:0;visibility:hidden;pointer-events:none}
+/* Llegada desde el mapa: el paisaje ocupa el lugar de la pantalla de carga, con la bruma pasando y los controles ya encima. */
+@view-transition{navigation:auto}
+/* Si falta la imagen de la otra sala, detrás hay bosque en sombra y no un destello blanco. */
+::view-transition{background:#142420}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.4s}
+.cruce::view-transition-group(root),.cruce::view-transition-old(root),.cruce::view-transition-new(root){animation-play-state:paused}
+.llega #viaje{z-index:1;background:var(--paisaje) center/cover,linear-gradient(#aebfbd,#8fa79b 34%,#3f5a41 52%,#22341f);transition-duration:1.3s;transition-delay:0s,1.3s;overflow:hidden;padding:0}
+.llega #viaje>*{display:none}
+.llega .vignette{z-index:2}.llega #valle,.llega #dock{z-index:3}
+.llega #viaje:before{content:'';position:absolute;inset:-10% -60%;background:radial-gradient(closest-side,#e6efec,#e6efec00) 18% 38%/70vmax 26vmax no-repeat,radial-gradient(closest-side,#dfe9e6,#dfe9e600) 74% 48%/84vmax 24vmax no-repeat;opacity:0;animation:brumea 9s ease-in-out .3s infinite alternate}
+@keyframes brumea{from{opacity:0;translate:-7% 0}45%{opacity:.34}to{opacity:.2;translate:9% 0}}
 #viaje small,#viaje span{font-size:15px;color:var(--mist)}
 #viaje b{font:420 clamp(84px,17dvh,170px)/.98 var(--f);letter-spacing:-.05em;color:var(--era,var(--gold));font-variant-numeric:tabular-nums}
 #viaje strong{font:480 clamp(27px,4dvh,40px)/1.2 var(--f);letter-spacing:-.03em;margin-top:15px}
@@ -180,7 +191,7 @@
 }
 @media(pointer:coarse){#ficha .fichaTop .circle{width:44px;height:44px}#header .circle,#mando .circle{width:40px;height:40px}.solapas button{min-height:34px}.textBtn{min-height:34px}}
 @media(max-width:374px){.enValle nav{gap:0}.enValle nav button{font-size:11.5px;letter-spacing:-.02em}#header .top-actions{gap:4px}}
-@media(prefers-reduced-motion:reduce){#cursorT,#mando,#viaje{transition:none}}
+@media(prefers-reduced-motion:reduce){#cursorT,#mando,#viaje{transition:none}.llega #viaje:before{animation:none}@view-transition{navigation:none}}
 
 /* En un celular chico el botón de pausa cede su lugar a girar y al cielo. */
 @media (max-width:760px) and (max-height:640px) and (orientation:portrait){#mando [aria-label="Escena"]{display:none}#mando{gap:6px}#mando .circle{width:40px;height:40px}}

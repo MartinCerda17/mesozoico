@@ -24,9 +24,10 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   $('donde').innerHTML=`<div class="eyebrow"><i></i><span>Hace <b id="edad">${z.edad}</b> millones de años</span></div>${btn('period',(eras[era].parte?'<span>'+eras[era].parte[0]+' <em>'+eras[era].parte[1]+'</em></span>':eras[era].name)+I(ChevronDown,22),'eraName','Conoce el '+eras[era].name)}${btn('lugar',I(MapPin,15)+'<span>'+z.nombre+'<small> · hoy '+z.pais+'</small></span>','site lugar','Qué lugar es este')}`
  }
  // Al cruzar de una región a otra cambian el sitio y los millones de años.
+ const situa=()=>{const z=V.region();if(z&&z!==zona)cambiaZona(z)}
  let cuenta=0
  function cambiaZona(z){
-  const antes=zona?.edad??z.edad;zona=z;donde()
+  const antes=zona?.edad??z.edad;zona=z;donde();avisa('zona',z)
   const s=$('donde');s.classList.remove('cruza');void s.offsetWidth;s.classList.add('cruza')
   marcaTiempo();cancelAnimationFrame(cuenta)
   if(calma||antes===z.edad)return
@@ -249,12 +250,13 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   para();cierra(false);V.cam.vuela(VALLES[era].inicio,3);nota('Terminó el recorrido del '+eras[era].name,3200)
  }
  // ---------- abrir un periodo ----------
- async function abre(n,{progreso}={}){
+ // «en» es la región a la que se llega; sin ella, la que queda enfrente.
+ async function abre(n,{progreso,en}={}){
   if(abriendo===n)return
-  abriendo=n;if(reto)mision();para();cierra(false);era=n;hora='dia';zona=null;solapa='dinos';$('rotulos').innerHTML='';rotulos=[]
+  abriendo=n;if(reto)mision();para();cierra(false);era=n;hora='dia';zona=en||null;solapa='dinos';$('rotulos').innerHTML='';rotulos=[]
   document.documentElement.style.setProperty('--era',eras[n].color);document.body.classList.remove('night');donde();muelle();mando()
   await V.abre(n,progreso);if(era!==n)return
-  abriendo=false;zona=V.region();donde();marcaTiempo();etiqueta();mando();encuadra()
+  abriendo=false;zona=en||V.region();donde();marcaTiempo();etiqueta();mando();encuadra()
  }
  function vista(k){V.cam.vista(k==='pie'?(V.cam.modo==='pie'?'aire':'pie'):V.cam.cenital?'aire':'cenital');if(k==='pie'&&V.cam.modo==='pie'){cierra(false);nota(matchMedia('(pointer:coarse)').matches?'Arrastra para mirar y toca el suelo para caminar':'Arrastra para mirar. Camina con W A S D o haz clic en el suelo',4600)}mando()}
  function ponHora(k){if(hora===k)return;hora=k;V.hora(HORA[k]??VALLES[era].hora,k==='tarde'?.9:0);document.body.classList.toggle('night',k==='noche');mando()}
@@ -269,7 +271,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   if(!V.mundo)return
   coloca(dt);rueda.pinta(V.cam.rumbo)
   if((tic+=dt)<.3)return
-  tic=0;const z=V.region();if(z&&z!==zona)cambiaZona(z)
+  tic=0;situa()
  }
  // La parte de la pantalla que queda libre entre el título, los botones y la línea del tiempo, de -1 a 1.
  const libre=()=>{
@@ -279,7 +281,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   const y0=mov?d.offsetTop+d.offsetHeight+56:$('header').offsetHeight+62,y1=h-dq-(mov?96:74),x0=mov?14:76,x1=q.left-(mov?4:24)
   return [x0/w*2-1,x1/w*2-1,1-y1/h*2,1-y0/h*2]
  }
- return {norte,escena,veEscena,abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
+ return {norte,escena,veEscena,situa,abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
   asa(){if(performance.now()-freno>260)asa()},
   cria(){const m=V.busca(ficha?.id);if(m)elige({tipo:'dino',id:m.d.id,q:m.ind.reduce((a,b)=>b.k<a.k?b:a)})},
   solapa(k){if(solapa===k)return;solapa=k;muelle();etiqueta()},

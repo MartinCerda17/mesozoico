@@ -1,6 +1,7 @@
 // Los cuatro valles. Cada región representa un lugar y un momento reales: solo conviven ahí los animales y plantas
 // cuyos fósiles son de la misma época. Al cruzar el valle cambian el sitio y los millones de años.
 const {cos,sin,PI,hypot,max,min}=Math,TAU=PI*2
+// «mira» es el rumbo desde el que se ve mejor cada región. Con él se toma la foto de llegada: si lo cambias, corre taller/llegadas.mjs.
 // Donde las dunas de Mongolia no llegan.
 const SIN_DUNAS=['kemkem','dinosaurpark','hellcreek']
 export const VALLES=[
@@ -9,9 +10,9 @@ export const VALLES=[
   rios:[{ancho:5,puntos:[[-280,-86],[-170,-44],[-104,-22],[-52,-26],[-8,2],[36,6],[78,20],[140,4],[280,48]]}],
   lagos:[{x:-4,z:2,r:17}],
   regiones:[
-   {id:'ischigualasto',nombre:'Ischigualasto',pais:'Argentina',edad:230,x:-56,z:34,r:44,tinte:[1.24,.94,.78]},
-   {id:'chinle',nombre:'Bosque Petrificado',pais:'Estados Unidos',edad:210,x:34,z:-48,r:50,tinte:[1.30,.90,.72]},
-   {id:'trossingen',nombre:'Trossingen',pais:'Alemania',edad:210,x:42,z:58,r:46,tinte:[1.12,1.0,.88]}],
+   {id:'ischigualasto',nombre:'Ischigualasto',pais:'Argentina',edad:230,x:-56,z:34,r:44,mira:3.93,tinte:[1.24,.94,.78]},
+   {id:'chinle',nombre:'Bosque Petrificado',pais:'Estados Unidos',edad:210,x:34,z:-48,r:50,mira:3.14,tinte:[1.30,.90,.72]},
+   {id:'trossingen',nombre:'Trossingen',pais:'Alemania',edad:210,x:42,z:58,r:46,mira:0,tinte:[1.12,1.0,.88]}],
   suelos:[['hojarasca',{tierra:['#33241a','#6b4a34','#7d5a40'],n:900,verde:0,col:['#6b5233','#94784d','#7a5a38','#5a5a34']}],['musgo',{}],['barro',{col:['#4a2f20','#8a5a3e','#a37453']}],['grava',{col:['#6f5444','#b0917a']}]],
   claros:[{x:-54,z:32,r:27},{x:30,z:-42,r:32},{x:40,z:52,r:33},{x:-84,z:50,r:17},{x:80,z:62,r:20}],
   manadas:[
@@ -42,9 +43,9 @@ export const VALLES=[
   rios:[{ancho:5.5,puntos:[[-290,50],[-190,20],[-122,-2],[-70,8],[-28,-4],[14,6],[56,0],[100,-6],[180,14],[290,-30]]}],
   lagos:[{x:8,z:3,r:16}],
   regiones:[
-   {id:'kayenta',nombre:'Kayenta',pais:'Estados Unidos',edad:184,x:-82,z:-46,r:46,tinte:[1.30,.92,.74]},
-   {id:'oxford',nombre:'Oxfordshire',pais:'Reino Unido',edad:166,x:-76,z:54,r:48,tinte:[.98,1.04,.94]},
-   {id:'morrison',nombre:'Formación Morrison',pais:'Estados Unidos',edad:150,x:52,z:2,r:88,tinte:[1.10,1.0,.88]}],
+   {id:'kayenta',nombre:'Kayenta',pais:'Estados Unidos',edad:184,x:-82,z:-46,r:46,mira:3.93,tinte:[1.30,.92,.74]},
+   {id:'oxford',nombre:'Oxfordshire',pais:'Reino Unido',edad:166,x:-76,z:54,r:48,mira:4.71,tinte:[.98,1.04,.94]},
+   {id:'morrison',nombre:'Formación Morrison',pais:'Estados Unidos',edad:150,x:52,z:2,r:88,mira:1.57,tinte:[1.10,1.0,.88]}],
   suelos:[['hojarasca',{tierra:['#2b2219','#55422f','#6a543c'],n:1200,verde:0}],['musgo',{}],['barro',{}],['grava',{}]],
   claros:[{x:-82,z:-44,r:26},{x:-72,z:50,r:32},{x:8,z:-48,r:42},{x:84,z:-46,r:33},{x:82,z:40,r:28},{x:18,z:52,r:29},{x:-48,z:84,r:21},{x:54,z:86,r:20}],
   manadas:[
@@ -80,10 +81,10 @@ export const VALLES=[
   rios:[{ancho:6,puntos:[[-290,-24],[-190,-10],[-120,4],[-70,22],[-26,6],[10,-4],[50,6],[92,-4],[180,18],[290,2]]}],
   lagos:[{x:-68,z:28,r:23,e:1.35},{x:40,z:3,r:13},{x:47,z:-80,r:13}],
   regiones:[
-   {id:'djadokhta',nombre:'Formación Djadokhta',pais:'Mongolia',edad:75,x:-74,z:-48,r:48,tinte:[1.42,1.02,.72]},
-   {id:'kemkem',nombre:'Kem Kem',pais:'Marruecos',edad:97,x:-72,z:52,r:52,tinte:[1.28,.96,.76]},
-   {id:'dinosaurpark',nombre:'Dinosaur Park',pais:'Canadá',edad:76,x:14,z:-60,r:48,tinte:[1.04,1.02,.92]},
-   {id:'hellcreek',nombre:'Hell Creek',pais:'Estados Unidos',edad:67,x:60,z:26,r:74,tinte:[1.05,1.0,.88]}],
+   {id:'djadokhta',nombre:'Formación Djadokhta',pais:'Mongolia',edad:75,x:-74,z:-48,r:48,mira:1.57,tinte:[1.42,1.02,.72]},
+   {id:'kemkem',nombre:'Kem Kem',pais:'Marruecos',edad:97,x:-72,z:52,r:52,mira:0,tinte:[1.28,.96,.76]},
+   {id:'dinosaurpark',nombre:'Dinosaur Park',pais:'Canadá',edad:76,x:14,z:-60,r:48,mira:3.14,tinte:[1.04,1.02,.92]},
+   {id:'hellcreek',nombre:'Hell Creek',pais:'Estados Unidos',edad:67,x:60,z:26,r:74,mira:1.57,tinte:[1.05,1.0,.88]}],
   suelos:[['hojarasca',{hojas:[{tipo:'simple',largo:.12,ancho:.55,beta:[.9,.9]}],n:1300,verde:0}],['musgo',{col:['#30431b','#4e6729','#73843a']}],['barro',{}],['grava',{}]],
   claros:[{x:-74,z:-44,r:29},{x:-76,z:62,r:18},{x:12,z:-48,r:31},{x:15,z:47,r:36},{x:72,z:40,r:22},{x:82,z:-42,r:28},{x:-86,z:-68,r:18},{x:-16,z:-92,r:22},{x:32,z:-104,r:20},{x:46,z:82,r:17},{x:108,z:34,r:26}],
   manadas:[
@@ -126,9 +127,9 @@ export const VALLES=[
   rios:[{ancho:5.5,puntos:[[-290,20],[-190,4],[-120,-14],[-66,2],[-20,14],[22,8],[62,14],[104,26],[180,10],[290,34]]}],
   lagos:[{x:44,z:-44,r:24,e:1.3},{x:-14,z:12,r:14}],
   regiones:[
-   {id:'bernissart',nombre:'Bernissart',pais:'Bélgica',edad:125,x:-72,z:-30,r:62,tinte:[.92,.98,.86]},
-   {id:'yixian',nombre:'Formación Yixian',pais:'China',edad:125,x:58,z:-52,r:66,tinte:[.96,.98,.96]},
-   {id:'cloverly',nombre:'Formación Cloverly',pais:'Estados Unidos',edad:110,x:20,z:66,r:72,tinte:[1.16,1.0,.84]}],
+   {id:'bernissart',nombre:'Bernissart',pais:'Bélgica',edad:125,x:-72,z:-30,r:62,mira:3.93,tinte:[.92,.98,.86]},
+   {id:'yixian',nombre:'Formación Yixian',pais:'China',edad:125,x:58,z:-52,r:66,mira:2.36,tinte:[.96,.98,.96]},
+   {id:'cloverly',nombre:'Formación Cloverly',pais:'Estados Unidos',edad:110,x:20,z:66,r:72,mira:0.785,tinte:[1.16,1.0,.84]}],
   suelos:[['hojarasca',{hojas:[{tipo:'simple',largo:.09,ancho:.4,beta:[.9,.9]}],n:1100,verde:0}],['musgo',{}],['barro',{}],['grava',{}]],
   claros:[{x:-74,z:-44,r:30},{x:18,z:-86,r:23},{x:88,z:-56,r:27},{x:58,z:-10,r:18},{x:-46,z:60,r:26},{x:14,z:62,r:32},{x:74,z:64,r:25}],
   manadas:[

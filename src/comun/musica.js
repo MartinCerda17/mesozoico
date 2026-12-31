@@ -36,6 +36,11 @@ export const TEMAS = {
     acordes: [[-12, -5, 2, 4, 11], [-15, -8, 0, 7, 11], [-7, 0, 4, 9, 14], [-10, -3, 2, 6, 9], [-12, -5, 2, 7, 14]], bajo: [-24, -27, -31, -22, -24],
     motivos: [[[4, 1], [8, 1], [6, .5], [5, .5], [4, 3]], [[1, .5], [4, .5], [5, 1], [8, 3]], [[8, 1], [9, .5], [8, .5], [5, 3]], [[2, 1], [4, 1], [9, 3]]],
     voz: 'cristal', otra: 'arpa', aire: .6, colchon: 1, arpegio: .6, calla: .34 },
+  // El espacio: notas largas, muy separadas, y mucho silencio.
+  espacio: { raiz: 57, escala: LIDIO, pulso: 46, acorde: 4, vol: .86,
+    acordes: [[-12, -5, 2, 7, 14], [-15, -3, 4, 6, 11], [-10, -5, 2, 9, 14], [-17, -5, 0, 7, 11], [-12, 0, 6, 9, 16]], bajo: [-24, -27, -22, -29, -24],
+    motivos: [[[4, 2], [8, 2], [9, 4]], [[1, 1.5], [5, 1.5], [8, 4]], [[11, 2], [8, 1], [10, 4]], [[2, 2], [6, 1], [7, 1], [11, 4]]],
+    voz: 'cristal', otra: 'celesta', aire: .75, colchon: 1.25, arpegio: .35, calla: .46 },
 }
 
 // Una sala de piedra grande, sin estridencias: el eco se va apagando primero en lo agudo.

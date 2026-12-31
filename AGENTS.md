@@ -23,5 +23,6 @@ Cuatro valles vivos con 32 dinosaurios y 64 plantas. Lee primero el [estándar d
 - Los valles son cuatro porque el Cretácico va en dos etapas. El temprano se agregó después y es el índice 3: el orden en pantalla es `ORDEN`, en `src/atlas.js`.
 - `src/vida.js` son los encuentros: acecho, duelo, juego, llamado, beber y ramonear. Cada uno parte de una pista real, con su fuente en la guía, y dice qué se imagina. Durante la misión y el recorrido no hay.
 - Las plumas se dibujan por capas a partir de `extra.plumas` de cada modelo. En el valle van pocas capas y de cerca todas.
+- Desde Meridiano se llega con `#meridiano/región/animal`: mientras el valle se prepara se ve la foto de esa región, en `docs/llegada`, tomada con el mismo encuadre (`mira`, en `src/valles.js`). Si cambia el paisaje de una región, rehaz su foto con `node taller/llegadas.mjs <región>`.
 - Topes: 3.5 MB para entrar a un valle, 120 MB el sitio, 9 ms por cuadro desde arriba y 14 ms a pie.
 - En la consola, `meso` da acceso al valle, la interfaz y el sonido.

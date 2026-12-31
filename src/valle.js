@@ -196,6 +196,11 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   let v;do{v=cam.encuadra(L.flatMap(P),{az,d0:42*k,d1:84*k,caja});L.pop()}while(!v.cabe&&L.length)
   cam.vuela({x:v.x,z:v.z,d:v.d,az},4.4)
  }
+ // El paisaje de una región, a la altura de los árboles. Es el mismo encuadre de la foto con la que se llega desde el mapa.
+ function asoma(id){
+  const r=W?.v.regiones.find(r=>r.id===id);if(!r)return null
+  const o={x:r.x,z:r.z,d:42,az:r.mira,inc:cam.haciaArriba(42,.1),alza:0,fija:0};sel=null;cam.suelta();cam.pon(o);return o
+ }
  // Se mira al animal de tres cuartos y de frente, por el costado más cercano a la cámara.
  function lado(z){const a=cam.actual.az,dif=x=>Math.abs(Math.atan2(sin(x-a),Math.cos(x-a))),p=z.rumbo+PI/2+.98,q=z.rumbo+PI/2-.98;return dif(p)<dif(q)?p:q}
  // Dos animales en la misma toma: la cámara se pone de lado y los sigue juntos.
@@ -243,7 +248,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   return g&&{tipo:'planta',id,g,i:m,x:g.x[m],y:g.y[m],z:g.z[m],talla:g.t[m],alto:g.alto*g.t[m],radio:g.radio*g.t[m]}
  }
  function pantalla(x,y,z){v3.set(x,y,z).project(cam.C);return {x:(v3.x+1)/2*lienzo.clientWidth,y:(1-v3.y)/2*lienzo.clientHeight,fr:v3.z<1,ve:v3.z<1&&Math.abs(v3.x)<1.02&&Math.abs(v3.y)<1.02}}
- return {S,cam,D,cielo,pareja,get vida(){return W?.vida},set tranquilo(x){tranquilo=x},abre,cierra,anima,mide,toca,elige,llegada,busca,ejemplar,pantalla,nivel,
+ return {S,cam,D,cielo,pareja,get vida(){return W?.vida},set tranquilo(x){tranquilo=x},abre,cierra,anima,mide,toca,elige,llegada,asoma,busca,ejemplar,pantalla,nivel,
   get mundo(){return W},get sel(){return sel},get era(){return W?.era},
   region(){return W?region(W.v,cam.actual.x,cam.actual.z):null},
   get pausa(){return pausa},set pausa(x){pausa=x},
