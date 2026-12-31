@@ -1,4 +1,4 @@
-import { CLASE, DORADO, PI, RAD, TAU, coloca, cos, limita, max, mezcla, min, pow, rampa, sin, suave } from './base.js'
+import { CLASE, DORADO, PI, RAD, TAU, abs, coloca, cos, limita, max, mezcla, min, pow, rampa, round, sin, suave } from './base.js'
 import { SILUETA, foliolo, hoja, lamina, nervio, palmeada } from './hoja.js'
 import { ESPECIES } from './especies.js'
 import { carta } from './flores.js'
@@ -66,6 +66,31 @@ const paraguas = (M, r) => {
       d = [cos(a), 0.06, sin(a)]
     M.con(coloca([0, 0, 0], d, 0, 1), () => {
       M.con(coloca([0, 0, 0], [0, 1, 0], d[0] < 0 ? 0 : 0), () => lamina(M, { largo: 0.47, ancho: 0.34, beta: [1.0, 0.75], dientes: [11, 0.32], pasos: 14, cara: 3, cae: 0, varia: 0.1, col: ['#3f6a2c', '#7fa848'], trans: 0.7, brillo: 0.35 }, r))
+    })
+  }
+}
+// Baiera: una lámina que se parte en dos una y otra vez, hasta quedar en listones.
+const listones = (M, h, r) => {
+  const L = h.largo, veces = h.veces ?? 3
+  const parte = (p, a, l, k) => {
+    const q = [p[0] + sin(a) * l, p[1] + cos(a) * l, p[2] - 0.08 * l * abs(sin(a))]
+    M.con(coloca(p, [sin(a), cos(a), 0.03]), () => lamina(M, { largo: l * 1.12, ancho: ((h.liston ?? 0.055) * L) / l, beta: k ? [0.12, 0.12] : [0.12, 0.42], pasos: 3, cara: 2, cae: 0.08, varia: 0, clase: CLASE.paralela, col: h.col, trans: h.trans, brillo: h.brillo }, r))
+    if (k) for (const s of [-1, 1]) parte(q, a + s * (h.abre ?? 17) * (0.55 + 0.25 * k) * RAD * mezcla(0.85, 1.15, r()), l * 0.86, k - 1)
+  }
+  for (const s of [-1, 1]) parte([0, 0, 0], s * 20 * RAD, L * 0.3, veces - 1)
+}
+// Phlebopteris: brazos como peines que se abren desde la punta de un tallo, igual que en Matonia.
+const peines = (M, r) => {
+  const n = 11
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = mezcla(-150, 150, t) * RAD, l = 0.5 * mezcla(1, 0.62, pow(abs(t * 2 - 1), 1.6))
+    M.con(coloca([0, 0, 0], [sin(a), 0.16, cos(a)], 0, 1), () => {
+      M.tubo([0, 0.4, 0.75, 1].map((v) => [0, v * l, -0.16 * l * v * v, mezcla(0.0065, 0.002, v)]), 4, { col: '#7d7a40', dat: [CLASE.tallo, 0.2, 0.3, 0.5] })
+      for (let j = 0; j < 17; j++)
+        for (const s of [-1, 1]) {
+          const v = (j + 0.8 + (s > 0 ? 0.3 : 0)) / 17.6, k = 0.105 * pow(sin(PI * limita(0.12 + v * 0.84)), 0.7)
+          M.con(coloca([0, v * l, -0.16 * l * v * v], [s, 0.42, -0.12]), () => lamina(M, { largo: k, ancho: 0.22, beta: [0.25, 0.4], pasos: 3, cara: 2, cae: 0.25, varia: 0.1, col: ['#37652a', '#86ad48'], trans: 0.75, brillo: 0.35 }, r))
+        }
     })
   }
 }
@@ -153,6 +178,28 @@ export const ANTIGUAS = {
     roseta: { hojas: 9, angulo: [18, 88], largo: 0.5, ancho: 0.3, arco: 0.6, pliegue: 0.16, vence: 0.3, angosta: 0.45, pasos: [4, 3, 2], brazos: { n: 2, veces: 3, largo: 0.5, abre: 40, acorta: 0.8, talla: 1 } },
     hoja: { tipo: 'pinnada', largo: 1, foliolos: 16, folio: { largo: 0.15, ancho: 0.34, beta: [0.4, 0.4], cara: 2, pasos: 3, cae: 0.1, pliegue: 0.05 }, abre: 78, silueta: (t) => pow(sin(PI * pow(t * 0.92 + 0.06, 0.8)), 0.5), clase: CLASE.paralela, col: ['#456b30', '#8fae54'], nervio: '#8d8a4e', trans: 0.6, brillo: 0.5 },
   },
+  // Baiera: pariente del ginkgo, con la hoja partida en listones.
+  baiera: {
+    alto: 11, semilla: 42,
+    tronco: { radio: 0.24, punta: 0.013, curva: 0.05, raiz: { sube: 0.8, fuera: 0.4, lobulos: 5 } },
+    corteza: { tipo: 'fisurada', col: ['#3b3229', '#8c7d68', '#a69780'], celdas: 9, talla: 0.95, liquen: 0.35 },
+    copa: { perfil: 'huevo', radio: 3.4, base: 0.2, lobulos: 13, puntos: 820, finura: 36, sube: 0.26 },
+    hoja: { tipo: 'propia', dibuja: listones, largo: 0.12, peciolo: 0.45, col: ['#4a7430', '#a3bd55'], trans: 0.85, brillo: 0.35, nervio: '#8f9a50' },
+    ramita: { hojas: 46, talla: 0.19, laterales: 7, sub: 1, madera: '#7f705a' },
+    follaje: { carta: 0.95, cada: 0.36, madera: 0.07, max: 2000, revuelto: 1.05 },
+    caduca: true, otono: ['#e2b93a', '#c98f24'],
+  },
+  flebopteris: {
+    alto: 1.15, semilla: 44, rigidez: 0.05,
+    mata: {
+      n: 5, radio: 0.72, alto: 1, ancho: 0.14, abre: 16, dibujos: 1, cruce: 2, sombra: 0.4,
+      dibuja(M) {
+        M.tubo([0, 0.3, 0.65, 1].map((t) => [0.014 * sin(t * 3), t * 0.98, 0, mezcla(0.011, 0.006, t)]), 6, { col: (u, v) => rampa(['#4b3722', '#8a8048'], v), dat: [CLASE.tallo, 0.2, 0.35, 0.5] })
+      },
+    },
+    flores: { siempre: 1, talla: 1.35, copa: -0.12, lado: 0.2, arriba: 1.4, alto: 0.98, dibuja: peines },
+    hoja: { col: ['#37652a', '#86ad48'] },
+  },
   // ---------- Jurásico ----------
   araucaria: { ...araucaria },
   braquifilum: {
@@ -218,6 +265,37 @@ export const ANTIGUAS = {
       }
     } },
   },
+  // Sagenopteris: arbolito de hojas con cuatro folíolos y racimos de bolitas que guardaban las semillas.
+  sagenopteris: {
+    alto: 3.6, semilla: 46,
+    tronco: { radio: 0.075, punta: 0.011, curva: 0.1, raiz: { sube: 0.7, fuera: 0.35, lobulos: 4 } },
+    corteza: { tipo: 'fisurada', col: ['#3a2f25', '#857158', '#a08c70'], celdas: 8, talla: 0.55, liquen: 0.3 },
+    copa: { perfil: 'domo', radio: 1.75, base: 0.16, lobulos: 9, puntos: 420, finura: 26, horqueta: { n: 3, desde: 0.5, abre: 36 } },
+    hoja: { tipo: 'digitada', foliolos: 4, abre: 62, largo: 0.12, ancho: 0.4, beta: [0.95, 0.85], peciolo: 0.5, cae: 0.45, col: ['#2f5f26', '#84ab45'], nervio: '#a9b064', trans: 0.8, brillo: 0.5 },
+    ramita: { hojas: 13, talla: 0.34, laterales: 4, sub: 0, madera: '#75634b', angulo: 58, fondo: 1 },
+    follaje: { carta: 0.62, cada: 0.2, madera: 0.035, max: 1350, revuelto: 1.1 },
+    flores: {
+      siempre: 0.75, n: 34, talla: 0.3, copa: 0.2, lejos: 0.66,
+      dibuja(M, r) {
+        for (let k = 0; k < 3; k++) {
+          const a = (k - 1) * 0.55, p = (t) => [sin(a) * t * 0.62, 0.42 - t * 0.85, 0.06 * k + 0.1 * t]
+          M.tubo([0, 0.5, 1].map((t) => [...p(t), 0.011]), 4, { col: '#7f8a48', dat: [CLASE.tallo, 0.2, 0.3, 0.5] })
+          for (let i = 0; i < 9; i++) { const q = p(0.18 + i * 0.1), s = i % 2 ? 1 : -1; M.con(coloca([q[0] + s * 0.06, q[1], q[2] + 0.03], [0, 1, 0]), () => M.esfera(0.05 * mezcla(1.1, 0.75, i / 8), 8, { col: rampa(['#6d5a7c', '#a78a8f', '#8ba055'], r()), dat: [CLASE.piel, 0.2, 0.55, r()] })) }
+        }
+      },
+    },
+  },
+  // Czekanowskia: hojas como hilos, en manojos que se caían completos.
+  czekanowskia: {
+    alto: 6, semilla: 48,
+    tronco: { radio: 0.12, punta: 0.012, curva: 0.08, raiz: { sube: 0.7, fuera: 0.35, lobulos: 5 } },
+    corteza: { tipo: 'fisurada', col: ['#362c22', '#7f6e56', '#998770'], celdas: 9, talla: 0.7, liquen: 0.4 },
+    copa: { perfil: 'huevo', radio: 2.1, base: 0.16, lobulos: 11, puntos: 460, finura: 30, sube: 0.24 },
+    hoja: { tipo: 'agujas', largo: 0.17, n: 13, abre: 34, grueso: 0.013, peciolo: 0.04, col: ['#4c7436', '#a5bd62'], nervio: '#6c5a40' },
+    ramita: { hojas: 30, talla: 0.26, laterales: 6, sub: 1, madera: '#7a6850', angulo: 58 },
+    follaje: { carta: 0.85, cada: 0.33, madera: 0.045, max: 1200, cuelga: 0.12 },
+    caduca: true, otono: ['#d9a941', '#b27a2c'],
+  },
   equisetites: { ...cola, alto: 1.7, semilla: 67, mata: { ...cola.mata, alto: 1.7, ancho: 0.22, n: 12, radio: 0.7 } },
   coniopteris: {
     ...helechito, alto: 0.95, semilla: 69,
@@ -271,7 +349,7 @@ export const ANTIGUAS = {
     hoja: { tipo: 'simple', largo: 0.2, ancho: 0.42, beta: [0.95, 0.85], col: ['#25481d', '#567d2f'], brillo: 0.95, trans: 0.5, nervio: '#93a055', cae: 0.3 },
     ramita: { hojas: 34, talla: 0.25, laterales: 5, sub: 1, madera: '#6f6654', punta: 0.3 },
     follaje: { carta: 1.05, cada: 0.4, madera: 0.06, max: 1900 },
-    flores: { siempre: 0.85, n: 70, talla: 0.4, copa: 0.5, lejos: 0.72, dibuja: carta('magnolia') },
+    flores: { siempre: 0.85, n: 110, talla: 0.44, copa: 0.5, lejos: 0.72, dibuja: carta('magnolia') },
   },
   sabalites: {
     alto: 8, semilla: 81,
@@ -287,6 +365,62 @@ export const ANTIGUAS = {
     roseta: { hojas: 34, angulo: [8, 104], largo: 1.45, ancho: 0.3, arco: 0.8, pliegue: 0.4, corona: 0.08, vence: 0.3, angosta: 0.45, secas: 0.1, pasos: [7, 4, 2] },
     hoja: { tipo: 'pinnada', largo: 1, foliolos: 48, folio: { largo: 0.17, ancho: 0.06, beta: [0.45, 0.8], cara: 2, pasos: 3, pliegue: 0.2 }, abre: 62, silueta: (t) => pow(sin(PI * pow(t * 0.94 + 0.05, 0.7)), 0.5), clase: CLASE.paralela, col: ['#31552a', '#6f9443'], nervio: '#a09a58', trans: 0.5, brillo: 0.7 },
   },
+  // Tempskya: un tronco falso, hecho de tallos y raíces enredados, con hojitas por todos lados.
+  tempskya: {
+    alto: 4.4, semilla: 49, rigidez: 0.014,
+    tronco: { radio: 0.21, conicidad: 0.34, curva: 0.05, raiz: { sube: 1.6, fuera: 0.75, lobulos: 6, filo: 2 } },
+    corteza: { tipo: 'fibrosa', col: ['#2a2018', '#6d5842', '#877159'], celdas: 6, talla: 0.42 },
+    eje: { ramas: 120, base: 0.2, junta: 0.62, angulo: [84, 30], largo: (h) => 0.05 + 0.045 * h, cae: 0.3, alza: 0.2, sinRamillas: true, ramillas: 1, ancho: 0.1, desnuda: 0.6, robusta: 0.01 },
+    hoja: { tipo: 'fronda', largo: 1, ancho: 0.42, pinnas: 11, folio: { n: 6 }, abre: 72, col: ['#3a6a2a', '#8fb650'], nervio: '#6f6236' },
+    ramita: { hojas: 2, talla: 0.92, laterales: 0, sinEje: true, eje: 0.04, madera: '#5d4a34', angulo: 26, fondo: 0.2 },
+    follaje: { carta: 0.58, cada: 2, max: 300, cuelga: 0.45, afuera: 0.75, sube: 0.2 },
+  },
+  // Efedra: un matorral de varitas verdes con nudos y casi sin hojas.
+  efedra: {
+    alto: 0.95, semilla: 50, rigidez: 0.03,
+    mata: {
+      n: 5, radio: 0.3, alto: 0.98, ancho: 1.15, abre: 26, dibujos: 2, cruce: 2, sombra: 0.4,
+      dibuja(M, r) {
+        const vara = (p, a, l, g, k) => {
+          const n = 3, q = [p[0] + sin(a) * l, p[1] + cos(a) * l, p[2] + (r() - 0.5) * 0.1 * l]
+          M.tubo([[...p, g], [(p[0] + q[0]) / 2 + 0.02 * l, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, g * 0.9], [...q, g * 0.8]], 4, { col: rampa(k > 2 ? ['#7c6a4a', '#8a8a52'] : ['#4f7a3c', '#93b25c'], r()), dat: [CLASE.tallo, 0.35, 0.35, r()] })
+          if (k < 3) M.con(coloca(q, [0, 1, 0]), () => M.esfera(g * 1.7, 5, { col: k ? '#8c7a48' : '#c06a3c', dat: [CLASE.seco, 0.1, 0.3, r()] }))
+          if (k) for (let i = 0; i < n; i++) vara(q, a * 0.72 + mezcla(-0.5, 0.5, i / (n - 1)) * mezcla(0.8, 1.15, r()), l * mezcla(0.72, 0.95, r()), g * 0.72, k - 1)
+        }
+        for (const a of [-0.62, -0.3, 0.02, 0.34, 0.66]) vara([a * 0.06, 0, 0], a, 0.25 * mezcla(0.85, 1.05, r()), 0.013, 3)
+      },
+    },
+    hoja: { col: ['#4f7a3c', '#93b25c'] },
+  },
+  // Arbusto de tierra seca. De él solo quedaron raíces: todo lo de arriba es imaginado.
+  arbustoseco: {
+    alto: 1.3, semilla: 55, rigidez: 0.02,
+    tronco: { radio: 0.05, punta: 0.008, curva: 0.16, raiz: { sube: 0.6, fuera: 0.5, lobulos: 4 } },
+    corteza: { tipo: 'fibrosa', col: ['#3b2f24', '#8b765c', '#a8947a'], celdas: 6, talla: 0.3 },
+    copa: { perfil: 'domo', radio: 1.05, base: 0.06, lobulos: 8, puntos: 190, finura: 20, sube: 0.2, horqueta: { n: 4, desde: 0.3, abre: 58 } },
+    hoja: { tipo: 'agujas', filas: true, largo: 0.09, ancho: 0.16, n: 12, abre: 26, grueso: 0.075, col: ['#5a7048', '#a7b07c'], nervio: '#8b7c58', peciolo: 0 },
+    ramita: { hojas: 44, talla: 0.2, laterales: 6, sub: 2, madera: '#8a765a', angulo: 36 },
+    follaje: { carta: 0.44, cada: 0.2, madera: 0.02, max: 420, sombra: 0.4 },
+  },
+  // Pariente de la welwitschia: hojas como correas que crecen sin parar y se rasgan en el suelo.
+  velvichia: {
+    alto: 0.6, ancha: 3.6, semilla: 58, rigidez: 0.006,
+    cuerpo(M, r, l) {
+      const fino = [1, 0.6, 0.4][l] ?? 0.4, n = 11
+      // Corona leñosa, corta y hundida al centro.
+      M.torno(round(22 * fino), 7, (v, a) => { const q = [0.16, 0.25, 0.29, 0.27, 0.2, 0.1, 0.05, 0.01][round(v * 7)]; return [q * (1 + 0.1 * cos(a * 2) + 0.03 * sin(a * 7)), [-0.06, 0.03, 0.12, 0.2, 0.21, 0.15, 0.12, 0.11][round(v * 7)]] }, { col: (u, v) => rampa(['#4a3b2c', '#836c52', '#a48d70', '#6d5843'], limita(v + 0.12 * sin(u * 40))), dat: [CLASE.seco, 0, 0.15, 0.5] })
+      // Dos hojas nada más: el viento las rasga en tiras que se secan por la punta.
+      for (const lado of [0, 1])
+        for (let i = 0; i < n; i++) {
+          const a = lado * PI + mezcla(-1.25, 1.25, (i + 0.5) / n) + (r() - 0.5) * 0.12, L = mezcla(0.95, 1.7, r()) * (1 - 0.18 * abs(i / n - 0.5)), w = mezcla(0.055, 0.1, r()), f = r() * TAU, alza = mezcla(0.16, 0.4, r()), dobla = (r() - 0.5) * 0.9, az = r()
+          M.parche(l ? 1 : 2, round(18 * fino), (u, v) => {
+            const g = a + dobla * v * v, d = 0.2 + v * L, y = 0.19 + alza * sin(PI * min(1, v * 1.35)) * (1 - 0.5 * v) - 0.19 * suave(0.3, 0.8, v) + 0.045 * sin(v * 11 + f) * v + (v > 0.86 ? (v - 0.86) * 0.5 : 0), x = (u - 0.5) * 2 * w * (1 - 0.55 * pow(v, 5))
+            return [cos(g) * d - sin(g) * x, max(0.012, y) + 0.018 * (1 - abs(u * 2 - 1)), sin(g) * d + cos(g) * x]
+          }, { dat: [CLASE.paralela, 0.25, 0.4, az], uv: (u, v) => [v, u], col: (u, v) => rampa(['#6f8a4e', '#5d7c48', '#7f9a5c', '#a59c62', '#94704a', '#6b5034'], limita(pow(v, 1.5) * 0.95 + (az - 0.5) * 0.16)) })
+        }
+    },
+    hoja: { col: ['#5b7a48', '#97ab6c'] },
+  },
   cobbania: {
     alto: 0.12, semilla: 85, rigidez: 0,
     flores: {
@@ -301,6 +435,48 @@ export const ANTIGUAS = {
       },
     },
     hoja: {},
+  },
+  // Archaefructus: hojas finísimas bajo el agua y varitas con semillas que se asoman.
+  arqueofruto: {
+    alto: 0.34, semilla: 60, rigidez: 0.08,
+    mata: {
+      n: 20, radio: 1, alto: 0.34, ancho: 0.44, abre: 24, dibujos: 2, cruce: 2, sombra: 0.75,
+      dibuja(M, r) {
+        const arco = (t) => [0.05 * sin(t * 3), t * 0.98, 0]
+        M.tubo([0, 0.35, 0.7, 1].map((t) => [...arco(t), mezcla(0.016, 0.007, t)]), 5, { col: (u, v) => rampa(['#7a5a3a', '#8fae58'], v), dat: [CLASE.tallo, 0.3, 0.4, 0.5] })
+        // Arriba las vainitas con semillas; debajo, los estambres por pares. Sin pétalos.
+        for (let i = 0; i < 16; i++) { const t = 0.55 + i * 0.028, a = (i % 2 ? 1 : -1) * mezcla(62, 22, i / 15) * RAD; M.con(coloca(arco(t), [sin(a), cos(a), (r() - 0.4) * 0.8]), () => lamina(M, { largo: mezcla(0.13, 0.08, i / 15), ancho: 0.34, beta: [0.7, 0.9], pasos: 4, cara: 3, cae: 0.1, copa: 0.5, varia: 0.1, clase: CLASE.piel, col: ['#6d9a3c', '#b9c86a'], trans: 0.6, brillo: 0.5 }, r)) }
+        for (let i = 0; i < 9; i++) { const t = 0.3 + i * 0.027, a = (i % 2 ? 1 : -1) * 66 * RAD; for (const o of [-0.16, 0.16]) M.con(coloca(arco(t), [sin(a + o), cos(a + o), (r() - 0.4) * 0.7]), () => lamina(M, { largo: 0.07, ancho: 0.2, beta: [0.9, 0.5], pasos: 3, cara: 2, cae: 0, varia: 0.1, clase: CLASE.polen, col: ['#c9b04a', '#ecd873'], trans: 0.6, brillo: 0.2 }, r)) }
+      },
+    },
+    flores: {
+      siempre: 1, flota: 1.15, n: 15, talla: 0.72, copa: 0.1, sube: 0.004,
+      // Hojas partidas en hilos, al ras del agua.
+      dibuja(M, r) {
+        const hilo = (p, a, l, k) => {
+          const q = [p[0] + cos(a) * l, 0.004 * k, p[2] + sin(a) * l]
+          M.tubo([[...p, 0.006 + 0.0028 * k], [...q, 0.005 + 0.0022 * k]], 3, { col: rampa(['#456f36', '#8fae52'], r()), dat: [CLASE.aguja, 0.6, 0.5, r()] })
+          if (k) for (const s of [-1, 0, 1]) hilo(q, a + s * 0.42 * mezcla(0.8, 1.2, r()), l * 0.68, k - 1)
+        }
+        for (let i = 0; i < 7; i++) hilo([0, 0.01, 0], (i / 7) * TAU + r() * 0.4, 0.17, 3)
+      },
+    },
+    hoja: { col: ['#456f36', '#8fae52'] },
+  },
+  // Quereuxia: rosetas flotantes de hojitas dentadas, como la castaña de agua.
+  quereuxia: {
+    alto: 0.1, semilla: 66, rigidez: 0,
+    flores: {
+      siempre: 1, flota: 1.9, n: 24, talla: 0.78, copa: 0.24, sube: 0.012,
+      dibuja(M, r) {
+        for (let i = 0; i < 13; i++) {
+          const a = i * DORADO, d = 0.05 + 0.022 * i, k = mezcla(0.19, 0.24, r())
+          M.tubo([[0, 0.02, 0, 0.007], [cos(a) * d, 0.012, sin(a) * d, 0.005]], 3, { col: '#9a5f44', dat: [CLASE.tallo, 0.2, 0.3, 0.5] })
+          for (const o of i > 7 ? [-0.75, 0, 0.75] : [0]) alCielo(M, a + o, () => lamina(M, { largo: k * (o ? 0.8 : 1), ancho: 0.95, beta: [0.75, 0.42], dientes: [5, 0.16, 0.4], pasos: 9, cara: 4, cae: -0.12, copa: 0.18, varia: 0.1, col: i < 4 ? ['#6f9a3c', '#b7cc62'] : ['#456f30', '#94b052'], trans: 0.65, brillo: 0.75 }, r), 1, [cos(a) * d, 0.012 + 0.02 * (1 - i / 13), sin(a) * d])
+        }
+      },
+    },
+    hoja: { col: ['#456f30', '#94b052'] },
   },
   nenufar: {
     alto: 0.25, semilla: 87, rigidez: 0,

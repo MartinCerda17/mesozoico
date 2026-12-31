@@ -1,16 +1,16 @@
 // El valle: etiquetas sobre las manadas, fichas de animales y plantas, cuaderno de campo, misiones y recorrido.
-import {eras,groups,selected} from './atlas.js'
+import {eras,groups,selected,epoca,ORDEN} from './atlas.js'
 import {FICHAS} from './fichas.js'
+import {giro} from './vivo/giro.js'
 import {FLORA,floraDe} from './flora.js'
 import {MISIONES} from './misiones.js'
 import {VALLES} from './valles.js'
-import {$,I,btn,icon,ext,calma,guarda,mapa,sala} from './ui.js'
-import pics from './animales.json'
-import {Sun,Sunset,MoonStar,Plus,Minus,Map as Mapa,Footprints,Play,Pause,Expand,MapPin,ChevronDown,X,Box,AudioLines,Leaf,Beef,Ruler,Check,Compass,CirclePlay,CirclePause,Lightbulb,Globe,Clock3,TreePine,Sprout,Shuffle,Baby,Eye,ArrowUp,Flower2,ChevronUp,Star} from 'lucide'
+import {$,I,btn,icon,ext,calma,fila,guarda,mapa,sala} from './ui.js'
+import {Sun,Sunset,MoonStar,Plus,Minus,Map as Mapa,Footprints,Play,Pause,Expand,MapPin,ChevronDown,X,Box,AudioLines,Leaf,Beef,Ruler,Check,Compass,CirclePlay,CirclePause,Lightbulb,Globe,Clock3,TreePine,Sprout,Shuffle,Baby,Eye,ArrowUp,Flower2,ChevronUp,Star,Telescope,Rotate3d,ChevronLeft,ChevronRight} from 'lucide'
 
 const HORAS=[['dia',Sun,'De día'],['tarde',Sunset,'Atardecer'],['noche',MoonStar,'De noche']],HORA={tarde:16.6,noche:21.5}
 const num=n=>n.toLocaleString('es-MX',{maximumFractionDigits:1})
-const foto=o=>o.length?`<img src="${pics[o.id]}" alt="">`:`<img src="plantas/${o.modelo}.webp" alt="" loading="lazy" decoding="async">`
+const foto=o=>o.length?`<img src="animales/${o.id}.webp" alt="">`:`<img src="plantas/${o.modelo}.webp" alt="" loading="lazy" decoding="async">`
 export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  let era=1,zona=null,solapa='dinos',ficha=null,hora='dia',reto=null,tour=0,abriendo=false,rotulos=[],tic=0,tocoAlgo=false,alta=false
  const cuaderno=guarda.lee('meso-cuaderno',{dinos:[],plantas:[]})
@@ -21,7 +21,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  // ---------- dónde estoy ----------
  function donde(){
   const z=zona||VALLES[era].regiones.at(-1)
-  $('donde').innerHTML=`<div class="eyebrow"><i></i><span>Hace <b id="edad">${z.edad}</b> millones de años</span></div>${btn('period',eras[era].name+I(ChevronDown,22),'eraName','Conoce el '+eras[era].name)}${btn('lugar',I(MapPin,15)+'<span>'+z.nombre+'<small> · hoy '+z.pais+'</small></span>','site lugar','Qué lugar es este')}`
+  $('donde').innerHTML=`<div class="eyebrow"><i></i><span>Hace <b id="edad">${z.edad}</b> millones de años</span></div>${btn('period',(eras[era].parte?'<span>'+eras[era].parte[0]+' <em>'+eras[era].parte[1]+'</em></span>':eras[era].name)+I(ChevronDown,22),'eraName','Conoce el '+eras[era].name)}${btn('lugar',I(MapPin,15)+'<span>'+z.nombre+'<small> · hoy '+z.pais+'</small></span>','site lugar','Qué lugar es este')}`
  }
  // Al cruzar de una región a otra cambian el sitio y los millones de años.
  let cuenta=0
@@ -34,29 +34,42 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   cuenta=requestAnimationFrame(va)
  }
  // ---------- línea del tiempo y tira de miniaturas ----------
- const TIEMPO=[[252,201],[201,143],[143,66]]
- function marcaTiempo(){const m=$('cursorT');if(!m)return;const e=(zona||VALLES[era].regiones.at(-1)).edad;m.style.left=((252-e)/(252-66)*100)+'%';m.title='Hace '+e+' millones de años'}
+ function marcaTiempo(){const m=$('cursorT');if(!m)return;const e=(zona||VALLES[era].regiones.at(-1)).edad,p=eras[era];m.style.left=((ORDEN.indexOf(era)+Math.min(1,Math.max(0,(p.de-e)/(p.de-p.a))))/ORDEN.length*100)+'%';m.title='Hace '+e+' millones de años'}
  function muelle(){
   const L=solapa==='dinos'?dinos():plantas(),v=vistos(solapa),n=L.filter(o=>v.includes(o.id)).length
+  const donde=era+solapa,iba=donde===filaDe?$('strip')?.scrollLeft||0:0;filaDe=donde
   $('dock').innerHTML=`<section class="geo"><div class="dockNote"><span>Línea del tiempo</span>${btn('tour',I(tour?CirclePause:CirclePlay,16)+(tour?'Detener':'Recorrido'),'textBtn',tour?'Detener recorrido':'Visitar a los animales de este valle')}</div>
-  <div class="geoScale">${eras.map((e,i)=>btn('era:'+i,'<b>'+e.name+'</b><small>'+e.bounds+' Ma</small>','periodBtn',e.name,i===era)).join('')}<i id="cursorT"></i></div></section><i></i>
+  <div class="geoScale">${ORDEN.map(i=>{const e=eras[i];return btn('era:'+i,'<b>'+(e.parte?e.parte[0]+' <span>'+e.parte[1]+'</span>':e.name)+'</b><small>'+e.bounds+' Ma</small>','periodBtn',e.name,i===era)}).join('')}<i id="cursorT"></i></div></section><i></i>
   <section class="select"><div class="dockNote"><div class="solapas" role="group" aria-label="Qué mostrar">${btn('solapa:dinos','Dinosaurios','','',solapa==='dinos')}${btn('solapa:plantas','Plantas','','',solapa==='plantas')}</div>
   <span class="avance" title="Los que ya anotaste en tu cuaderno de campo">${n} de ${L.length} en tu cuaderno</span>${btn('reto',I(Compass,16)+(reto?'Salir de la misión':'Misión'),'textBtn',reto?'Terminar la misión':'Buscar animales y plantas con pistas')}</div>
   <div id="strip">${L.map(o=>btn((solapa==='dinos'?'mira:':'planta:')+o.id,foto(o)+'<small>'+(o.length?o.name.split(' ')[0]:o.corto||o.nombre)+'</small>'+(v.includes(o.id)?'<i class="visto">'+I(Check,11)+'</i>':''),'mini',o.name||o.nombre,ficha?.id===o.id)).join('')}</div></section>`
-  marcaTiempo();centra()
+  marcaTiempo();$('strip').scrollLeft=iba;centra();fila($('strip'))
  }
+ let filaDe=''
  function centra(){const s=document.querySelector('.mini[aria-pressed="true"]'),b=$('strip');if(s)b.scrollTo({left:s.offsetLeft-b.clientWidth*.5+s.offsetWidth*.5,behavior:calma?'auto':'smooth'})}
  // ---------- mandos de cámara ----------
  function mando(){
   const pie=V.cam.modo==='pie',cen=V.cam.cenital
-  $('mando').innerHTML=`<div role="group" aria-label="Acercamiento">${icon('mas',Plus,'Acercar')}${icon('menos',Minus,'Alejar')}</div><div role="group" aria-label="Punto de vista">${icon('cenital',Mapa,'Vista desde arriba',cen)}${icon('pie',Footprints,'Caminar por el bosque',pie)}</div><div role="group" aria-label="Hora del día">${HORAS.map(([k,ic,t])=>icon('hora:'+k,ic,t,hora===k)).join('')}</div><div role="group" aria-label="Escena">${icon('pausa',V.pausa?Play:Pause,V.pausa?'Reanudar':'Pausar')}${icon('hide',Expand,'Ocultar controles')}</div>`
+  $('mando').innerHTML=`<div role="group" aria-label="Acercamiento">${icon('mas',Plus,'Acercar')}${icon('menos',Minus,'Alejar')}</div><div role="group" aria-label="Punto de vista">${icon('cenital',Mapa,'Vista desde arriba',cen)}${icon('pie',Footprints,'Caminar por el bosque',pie)}${icon('girar',Rotate3d,'Girar al arrastrar',V.cam.gira)}${icon('cielo',Telescope,'Mirar al cielo')}</div><div role="group" aria-label="Hora del día">${HORAS.map(([k,ic,t])=>icon('hora:'+k,ic,t,hora===k)).join('')}</div><div role="group" aria-label="Escena">${icon('pausa',V.pausa?Play:Pause,V.pausa?'Reanudar':'Pausar')}${icon('hide',Expand,'Ocultar controles')}</div>`
  }
+ const rueda=giro($('giro'),V.cam,[ChevronUp,ChevronRight,ChevronDown,ChevronLeft].map(x=>I(x,20))),{norte}=rueda
+ // ---------- lo que está pasando ----------
+ // Un aviso corto cuando dos animales se encuentran. Se va solo; tocarlo lleva la cámara hasta allá.
+ let suceso=null,seVa=0
+ const PISTA={huye:'Correr también es defenderse. La mayoría de las cacerías falla.',cola:'Un hueso de Allosaurus tiene un agujero que coincide con una de sus púas.',frente:'Un cuerno de Triceratops conserva mordidas de tiranosaurio que sanaron.',defensa:'Nadie lo vio: se deduce por la forma de su cuerpo.',duelo:'Así compiten hoy muchos animales. Que lo hicieran ellos es una suposición.',craneo:'Varios cráneos tienen heridas ya curadas, quizá de peleas entre ellos.',juego:'No quedan fósiles del juego: lo suponemos por las crías de hoy.',llamado:'Nadie sabe cómo sonaban. Este llamado es imaginado.'}
+ function escena(x){
+  clearTimeout(seVa);const e=$('escena');suceso=x
+  if(!x||reto||tour||abriendo!==false){e.hidden=true;return}
+  e.innerHTML=btn('veEscena',`<img src="animales/${x.a.d.id}.webp" alt=""><span><b>${x.texto}</b><small>${PISTA[x.pista]||''}</small></span><i>Ver</i>`,'suceso','Ver: '+x.texto)+icon('cierraEscena',X,'Cerrar aviso');e.hidden=false
+  seVa=setTimeout(()=>{e.hidden=true},13000)
+ }
+ function veEscena(){if(!suceso)return;para();cierra(false);V.pareja(suceso.a,suceso.b);clearTimeout(seVa);seVa=setTimeout(()=>{$('escena').hidden=true},9000)}
  // ---------- etiquetas ----------
  function etiqueta(){
   const D=$('rotulos');D.innerHTML='';rotulos=[]
   if(!V.mundo)return
   if(solapa==='dinos'||reto)for(const m of V.mundo.M){
-   const n=m.ind.length;D.insertAdjacentHTML('beforeend',btn('mira:'+m.d.id,reto?'<span class="duda">?</span>':`<img src="${pics[m.d.id]}" alt=""><span><b>${m.d.name}</b><small>${n>3?'Manada de '+n:n>1?'Grupo de '+n:'Solitario'}</small></span>`,'rotulo'+(reto?' incognita':''),reto?'Un animal por descubrir':m.d.name))
+   const n=m.ind.length;D.insertAdjacentHTML('beforeend',btn('mira:'+m.d.id,reto?'<span class="duda">?</span>':`<img src="animales/${m.d.id}.webp" alt=""><span><b>${m.d.name}</b><small>${n>3?'Manada de '+n:n>1?'Grupo de '+n:'Solitario'}</small></span>`,'rotulo'+(reto?' incognita':''),reto?'Un animal por descubrir':m.d.name))
    rotulos.push({el:D.lastElementChild,m,a:0,t:0,i:0,j:0,solo:false})
   }
   else for(const p of plantas()){
@@ -68,8 +81,10 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  // Cada etiqueta sigue a un animal que esté a la vista; si dos se enciman, queda la más cercana. Las manadas que
  // quedaron completas fuera de cuadro se anuncian en la orilla con una flecha: siempre se sabe hacia dónde caminar.
  function coloca(dt){
+  // Durante una misión o un recorrido nadie arma escenas: los animales se quedan donde se les busca.
+  V.tranquilo=!!reto||!!tour
   const w=lienzo.clientWidth,h=lienzo.clientHeight,pie=V.cam.modo==='pie',dist=V.cam.actual.d,puestas=[],mov=angosto(),fw=ficha&&!mov?$('ficha').offsetWidth+16:0
-  const y0=$('header').offsetHeight+4,y1=h-$('dock').offsetHeight-8,dq=$('donde'),dx=dq.offsetLeft+dq.offsetWidth+14,dy=dq.offsetTop+dq.offsetHeight+10,mq=$('mando').getBoundingClientRect(),my=mq.top,mh=mq.height,x1=w-fw-(mov?66:mq.width+44)
+  const y0=$('header').offsetHeight+4,y1=h-$('dock').offsetHeight-8,dq=$('donde'),dx=dq.offsetLeft+dq.offsetWidth+14,dy=dq.offsetTop+dq.offsetHeight+10,mq=$('mando').getBoundingClientRect(),gq=$('giro').getBoundingClientRect(),eq=$('escena').getBoundingClientRect(),my=mq.top,mh=mq.height,x1=w-fw-(mov?66:mq.width+44)
   const avisos=!pie&&!ficha&&!reto&&!tour&&dist>26,C=V.cam.C.position,ca=Math.cos(V.cam.actual.az),sa=Math.sin(V.cam.actual.az)
   const fuera=o=>{const p=V.pantalla(o.x,o.y+o.alto*.5,o.z);return !p.fr||p.x<6||p.x>w-fw-6||p.y<y0||p.y>y1}
   // ¿La etiqueta cabe sobre este punto, sin tapar el título ni los botones?
@@ -97,6 +112,9 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
     f=1;r.ve=1;let v=Math.min(y1-26,Math.max(y0+26,p.y)),u=Math.min(v>my-34&&v<my+mh+34?mq.left-38:w-34,Math.max(34,p.x))
     // En un celular horizontal la flecha de abajo taparía a los animales: se va a la esquina de su lado.
     if(!mov&&h<560&&v>y1-40)u=p.x<w*.5?34:w-34
+    // Ni encima del aviso de lo que pasa ni de la rueda de giro.
+    if(eq.width&&u+30>eq.left&&u-30<eq.right&&v+30>eq.top)v=eq.top-34
+    if(gq.width&&u-30<gq.right&&v+30>gq.top){if(p.x<u)v=gq.top-34;else u=gq.right+34}
     if(u-26<dx&&v-26<dy){if(dx+26-u<dy+26-v)u=dx+26;else v=dy+26}
     r.x=u;r.y=v;r.el.style.setProperty('--g',Math.atan2(p.y-v,p.x-u).toFixed(2)+'rad')
    }
@@ -118,7 +136,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  const chip=(op,o,t)=>btn(op+':'+o.id,foto(o)+'<span>'+(t||o.name||o.nombre)+'</span>','vecino')
  function fichaDino(d){
   const f=FICHAS[d.id],m=V.busca(d.id),z=REGION(d.id),otros=VALLES[era].manadas.filter(x=>x.region===z?.id&&x.id!==d.id).map(x=>selected(x.id)),verde=plantas().filter(p=>p.en.includes(z?.id)).slice(0,6)
-  return `<div class="fichaTop"><div class="eyebrow">${eras[era].name} ${d.time}</div>${icon('cierra',X,'Cerrar ficha')}</div>
+  return `<div class="fichaTop"><div class="eyebrow">${epoca(d)}</div>${icon('cierra',X,'Cerrar ficha')}</div>
   <h2>${d.name}</h2><p class="significa">«${f.nombre}»</p>
   <div class="facts"><span>${I(d.meat?Beef:Leaf,16)}${d.diet}</span><span>${I(Ruler,16)}≈ ${num(d.length)} m</span><span>${I(Clock3,16)}${d.age} Ma</span></div>
   <div class="acciones">${escucha(d.id)}${btn('cerca',I(Eye,17)+'Verlo de cerca','accion fuerte')}${btn('open',I(Box,17)+'En 3D','accion')}${btn('ruge',I(AudioLines,17)+'Rugir','accion')}${m&&m.ind.some(q=>q.k<.7)?btn('cria',I(Baby,17)+'La cría','accion'):''}</div>
@@ -128,11 +146,12 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   ${verde.length?'<h4>Plantas de su bosque</h4><div class="vecinos">'+verde.map(o=>chip('planta',o,o.corto||o.nombre)).join('')+'</div>':''}
   <div class="idea">${I(Lightbulb)}<span>${d.ask}</span></div>
   <div class="fileEnd"><a href="${mapa(d.id)}">${I(Globe,16)}Sus fósiles en el mapa</a>${ext('Fuente',d.link)}</div>
-  <small class="disclaimer">${z?z.nombre+', '+z.pais+'. ':''}La piel, los colores, la voz y el comportamiento son interpretaciones.</small>`
+  ${f.mas?.length?'<div class="masFuentes">'+f.mas.map(([n,u])=>ext(n,u)).join('')+'</div>':''}
+  <small class="disclaimer">${z?z.nombre+', '+z.pais+'. ':''}${f.nota?f.nota+' ':''}La piel, los colores, la voz y el comportamiento son interpretaciones.</small>`
  }
  const REGION=id=>{const m=VALLES[era].manadas.find(x=>x.id===id);return m&&VALLES[era].regiones.find(r=>r.id===m.region)}
  function fichaPlanta(p){
-  const come=(p.comen||[]).map(selected).filter(d=>d&&d.era===era)
+  const come=VALLES[era].manadas.filter(m=>p.en.includes(m.region)).map(m=>selected(m.id))
   return `<div class="fichaTop"><div class="eyebrow">${p.grupo}</div>${icon('cierra',X,'Cerrar ficha')}</div>
   <h2>${p.nombre}</h2><p class="significa"><i>${p.cientifico}</i></p>
   <div class="facts"><span>${I(Ruler,16)}${p.altura}</span><span>${I(Clock3,16)}${p.cuando||eras[era].name}</span></div>
@@ -216,7 +235,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   else{reto.falla++;avisa('error',o);pintaReto('Eso es <b>'+n+'</b>. Sigue buscando.')}
  }
  function siguePista(){reto.i++;reto.falla=0;reto.listo=false;V.elige(null);V.cam.vuela({...VALLES[era].inicio,d:VALLES[era].inicio.d*.8},2);pintaReto()}
- function ayuda(){const m=reto.L[reto.i],id=m.dino||m.planta;reto.falla++;if(m.dino){const q=V.busca(id).ind[0];V.cam.vuela({x:q.x+9,z:q.z-7,d:q.L*2+34},2.4)}else{const e=V.ejemplar(id);V.cam.vuela({x:e.x+5,z:e.z-4,d:e.alto*2+24},2.4)}pintaReto('Está muy cerca del centro de la pantalla.')}
+ function ayuda(){const m=reto.L[reto.i],id=m.dino||m.planta;reto.falla++;if(m.dino){const q=V.busca(id)?.ind[0];if(q)V.cam.vuela({x:q.x+9,z:q.z-7,d:q.L*2+34},2.4)}else{const e=V.ejemplar(id);V.cam.vuela({x:e.x+5,z:e.z-4,d:e.alto*2+24},2.4)}pintaReto('Está muy cerca del centro de la pantalla.')}
  // ---------- recorrido ----------
  let turno=0
  function para(){if(!tour)return false;tour=0;turno++;document.body.classList.remove('enTour');muelle();avisa('tour',false);return true}
@@ -248,7 +267,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  let freno=0
  function cuadro(dt){
   if(!V.mundo)return
-  coloca(dt)
+  coloca(dt);rueda.pinta(V.cam.rumbo)
   if((tic+=dt)<.3)return
   tic=0;const z=V.region();if(z&&z!==zona)cambiaZona(z)
  }
@@ -260,7 +279,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   const y0=mov?d.offsetTop+d.offsetHeight+56:$('header').offsetHeight+62,y1=h-dq-(mov?96:74),x0=mov?14:76,x1=q.left-(mov?4:24)
   return [x0/w*2-1,x1/w*2-1,1-y1/h*2,1-y0/h*2]
  }
- return {abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
+ return {norte,escena,veEscena,abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
   asa(){if(performance.now()-freno>260)asa()},
   cria(){const m=V.busca(ficha?.id);if(m)elige({tipo:'dino',id:m.d.id,q:m.ind.reduce((a,b)=>b.k<a.k?b:a)})},
   solapa(k){if(solapa===k)return;solapa=k;muelle();etiqueta()},

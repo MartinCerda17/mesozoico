@@ -11,6 +11,7 @@ const c1 = new Color(),
   Y = new Vector3(),
   Z = new Vector3(),
   P = new Vector3()
+const LUNA = [-0.45, 0.62, 0.5]
 export function dia(S, R, { era = 1, sombra = 2048, neblina = [90, 420], reflejos = true } = {}) {
   const bov = cielo(),
     sol = new DirectionalLight('#fff', 6)
@@ -26,7 +27,8 @@ export function dia(S, R, { era = 1, sombra = 2048, neblina = [90, 420], reflejo
   let lejos = null
   aire.tiempo = clima.tiempo
   const e = { hora: 10.5, agua: 0, calor: 0.6, azimut: -38, era, relleno: 1 },
-    dir = new Vector3(0.4, 0.7, 0.3)
+    dir = new Vector3(0.4, 0.7, 0.3),
+    astro = new Vector3(0.4, 0.7, 0.3) // el sol o la luna donde se ven; `dir` es de donde alumbran
   let lado = 0,
     envHecho = -9,
     lista = false
@@ -41,8 +43,10 @@ export function dia(S, R, { era = 1, sombra = 2048, neblina = [90, 420], reflejo
     clima.noche.value = n
     X.set(sin(az) * cos(el), sin(el), cos(az) * cos(el)).normalize()
     bov.u.sol.value.set(sin(az) * cos(el), alto < 0 ? -0.15 : sin(el), cos(az) * cos(el)).normalize()
-    bov.u.luna.value.set(-0.45, 0.62, 0.5).normalize()
-    dir.copy(n > 0.5 ? bov.u.luna.value : X)
+    // La luna puede verse más baja de lo que alumbra: así cabe en la mirada sin que las sombras tapen todo el valle.
+    bov.u.luna.value.set(...(e.luna || LUNA)).normalize()
+    dir.copy(n > 0.5 ? Y.set(...LUNA).normalize() : X)
+    astro.copy(n > 0.5 ? bov.u.luna.value : X)
     bov.u.lluvia.value = e.agua
     bov.u.era.value = e.era
     sol.color.set('#fff1dc').lerp(c1.set('#ffb067'), bajo * 0.75).lerp(c2.set('#8fb0ea'), n)
@@ -127,6 +131,7 @@ export function dia(S, R, { era = 1, sombra = 2048, neblina = [90, 420], reflejo
     bov,
     sombraLejana,
     dir,
+    astro,
     e,
     pon(o) {
       Object.assign(e, o)

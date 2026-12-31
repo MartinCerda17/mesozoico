@@ -6,10 +6,12 @@ import { voz } from './voz.js'
 const LLAVE = 'museo:sonido', lee = () => { try { return localStorage.getItem(LLAVE) } catch { return null } }
 // Qué salas ya dieron la bienvenida. Dura lo que la visita, es decir, la pestaña: al ir y venir entre salas no se repite.
 const VISITA = 'museo:saludos', saludaron = () => { try { return (sessionStorage.getItem(VISITA) || '').split(' ') } catch { return [] } }
+// Si la sala anterior se fue con música, esta la continúa sin esperar otro toque.
+const SIGUE = 'museo:suena', venia = (() => { try { const t = +sessionStorage.getItem(SIGUE); sessionStorage.removeItem(SIGUE); return Date.now() - t < 60000 } catch { return false } })()
 const apunta = (x) => { try { sessionStorage.setItem(VISITA, [...saludaron(), x].join(' ').trim()) } catch { /* sin memoria */ } }
 
 export function sonido({ tema = 'museo', lista = {}, ruta, dato, clase, latencia = 'playback', cambia = () => {}, avisa, falla }) {
-  let on = lee() !== 'no', ctx = null, sal, baja, directo, dormir = 0, urge = false, M = null, N = null, cual = tema, afuera = {}, reloj = 0, tocado = false
+  let on = lee() !== 'no', ctx = null, sal, baja, directo, dormir = 0, urge = false, M = null, N = null, cual = tema, afuera = {}, reloj = 0, tocado = false, yendo = 0
   const oyen = [], puede = () => on && tocado && !document.hidden
   const V = voz({ lista, ruta, dato, clase, avisa, falla, baja: (si) => baja?.gain.setTargetAtTime(si ? 0.3 : 1, ctx.currentTime, si ? 0.25 : 0.9) })
   function escribe() { const h = ctx.currentTime + 2.2; M?.escribe(h); N?.escribe(h) }
@@ -41,7 +43,20 @@ export function sonido({ tema = 'museo', lista = {}, ruta, dato, clase, latencia
   for (const e of ['pointerup', 'keydown', 'touchend', 'click']) addEventListener(e, primerToque, { passive: true, capture: true })
   // En Chrome, crear el audio por primera vez detiene la página una décima de segundo. Se adelanta a un momento libre,
   // ya que se vio la primera imagen, para que el primer toque responda al instante. Safari lo crea enseguida y no lo necesita.
-  setTimeout(() => globalThis.requestIdleCallback?.(() => { if (on && !ctx) { arranca(); ctx?.suspend() } }), 600)
+  const sigue = () => { if (!on || tocado) return; if (!ctx) arranca(); ctx?.resume().then(() => { if (tocado || !on) return; tocado = true; ajusta() }, () => {}) }
+  setTimeout(() => { const f = () => { if (venia) sigue(); else if (on && !ctx) { arranca(); ctx?.suspend() } }; if (globalThis.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else if (venia) f() }, 600)
+  // Al salir, la música se despide: baja antes de que la página se vaya. Si al final nadie se fue, regresa sola.
+  function sale(seg = 0.3) {
+    if (!ctx || !reloj || !puede()) return
+    const g = sal.gain, t = ctx.currentTime
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, seg / 4.5)
+    try { sessionStorage.setItem(SIGUE, Date.now()) } catch { /* sin memoria */ }
+    clearTimeout(yendo); yendo = setTimeout(() => { try { sessionStorage.removeItem(SIGUE) } catch { /* sin memoria */ } ajusta() }, seg * 1000 + 5000)
+  }
+  // La duración que pide una sala manda: el aviso del navegador llega cuando ya bajó.
+  if (globalThis.navigation) navigation.addEventListener('navigate', (e) => { if (!e.destination.sameDocument && !e.downloadRequest) sale() })
+  else addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (a && !a.target && !a.hasAttribute('download') && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && a.href.split('#')[0] !== location.href.split('#')[0]) sale() })
+  addEventListener('pageshow', (e) => { if (e.persisted) { clearTimeout(yendo); ajusta() } })
   document.addEventListener('visibilitychange', () => { V.pausa(document.hidden); ajusta(true) })
   addEventListener('pagehide', () => V.calla(true))
   function pon(x) { if (x === on) return; on = x; try { localStorage.setItem(LLAVE, on ? 'si' : 'no') } catch { /* sin memoria */ } tocado = true; if (!on) { saludo = null; V.calla() } ajusta(true); cambia(on) }
@@ -56,7 +71,7 @@ export function sonido({ tema = 'museo', lista = {}, ruta, dato, clase, latencia
     despierta(seg = 4) { tocado = true; if (!ctx) arranca(); if (!ctx || puede()) return ajusta(); urge = true; ctx.resume(); clearTimeout(dormir); dormir = setTimeout(() => { urge = false; if (!puede()) ctx.suspend() }, seg * 1000) },
     get suena() { return !!ctx && (puede() || urge) },
     // Cerrar una ficha calla su historia, pero no la bienvenida; «corta» calla lo que sea.
-    hay: V.hay, boton: V.boton, saluda, calla() { if (V.habla !== (sola || saludo?.id)) V.calla() }, corta: () => V.calla(), get habla() { return V.habla },
+    hay: V.hay, boton: V.boton, saluda, calla() { if (V.habla !== (sola || saludo?.id)) V.calla() }, corta: () => V.calla(), sale, get habla() { return V.habla },
     // Conecta un medidor a lo que sale: lo usan las pruebas.
     prueba(a) { sal?.connect(a) },
     // Pedida con un botón suena siempre; en un recorrido, solo si hay sonido.

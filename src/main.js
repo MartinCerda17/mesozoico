@@ -11,10 +11,10 @@ import {nivelDeEquipo} from './vivo/ritmo.js'
 import {regreso} from './comun/regreso.js'
 import {$,I,btn,icon,ext,portal,museum,calma} from './ui.js'
 import {Trees,LibraryBig,Ruler,GraduationCap,Volume2,VolumeX,Maximize,Minimize,Info,Sprout,ArrowLeft} from 'lucide'
-const canvas=$('jungle'),body=document.body,audio=atmosphere({cambia:()=>cabeza(),falla:()=>nota('No se pudo abrir la grabación')})
+const {min,max,round}=Math,canvas=$('jungle'),body=document.body,audio=atmosphere({cambia:()=>cabeza(),falla:()=>nota('No se pudo abrir la grabación')})
 const huella='<svg width="40" height="42" viewBox="0 0 46 46" fill="currentColor" aria-hidden="true"><g transform="rotate(18,23,23)"><path d="M17 36C16 32 13 27 10 23Q5 19 4 10Q10 11 16 18Q21 26 20 15C19 10 20 4 24 0C28 5 29 10 27 17Q26 25 31 18Q37 10 43 10Q42 18 36 24C32 28 31 30 30 35Q32 44 23 44Q14 44 17 36"/></g></svg>'
 // Orden de las rutas: #jurasico, #stegosaurus, #stegosaurus/cerca, #stegosaurus/3d, #planta/ginkgo-j, #clase…
-const RUTA=['triasico','jurasico','cretacico'],pedido=()=>location.hash.slice(1).split('/')
+const RUTA=['triasico','jurasico','cretacico','cretacico-temprano'],pedido=()=>location.hash.slice(1).split('/')
 let modo='valle',V,M,C,mot,aviso=0
 const estado={d:selected(pedido()[0])||selected('stegosaurus'),get era(){return modo==='valle'?M.era:C.d.era}}
 function nota(t,ms=2700){const m=$('message');m.hidden=false;m.textContent=t;clearTimeout(aviso);aviso=setTimeout(()=>m.hidden=true,ms)}
@@ -42,16 +42,18 @@ function cabeza(){
 // ---------- viaje entre periodos ----------
 let anio=0,viaje=0
 function viaja(n){
- const e=eras[n],a=VALLES[n].regiones.at(-1).edad,de=anio||0,v=$('viaje'),mio=++viaje
+ const e=eras[n],{manadas,regiones,llega}=VALLES[n],a=regiones.find(r=>r.id===manadas.find(m=>m.id===llega).region).edad,de=anio||0,v=$('viaje'),mio=++viaje
  v.hidden=false;v.classList.remove('sale');v.style.setProperty('--era',e.color)
  v.innerHTML=`<small>Hace</small><b id="anios">${de||a}</b><span>millones de años</span><strong>${e.name}</strong><i role="progressbar" aria-label="Preparando el valle" aria-valuemin="0" aria-valuemax="100"><u></u></i>`
- const barra=v.querySelector('i'),linea=v.querySelector('u'),num=v.querySelector('b');anio=a
- return {avance(p){if(mio!==viaje)return;const s=p*p*(3-2*p);linea.style.scale=p+' 1';barra.setAttribute('aria-valuenow',Math.round(p*100));if(de)num.textContent=Math.round(de+(a-de)*s)},
-  llega(){if(mio!==viaje)return;v.classList.add('sale');setTimeout(()=>{if(mio===viaje)v.hidden=true},calma?0:900)}}
+ const barra=v.querySelector('i'),linea=v.querySelector('u'),num=v.querySelector('b'),t0=performance.now();anio=a
+ // Los años corren hasta los del periodo que se abre: llegan en poco más de un segundo aunque el valle tarde.
+ let p=0;const cuenta=()=>{if(mio!==viaje||v.classList.contains('sale'))return;const k=calma?1:min(1,max(p,(performance.now()-t0)/1200)),s=k*k*(3-2*k);num.textContent=round((de||a)+(a-(de||a))*s);if(k<1)requestAnimationFrame(cuenta)};cuenta()
+ return {avance(x){if(mio!==viaje)return;p=x;linea.style.scale=p+' 1';barra.setAttribute('aria-valuenow',Math.round(p*100))},
+  llega(){if(mio!==viaje)return;num.textContent=a;v.classList.add('sale');setTimeout(()=>{if(mio===viaje)v.hidden=true},calma?0:900)}}
 }
 async function abre(n){
  if(n===M.era&&V.mundo)return
- const v=viaja(n);await M.abre(n,p=>v.avance(p));if(M.era===n){v.llega();V.llegada(M.libre())}marca()
+ const v=viaja(n);await M.abre(n,{progreso:v.avance});if(M.era===n){v.llega();V.llegada(M.libre())}marca()
 }
 // ---------- cambio de vista ----------
 function pon(m){
@@ -133,6 +135,11 @@ function hace(cmd){
  case 'menos':V.cam.acerca(1/.72);break
  case 'cenital':case 'pie':M.para();M.vista(op);break
  case 'hora':M.ponHora(key);break
+ case 'norte':M.norte();break
+ case 'veEscena':M.veEscena();break
+ case 'cierraEscena':M.escena(null);break
+ case 'girar':V.cam.gira=!V.cam.gira;M.mando();nota(V.cam.gira?'Ahora arrastrar gira y levanta la mirada':'Ahora arrastrar mueve el mapa',2600);break
+ case 'cielo':M.para();M.cierra(false);V.cielo();if(document.body.classList.contains('night'))nota('El cielo es una recreación: nadie sabe cómo se veían sus estrellas',4200);break
  case 'pausa':V.pausa=!V.pausa;M.mando();break
  case 'reto':M.mision();break
  case 'retoOtro':M.mision();M.mision();break
@@ -151,7 +158,9 @@ function deValle(que,x){
  // En el recorrido se queda con cada animal hasta que termina la voz o da tiempo de leer.
  else if(que==='parada')return new Promise(r=>{clearTimeout(espera);audio.cuenta(x.id).then(hubo=>{espera=setTimeout(r,hubo?1500:13000)})})
  else if(que==='tour'&&!x)audio.calla()
- else if(que==='rugido')audio.call(x.d)
+ else if(que==='rugido')audio.call(x.d,x.lejos!=null?Math.max(.08,1-x.lejos/100)**1.6:1)
+ else if(que==='bebe')audio.evento('agua',.16)
+ else if(que==='escena')M?.escena(x)
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]')

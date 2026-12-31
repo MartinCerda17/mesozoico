@@ -1,0 +1,2 @@
+import cazadores
+crear=cazadores.gorgosaurus

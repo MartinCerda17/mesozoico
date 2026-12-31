@@ -87,6 +87,12 @@ const floresEnteras = (id, op = {}) => (M, r, lod, E) => {
   const F = [0, 1].map((i) => dibujaFlor(new Malla(), id, semilla(i * 31 + 3), { fino: op.fino ?? 0.7, sinPie: op.sinPie ?? true }))
   E.flores.forEach((f, i) => M.brota('flor', f.az, f.p, () => M.pega(F[i % 2], coloca(f.p, f.n, f.az * TAU, f.t * (op.talla ?? 0.94)))))
 }
+// Celosía por la que trepa la enredadera.
+const enrejado = (M, r, lod) => {
+  const h = 2.35, w = 0.5, palo = (a, b) => M.tubo([[...a, 0.018], [...b, 0.018]], lod ? 3 : 5, { col: (u, v) => rampa(['#7d6748', '#a58c66', '#8a7352'], limita(0.5 + 0.5 * sin(v * 23 + u * 9))), dat: [CLASE.tallo, 0, 0.15, 0.5] })
+  for (const x of [-w, w]) palo([x, 0, 0], [x, h, 0])
+  for (let i = 1; i < 5; i++) palo([-w * 1.12, i * 0.55, 0.02], [w * 1.12, i * 0.55, 0.02])
+}
 const junta = (...f) => (M, r, lod, E) => f.forEach((g) => g(M, r, lod, E))
 
 // ---------- Plantas de campo: un solo dibujo sirve de cerca (con volumen) y de lejos (como carta) ----------
@@ -236,7 +242,7 @@ const maguey = {
 
 // ---------- Árboles ----------
 const liso = (col, celdas = 9) => ({ tipo: 'lisa', col, celdas, talla: 1, liquen: 0.4 })
-const conHorqueta = (n, desde, abre) => ({ n, desde, abre })
+const conHorqueta = (n, desde, abre, pie) => ({ n, desde, abre, pie })
 const { jacaranda, encino, pino, ahuehuete, ceiba, palma, secuoya, araucaria, helecho, helechito, cola, sauce } = ESPECIES
 const { ginkgo, magnolia, cicada, nenufar } = ANTIGUAS
 const cacaoEnTronco = (M, r, lod, E) => {
@@ -275,10 +281,10 @@ const JARDIN = {
     alto: 32, semilla: 101,
     tronco: { radio: 0.5, conicidad: 0.85, curva: 0.01, raiz: { sube: 0.8, fuera: 0.35, lobulos: 5 } },
     corteza: { tipo: 'placas', col: ['#3a332c', '#7d7264', '#958a7a'], celdas: 8, razon: 0.7, talla: 1.2, liquen: 0.4 },
-    eje: { ramas: 130, verticilo: 5, base: 0.14, junta: 0.92, angulo: [98, 54], largo: (h) => 0.165 * pow(1 - h, 0.92) + 0.012, cae: 0.24, alza: 0.42, ramillas: 12, ancho: 0.42, abre: 48, desnuda: 0.16, fofo: 0.75 },
-    hoja: { tipo: 'agujas', filas: true, largo: 0.1, ancho: 0.5, n: 20, abre: 66, grueso: 0.03, col: ['#1f4a33', '#4f7d4c'], peciolo: 0 },
+    eje: { ramas: 95, verticilo: 5, base: 0.1, junta: 0.94, angulo: [102, 48], largo: (h) => 0.2 * pow(1 - h, 0.9) + 0.004, cae: 0.2, alza: 0.42, ramillas: 12, ancho: 0.42, abre: 48, desnuda: 0.16, fofo: 0.75 },
+    hoja: { tipo: 'agujas', filas: true, largo: 0.1, ancho: 0.5, n: 20, abre: 66, grueso: 0.03, col: ['#1d4a34', '#6d9a5e'], peciolo: 0 },
     ramita: { hojas: 70, talla: 0.24, laterales: 8, sub: 1, madera: '#6b5a44', angulo: 44 },
-    follaje: { carta: 1.7, cada: 0.6, max: 2300, sombra: 0.34, cuelga: 0.3, pasa: [1.05, 1.1, 0.5] },
+    follaje: { carta: 1.7, cada: 0.6, max: 2300, sombra: 0.3, cuelga: 0.26, pasa: [1.05, 1.1, 0.5] },
     cuerpo: (M, r, lod, E) => { for (const b of E.brotes) if (b.p[1] > 27 && r() < 0.3) M.brota('fruto', r() * 0.9, b.p, () => M.con(coloca(suma(b.p, [0, 0.09, 0]), [0, 1, 0], 0, [0.042, 0.085, 0.042]), () => M.esfera(1, lod ? 5 : 8, { col: '#4b3f63', dat: tallo(r()) }))) },
   },
   colorin: {
@@ -384,7 +390,7 @@ const JARDIN = {
     hoja: { tipo: 'simple', largo: 0.19, ancho: 0.42, beta: [0.9, 1.05], col: ['#27521f', '#648f34'], brillo: 0.7, trans: 0.6, cae: 0.4 },
     ramita: { hojas: 48, talla: 0.22, laterales: 6, sub: 1, madera: '#6b5d48' },
     follaje: { carta: 1.2, cada: 0.4, madera: 0.07, max: 1900 },
-    cuerpo: frutosEnRama({ id: 'aguacate', n: 100, talla: 0.14, fuera: 0.62 }),
+    cuerpo: frutosEnRama({ id: 'aguacate', n: 170, talla: 0.18, fuera: 0.5 }),
   },
   naranjo: {
     alto: 5, semilla: 121,
@@ -430,36 +436,41 @@ const JARDIN = {
   }),
   hibisco: matorral({
     alto: 2.6, semilla: 129,
-    copa: { perfil: 'huevo', radio: 1.25, base: 0.06, lobulos: 8, puntos: 420, finura: 26 },
+    copa: { perfil: 'huevo', radio: 1.25, base: 0.05, lobulos: 12, puntos: 520, finura: 28, horqueta: conHorqueta(4, 0.1, 32, 0.12) },
     hoja: { tipo: 'simple', largo: 0.09, ancho: 0.66, beta: [0.62, 1.1], dientes: [7, 0.16], col: ['#24531f', '#5f8f34'], brillo: 0.85, trans: 0.6 },
     ramita: { hojas: 34, talla: 0.21, laterales: 5, sub: 1, madera: '#7a6a50' },
-    follaje: { carta: 0.62, cada: 0.2, madera: 0.03, max: 1100 },
-    flores: { n: 34, talla: 0.17, copa: 0.5, lejos: 0.5, arriba: 0.4, desde: 1, dibuja: carta('hibisco') }, cuerpo: floresEnteras('hibisco'),
+    follaje: { justo: true, carta: 0.6, cada: 0.2, madera: 0.03, max: 1100 },
+    flores: { n: 72, talla: 0.22, copa: 0.3, lejos: 0.5, arriba: 0.4, desde: 1, dibuja: carta('hibisco') }, cuerpo: floresEnteras('hibisco', { fino: 0.45 }),
   }),
   nochebuena: matorral({
     alto: 2.6, semilla: 131,
-    copa: { perfil: 'domo', radio: 1.2, base: 0.08, lobulos: 9, puntos: 420, finura: 26 },
+    tronco: { radio: 0.04, punta: 0.006, curva: 0.05, raiz: { sube: 0.5, fuera: 0.2, lobulos: 3 } },
+    copa: { perfil: 'abanico', radio: 1.25, base: 0.08, lobulos: 10, puntos: 500, finura: 28, horqueta: conHorqueta(5, 0.1, 38, 0.15) },
     hoja: { tipo: 'simple', largo: 0.14, ancho: 0.52, beta: [0.95, 1.1], lobulos: [2, 0.3], col: ['#24522a', '#5b8c3e'], brillo: 0.35, trans: 0.7, peciolo: 0.4 },
     ramita: { hojas: 26, talla: 0.28, laterales: 4, sub: 1, madera: '#7d7a58' },
-    follaje: { carta: 0.62, cada: 0.2, madera: 0.03, max: 1000 },
-    flores: { n: 52, talla: 0.34, copa: -0.12, lejos: 0.55, arriba: 1.1, desde: 1, dibuja: carta('nochebuena') }, cuerpo: floresEnteras('nochebuena', { fino: 0.8 }),
+    follaje: { justo: true, carta: 0.6, cada: 0.2, madera: 0.03, max: 1000 },
+    flores: { n: 88, talla: 0.38, copa: -0.12, lejos: 0.55, arriba: 1.1, desde: 1, dibuja: carta('nochebuena') }, cuerpo: floresEnteras('nochebuena', { fino: 0.5 }),
   }),
   rosa: matorral({
     alto: 1.5, semilla: 133, detalle: 2,
-    copa: { perfil: 'domo', radio: 0.72, base: 0.08, lobulos: 7, puntos: 300, finura: 24 },
-    hoja: { tipo: 'pinnada', largo: 0.11, foliolos: 2, folio: { largo: 0.46, ancho: 0.64, beta: [0.8, 1.0], dientes: [9, 0.14], pasos: 6, cara: 2 }, abre: 66, col: ['#264f26', '#5f8a3c'], brillo: 0.6, trans: 0.6 },
-    ramita: { hojas: 22, talla: 0.27, laterales: 4, sub: 1, madera: '#6b7a44' },
-    follaje: { carta: 0.44, cada: 0.15, madera: 0.02, max: 700 },
-    flores: { n: 26, talla: 0.13, copa: 0.55, lejos: 0.6, arriba: 0.9, desde: 1, dibuja: carta('rosa') }, cuerpo: floresEnteras('rosa', { fino: 0.6 }),
+    tronco: { radio: 0.024, punta: 0.004, curva: 0.05, raiz: { sube: 0.4, fuera: 0.2, lobulos: 3 } },
+    corteza: liso(['#4c5a30', '#6f7d44', '#8a8f58']),
+    // Un rosal no es un arbolito: son varias varas que salen casi del suelo.
+    copa: { perfil: 'abanico', radio: 0.74, base: 0.07, lobulos: 10, puntos: 460, finura: 26, horqueta: conHorqueta(5, 0.1, 40, 0.09) },
+    hoja: { tipo: 'pinnada', largo: 0.11, foliolos: 2, folio: { largo: 0.46, ancho: 0.64, beta: [0.8, 1.0], dientes: [9, 0.14], pasos: 6, cara: 2 }, abre: 66, col: ['#1f4622', '#557f38'], brillo: 0.6, trans: 0.6 },
+    ramita: { hojas: 18, talla: 0.27, laterales: 4, sub: 1, madera: '#6b7a44' },
+    follaje: { justo: true, carta: 0.4, cada: 0.15, madera: 0.02, max: 700 },
+    flores: { n: 64, talla: 0.17, copa: 0.3, lejos: 0.55, arriba: 0.9, desde: 1, dibuja: carta('rosa') }, cuerpo: floresEnteras('rosa', { fino: 0.42 }),
   }),
   pasiflora: matorral({
     alto: 2.6, semilla: 135,
-    copa: { perfil: 'columna', radio: 0.62, base: 0.05, lobulos: 9, puntos: 420, finura: 28, chato: 1 },
+    tronco: { radio: 0.02, punta: 0.006, curva: 0.03, raiz: { sube: 0.4, fuera: 0.2, lobulos: 3 } },
+    copa: { perfil: 'columna', radio: 0.72, base: 0.04, lobulos: 16, puntos: 520, finura: 30, chato: 0.8, horqueta: conHorqueta(3, 0.3, 12) },
     hoja: { tipo: 'palmeada', largo: 0.1, col: ['#2c5c26', '#6f9d40'], trans: 0.8, brillo: 0.6, peciolo: 0.4, polar: H.SILUETA.maracuya },
     ramita: { hojas: 34, talla: 0.22, laterales: 5, sub: 1, madera: '#7d8a4c' },
-    follaje: { carta: 0.6, cada: 0.19, madera: 0.03, max: 1100, cuelga: 0.3 },
-    flores: { n: 34, talla: 0.13, copa: 0.1, lejos: 0.55, arriba: 0.25, desde: 1, dibuja: carta('pasiflora') },
-    cuerpo: junta(floresEnteras('pasiflora', { fino: 0.5 }), frutosEnRama({ id: 'maracuya', n: 26, talla: 0.075, fuera: 0.3 })),
+    follaje: { justo: true, carta: 0.5, cada: 0.19, madera: 0.03, max: 1100, cuelga: 0.3 },
+    flores: { n: 70, talla: 0.19, copa: 0.2, lejos: 0.55, arriba: 0.1, desde: 1, dibuja: carta('pasiflora') },
+    cuerpo: junta(floresEnteras('pasiflora', { fino: 0.4 }), frutosEnRama({ id: 'maracuya', n: 44, talla: 0.1, fuera: 0.1, baja: 0.9 }), enrejado),
   }),
   saguaro, nopal, biznaga, maguey,
 
@@ -485,13 +496,13 @@ const JARDIN = {
     alto: 2.6, semilla: 143, rigidez: 0.06, detalle: 1.6,
     tronco: { alto: 2.1, radio: 0.017, punta: 0.5, curva: 0.03, raiz: { sube: 0.6, fuera: 0.6, lobulos: 1 } },
     corteza: { tipo: 'anillos', col: ['#5d7a34', '#8fab55', '#a3b866'], celdas: 2, talla: 0.3 },
-    roseta: { hojas: 13, giro: 176, angulo: [22, 52], largo: 0.95, ancho: 0.13, arco: 1.7, pliegue: 0.5, corona: 17, vence: 0.6, angosta: 0.3, pasos: [10, 6, 3] },
-    hoja: { tipo: 'simple', largo: 1, ancho: 0.125, peciolo: 0, vaina: 0.62, beta: [0.32, 0.75], clase: CLASE.paralela, col: ['#3a6d28', '#83ad47'], nervio: '#c9d391', trans: 0.85, brillo: 0.4, pasos: 14, onda: 0.012 },
+    roseta: { hojas: 15, giro: 174, angulo: [20, 56], largo: 1.02, ancho: 0.18, arco: 1.6, pliegue: 0.5, corona: 19, vence: 0.6, angosta: 0.3, pasos: [10, 6, 3] },
+    hoja: { tipo: 'simple', largo: 1, ancho: 0.165, peciolo: 0, vaina: 0.62, beta: [0.32, 0.75], clase: CLASE.paralela, col: ['#2f6526', '#7fae45'], nervio: '#c9d391', trans: 0.85, brillo: 0.4, pasos: 14, onda: 0.012 },
     cuerpo(M, r, lod, E) {
       const o = E.tallos[0].p.at(-1)
       // Espiga: las flores masculinas, arriba. El elote y sus cabellos: las femeninas, a media altura.
       M.brota('flor', 0.1, o, () => { for (let i = 0; i < (lod ? 5 : 11); i++) { const a = i * DORADO, w = i ? 0.55 : 0, L = i ? 0.26 : 0.4, d = unidad([cos(a) * w, 1, sin(a) * w]), f = suma(o, d, L); M.tubo([[...o, 0.005], [...suma(o, d, L * 0.5), 0.009], [...suma(f, [cos(a) * 0.05, -0.03, sin(a) * 0.05]), 0.004]], lod ? 3 : 5, { col: rampa(['#b8a45a', '#d9c57a'], r()), dat: [CLASE.polen, 0.2, 0.2, r()] }) } })
-      for (const [k, y] of [0.42, 0.55].entries()) { const b = E.tallos[0].p[round(y * 14)], a = k * 2.9 + 0.5, d = unidad([cos(a) * 0.42, 1, sin(a) * 0.42]), p = suma(b.slice(0, 3), d, 0.13); M.brota('fruto', 0.1 + 0.3 * k, b.slice(0, 3), () => { M.con(coloca(p, d, 0, 1), () => { M.torno(lod ? 6 : 12, lod ? 4 : 8, (v) => [0.034 * pow(sin(PI * limita(v * 0.92 + 0.06)), 0.6), (v - 0.5) * 0.27], { col: (u, v) => rampa(['#6d9440', '#a9c26a', '#c3cf85'], v), dat: [CLASE.paralela, 0.4, 0.4, 0.5] }); if (!lod) for (let i = 0; i < 22; i++) { const g = r() * TAU, l = 0.05 + 0.05 * r(); M.tubo([[0, 0.12, 0, 0.0016], [cos(g) * l * 0.5, 0.15 + l * 0.5, sin(g) * l * 0.5, 0.0014], [cos(g) * l, 0.14, sin(g) * l, 0.001]], 3, { col: rampa(['#8a3f22', '#dcae52'], r()), dat: tallo(r()) }) } }) }) }
+      for (const [k, y] of [0.42, 0.55].entries()) { const b = E.tallos[0].p[round(y * 14)], a = k * 2.9 + 0.5, d = unidad([cos(a) * 0.42, 1, sin(a) * 0.42]), p = suma(b.slice(0, 3), d, 0.13); M.brota('fruto', 0.1 + 0.3 * k, b.slice(0, 3), () => { M.con(coloca(p, d, 0, 1), () => { M.torno(lod ? 6 : 12, lod ? 4 : 8, (v) => [0.046 * pow(sin(PI * limita(v * 0.92 + 0.06)), 0.6), (v - 0.5) * 0.32], { col: (u, v) => rampa(['#6d9440', '#a9c26a', '#c3cf85'], v), dat: [CLASE.paralela, 0.4, 0.4, 0.5] }); if (!lod) for (let i = 0; i < 22; i++) { const g = r() * TAU, l = 0.05 + 0.05 * r(); M.tubo([[0, 0.12, 0, 0.0016], [cos(g) * l * 0.5, 0.15 + l * 0.5, sin(g) * l * 0.5, 0.0014], [cos(g) * l, 0.14, sin(g) * l, 0.001]], 3, { col: rampa(['#8a3f22', '#dcae52'], r()), dat: tallo(r()) }) } }) }) }
     },
   },
   pina: {
@@ -520,10 +531,10 @@ Object.assign(JARDIN, {
     hojas(M, r, en, { ...largas, ancho: 0.17, beta: [0.5, 1], col: ['#3c6d2e', '#7fa848'], cae: 0.55 }, { n: 26, desde: 0.08, hasta: 0.88, talla: 0.29, forma: (t) => mezcla(1, 0.45, t), abre: [84, 52] })
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(), p0 = en(0.9 + i * 0.03), p = suma(p0, [cos(a) * 0.09, 0.06, sin(a) * 0.09]); enEpoca(M, r, op, 'flor', p0, () => { M.tubo([[...p0, 0.006], [...p, 0.005]], 5, { col: '#7f9a4c', dat: tallo() }); M.con(coloca(p, [cos(a), 0.45, sin(a)], r() * 6, 0.17), () => dibujaFlor(M, 'lirio', r, { sinPie: true, fino: op.vivo ? 0.75 : 0.55 })) }) }
   }),
-  girasol: campo(2.3, 157, { n: 3, radio: 0.4, ancho: 0.5, abre: 3 }, (M, r, op) => {
+  girasol: campo(2.3, 157, { n: 3, radio: 0.42, ancho: 0.62, abre: 4 }, (M, r, op) => {
     const en = vara(M, r, { alto: 0.93, grueso: 0.0095, col: '#6f8c42', comba: 0.03, punta: 0.8, lados: 8 })
-    hojas(M, r, en, { tipo: 'palmeada', largo: 1, polar: H.SILUETA.girasol, col: ['#2f5f24', '#6d9a3c'], trans: 0.7, brillo: 0.2, peciolo: 0.42, cae: 0.7, onda: 0.05, nervio: '#8fa85a' }, { n: 15, desde: 0.12, hasta: 0.93, talla: 0.135, forma: (t) => mezcla(1.05, 0.5, t * t), abre: [74, 58] })
-    enEpoca(M, r, op, 'flor', en(0.96), () => M.con(coloca(suma(en(1), [0.02, 0.012, 0]), op.vivo ? [0.8, 0.52, 0.2] : [0.1, 0.3, 1], 0, 0.15), () => dibujaFlor(M, 'girasol', r, { sinPie: true, fino: op.vivo ? 0.8 : 0.55 })))
+    hojas(M, r, en, { tipo: 'palmeada', largo: 1, polar: H.SILUETA.girasol, col: ['#2f5f24', '#6d9a3c'], trans: 0.7, brillo: 0.2, peciolo: 0.42, cae: 0.7, onda: 0.05, nervio: '#8fa85a' }, { n: 14, desde: 0.1, hasta: 0.92, talla: 0.18, forma: (t) => mezcla(1.1, 0.5, t * t), abre: [70, 56] })
+    enEpoca(M, r, op, 'flor', en(0.96), () => M.con(coloca(suma(en(1), [0.02, 0.012, 0.02]), op.vivo ? [0.45 * cos(r() * TAU), 0.55, 0.8] : [0.1, 0.4, 1], 0, 0.2), () => dibujaFlor(M, 'girasol', r, { sinPie: true, fino: op.vivo ? 0.8 : 0.55 })))
   }),
   cempasuchil: campo(0.82, 159, { n: 6, radio: 0.4, ancho: 0.8, abre: 12 }, (M, r, op) => {
     for (let k = 0; k < 6; k++) {
@@ -572,11 +583,12 @@ Object.assign(JARDIN, {
     for (let k = 0; k < 6; k++) { const a = k * DORADO + r(), en = vara(M, r, { alto: mezcla(0.76, 0.95, r()), grueso: 0.011, d: [cos(a) * 0.5, 1, sin(a) * 0.5], comba: -0.12, col: '#5f8a3c' }); hojas(M, r, en, { tipo: 'simple', largo: 1, ancho: 0.46, beta: [0.8, 1.2], col: ['#2a5d22', '#64973a'], brillo: 0.6, trans: 0.75, peciolo: 0.3, pasos: 6 }, { n: 11, desde: 0.2, hasta: 0.98, talla: 0.145 })
       for (let j = 0; j < 3; j++) { const p = en(0.45 + j * 0.2), g = r() * TAU; frutoEn(M, r, op, 'chile', suma(p, [cos(g) * 0.03, -0.07, sin(g) * 0.03]), [(r() - 0.5) * 0.4, 1, (r() - 0.5) * 0.4], 0.12); florEn(M, r, op, FLOR_CHILE, suma(p, [cos(g) * 0.04, -0.01, sin(g) * 0.04]), [cos(g), -0.4, sin(g)], 0.035, { fino: 0.4 }) } }
   }, { fructifica: true }),
-  calabaza: campo(0.62, 175, { n: 7, radio: 1.25, ancho: 1.5, abre: 4 }, (M, r, op) => {
-    for (let k = 0; k < 6; k++) { const a = k * DORADO + r(), w = mezcla(0.5, 1.1, r()), en = vara(M, r, { alto: mezcla(0.55, 0.9, r()), grueso: 0.016, d: [cos(a) * w, 0.8, sin(a) * w], comba: 0, col: '#7f9a4c' }); M.con(mira(en(1), [cos(a), 0.35, sin(a)], 0.36), () => palmeada(M, { largo: 1, polar: H.SILUETA.calabaza, cae: 0.35, onda: 0.05, col: ['#2f5f27', '#6c9a42'], trans: 0.75, brillo: 0.15 }, r)) }
+  calabaza: campo(0.62, 175, { n: 9, radio: 1.25, ancho: 1.5, abre: 4 }, (M, r, op) => {
+    { const a = r() * TAU; M.tubo([0, 0.35, 0.7, 1].map((t) => [cos(a + t * 0.9) * 1.25 * t, 0.05 + 0.05 * sin(t * 7), sin(a + t * 0.9) * 1.25 * t, 0.02 - 0.012 * t]), 5, { col: '#86a04e', dat: tallo() }) }
+    for (let k = 0; k < 7; k++) { const a = k * DORADO + r(), w = mezcla(0.5, 1.1, r()), en = vara(M, r, { alto: mezcla(0.55, 0.9, r()), grueso: 0.016, d: [cos(a) * w, 0.8, sin(a) * w], comba: 0, col: '#7f9a4c' }); M.con(mira(en(1), [cos(a), 0.35, sin(a)], 0.36), () => palmeada(M, { largo: 1, polar: H.SILUETA.calabaza, cae: 0.35, onda: 0.05, col: ['#2f5f27', '#6c9a42'], trans: 0.75, brillo: 0.15 }, r)) }
     const g = r() * TAU, p = [cos(g) * 0.3, 0, sin(g) * 0.3]
-    florEn(M, r, op, 'calabaza', suma(p, [0, 0.42, 0]), [cos(g) * 0.4, 1, sin(g) * 0.4], 0.24)
-    if (r() < 0.6) frutoEn(M, r, op, 'calabaza', [-p[0] * 1.1, 0.2, -p[2] * 1.1], [0.1, 1, 0.1], 0.42)
+    florEn(M, r, op, 'calabaza', suma(p, [0, 0.42, 0]), [cos(g) * 0.4, 1, sin(g) * 0.4], 0.32)
+    if (r() < 0.75) frutoEn(M, r, op, 'calabaza', [-p[0] * 1.1, 0.2, -p[2] * 1.1], [0.1, 1, 0.1], 0.42)
   }, { fructifica: true }),
   frijol: campo(0.6, 177, { n: 6, radio: 0.34, ancho: 0.9 }, (M, r, op) => {
     for (let k = 0; k < 4; k++) { const a = k * DORADO + r(), en = vara(M, r, { alto: mezcla(0.7, 0.95, r()), grueso: 0.008, d: [cos(a) * 0.4, 1, sin(a) * 0.4], col: '#6d9143' }); hojas(M, r, en, { tipo: 'digitada', foliolos: 3, tallito: 0.3, abre: 100, largo: 1, ancho: 0.8, beta: [0.62, 1.05], peciolo: 0.55, col: ['#33682a', '#77a848'], trans: 0.85, brillo: 0.2 }, { n: 7, desde: 0.2, hasta: 0.98, talla: 0.2 })
@@ -592,6 +604,210 @@ Object.assign(JARDIN, {
     for (let k = 0; k < 8; k++) { const a = k * DORADO + r() * 0.3, w = mezcla(0.2, 1.1, k / 7), en = vara(M, r, { alto: mezcla(0.6, 0.85, r()), grueso: 0.014, d: [cos(a) * w, 0.9, sin(a) * w], comba: 0.05, col: '#8fa35c' }); M.con(mira(en(1), [cos(a), 0.3, sin(a)], 0.42), () => hoja(M, { tipo: 'digitada', foliolos: 3, abre: 88, largo: 1, ancho: 0.82, beta: [0.85, 0.6], dientes: [7, 0.16], sinPeciolo: true, col: ['#2c6326', '#69a043'], trans: 0.7, brillo: 0.5 }, r)) }
     for (let k = 0; k < 5; k++) { const a = k * 1.9 + r(), p = [cos(a) * 0.5, 0.26, sin(a) * 0.5]; enEpoca(M, r, op, 'fruto', [0, 0.2, 0], () => { M.tubo([[0, 0.1, 0, 0.012], [p[0] * 0.6, 0.52, p[2] * 0.6, 0.01], [p[0], 0.42, p[2], 0.008]], 5, { col: '#8fa35c', dat: tallo() }); M.con(coloca(p, [0, 1, 0], 0, 0.2), () => dibujaFruto(M, 'fresa', r, { fino: 0.45 })) }); florEn(M, r, op, 'fresa', [cos(a + 0.8) * 0.42, 0.72, sin(a + 0.8) * 0.42], [cos(a + 0.8) * 0.3, 1, sin(a + 0.8) * 0.3], 0.2) }
   }, { fructifica: true }),
+})
+
+// ---------- Las que llegaron después ----------
+Object.assign(JARDIN, {
+  tule: campo(2.5, 211, { n: 9, radio: 0.5, ancho: 0.46, abre: 9, cruce: 2 }, (M, r, op) => {
+    for (let i = 0; i < 13; i++) { const a = i * DORADO + r(), w = mezcla(0.02, 0.17, i / 12); M.con(mira([cos(a) * 0.012, 0, sin(a) * 0.012], [cos(a) * w, 1, sin(a) * w], mezcla(0.62, 1, r())), () => lamina(M, { ...largas, ancho: 0.019, beta: [0.25, 0.5], cae: 0.26 * r(), pliegue: 0.3, col: ['#55773c', '#9ab560'], pasos: 7, cara: 2 }, r)) }
+    for (let i = 0; i < 2; i++) {
+      const a = i * 2.6 + r(), h = mezcla(0.84, 0.98, r()), en = (t) => [cos(a) * (0.02 + 0.05 * t), h * t, sin(a) * (0.02 + 0.05 * t)], espiga = (t0, t1, R, c, d = CLASE.polen) => M.tubo([0, 0.06, 0.5, 0.94, 1].map((t) => [...en(mezcla(t0, t1, t)), R * [0.35, 1, 1, 0.95, 0.3][round(t * 4)]]), op.vivo ? 8 : 6, { col: (u, v) => rampa(c, limita(0.3 + 0.5 * v + 0.25 * sin(u * TAU * 2))), dat: [d, 0.1, 0.15, r()] })
+      M.tubo([0, 0.4, 0.8].map((t) => [...en(t), 0.0042]), 5, { col: '#8aa352', dat: tallo() })
+      // En flor lleva dos espigas; después solo queda la femenina, café y apretada.
+      enEpoca(M, r, op, 'flor', en(0.6), () => { espiga(0.66, 0.8, 0.0086, ['#7d8a3c', '#a89a4a']); espiga(0.83, 1, 0.007, ['#d9a826', '#f3d25a']) })
+      enEpoca(M, r, op, 'fruto', en(0.6), () => { espiga(0.64, 0.81, 0.0125, ['#4f2f18', '#7a4c28', '#8f6238']); M.tubo([[...en(0.81), 0.0022], [...en(0.97), 0.0008]], 4, { col: '#a08a5a', dat: tallo() }) })
+    }
+  }, { fructifica: true, rigidez: 0.09 }),
+  lobelia: campo(1.1, 213, { n: 5, radio: 0.28, ancho: 0.5, abre: 7 }, (M, r, op) => {
+    const en = vara(M, r, { alto: 0.93, grueso: 0.0085, col: '#7a5a3c', comba: 0.04 })
+    hojas(M, r, en, { tipo: 'simple', largo: 1, ancho: 0.27, beta: [0.7, 1.1], dientes: [14, 0.08], col: ['#2f5f2a', '#74a046'], brillo: 0.4, trans: 0.75, pasos: 7, cae: 0.35 }, { n: 15, desde: 0.05, hasta: 0.6, talla: 0.2, forma: (t) => mezcla(1.1, 0.6, t), abre: [80, 50] })
+    for (let i = 0; i < 24; i++) { const t = mezcla(0.58, 0.99, i / 23), a = i * DORADO, d = [cos(a), 0.5, sin(a)]; florEn(M, r, op, 'lobelia', suma(en(t), d, 0.012), d, mezcla(0.105, 0.045, pow(i / 23, 3)), { fino: 0.3 }) }
+  }),
+  liquidambar: {
+    alto: 23, semilla: 215,
+    tronco: { radio: 0.42, punta: 0.012, curva: 0.03, raiz: { sube: 0.8, fuera: 0.45, lobulos: 6 } },
+    corteza: { tipo: 'fisurada', col: ['#3f382e', '#857a68', '#9f9482'], celdas: 13, talla: 1, liquen: 0.5 },
+    copa: { perfil: 'huevo', radio: 6.4, base: 0.16, lobulos: 22, puntos: 1700, finura: 44, sube: 0.2 },
+    hoja: { tipo: 'palmeada', largo: 0.13, col: ['#2f6a2a', '#7fae48'], trans: 0.9, brillo: 0.6, peciolo: 0.6, cae: 0.35, onda: 0.02, polar: H.SILUETA.liquidambar },
+    ramita: { hojas: 34, talla: 0.15, laterales: 6, sub: 1, madera: '#7a6a54', angulo: 54, fino: 0.8 },
+    follaje: { justo: true, carta: 1.2, cada: 0.32, madera: 0.07, max: 3400, revuelto: 1.4, sombra: 0.36 },
+    caduca: true, otono: ['#d8481c', '#7a1f3a'],
+    cuerpo: frutosEnRama({ id: 'liquidambar', n: 120, talla: 0.07, baja: 2.6, fuera: 0.5 }),
+  },
+  madrono: {
+    alto: 9, semilla: 217,
+    tronco: { radio: 0.24, punta: 0.018, curva: 0.16, raiz: { sube: 0.7, fuera: 0.3, lobulos: 4 } },
+    // La corteza vieja se pela y deja ver la nueva, lisa y rojiza.
+    corteza: { tipo: 'lisa', col: ['#7d2f1c', '#c4603a', '#e3a87a'], celdas: 5, talla: 1.1, liquen: 0.05 },
+    copa: { perfil: 'domo', radio: 3.9, base: 0.4, lobulos: 9, puntos: 620, finura: 32, chato: 0.6, horqueta: conHorqueta(4, 0.35, 40) },
+    hoja: { tipo: 'simple', largo: 0.11, ancho: 0.42, beta: [0.75, 0.95], col: ['#2a5526', '#6f9a48'], brillo: 0.75, trans: 0.5, peciolo: 0.35, nervio: '#b9a86a' },
+    ramita: { hojas: 44, talla: 0.185, laterales: 5, sub: 1, madera: '#b0532f', punta: 0.35, grueso: 0.016 },
+    follaje: { justo: true, carta: 1.05, cada: 0.42, madera: 0.05, max: 1300 },
+    florece: { conHoja: true, dibuja: paniculas({ id: 'madrono', n: 7, flores: 20, largo: 0.24, talla: 0.052, ancho: 0.07, col: '#c98a6a' }) },
+    cuerpo: frutosEnRama({ id: 'madrono', n: 60, talla: 0.045, racimo: 5, baja: 1.2, fuera: 0.4 }),
+  },
+  cafe: matorral({
+    alto: 3, semilla: 219,
+    tronco: { radio: 0.05, punta: 0.007, curva: 0.03, raiz: { sube: 0.6, fuera: 0.2, lobulos: 3 } },
+    copa: { perfil: 'columna', radio: 1.05, base: 0.09, lobulos: 14, lobulo: 0.8, puntos: 560, finura: 28, chato: 0.6, sube: -0.04, horqueta: conHorqueta(3, 0.4, 16) },
+    hoja: { tipo: 'simple', largo: 0.17, ancho: 0.4, beta: [0.85, 1.2], onda: 0.06, col: ['#1f4a1c', '#56893a'], brillo: 1, trans: 0.5, cae: 0.4, nervio: '#7fa05a' },
+    ramita: { hojas: 24, talla: 0.27, laterales: 4, sub: 1, madera: '#7a6a4c', filo: 'opuesta', angulo: 56 },
+    follaje: { justo: true, carta: 0.74, cada: 0.2, madera: 0.03, max: 1100, cuelga: 0.35, sube: 0 },
+    florece: { conHoja: true, dibuja: floresEnRama({ id: 'cafe', n: 90, talla: 0.075, desde: 0.1, junta: 0.8, abre: 60 }) },
+    // Las cerezas se juntan en los nudos, pegadas a la rama.
+    cuerpo: frutosEnRama({ id: 'cafe', n: 130, talla: 0.036, racimo: 6, baja: 0.7, fuera: 0.12 }),
+  }),
+  vainilla: campo(2.4, 221, { n: 1, radio: 0, ancho: 0.5, abre: 0, cruce: 2 }, (M, r, op) => {
+    // Se trepa a un árbol tutor; las raíces que salen de cada nudo la sostienen.
+    M.tubo([0, 0.3, 0.65, 0.97].map((t) => [0.012 * sin(t * 5), t, 0.01 * cos(t * 4), mezcla(0.024, 0.017, t)]), op.vivo ? 9 : 7, { col: (u, v) => rampa(['#4a4032', '#73674f', '#66683f'], limita(0.5 + 0.4 * sin(u * 19 + v * 30))), dat: [CLASE.tallo, 0, 0.15, 0.5] })
+    for (let i = 0; i < 3; i++) M.con(mira([0, 0.95, 0], [cos(i * 2.1), 0.9, sin(i * 2.1)], 0.13), () => lamina(M, { ...largas, ancho: 0.4, col: ['#4f7a34', '#8fb052'] }, r))
+    for (const g of [0, 2.1, 4.2]) {
+      const en = (t) => { const a = g + t * 9.5, q = 0.032 + 0.016 * sin(t * 17 + g); return [cos(a) * q, 0.02 + t * 0.9, sin(a) * q] }
+      M.tubo(Array.from({ length: 19 }, (_, i) => [...en(i / 18), 0.0064]), 6, { col: '#6f9a42', dat: tallo() })
+      for (let i = 0; i < 17; i++) {
+        const t = (i + 0.6) / 17.5, p = en(t), a = g + t * 9.5 + (i % 2 ? 0.9 : -0.9), d = [cos(a), mezcla(-0.1, 0.5, r()), sin(a)]
+        M.con(mira(p, d, mezcla(0.115, 0.15, r())), () => lamina(M, { tipo: 'simple', largo: 1, ancho: 0.4, beta: [0.8, 0.95], clase: CLASE.paralela, col: ['#3f7a2c', '#86b54c'], brillo: 0.9, trans: 0.45, cae: 0.4, pasos: 7, cara: 3 }, r))
+        if (op.vivo && i % 2) M.tubo([[...p, 0.0018], [p[0] * 0.55, p[1] - 0.02, p[2] * 0.55, 0.0008]], 3, { col: '#cfcfa0', dat: tallo() })
+        if (i % 3 !== 1 || i < 3) continue
+        const o = suma(p, d, 0.02)
+        for (let k = 0; k < 3; k++) { const b = a + (k - 1) * 0.75, e = [cos(b), 0.25 + 0.2 * k, sin(b)]; enEpoca(M, r, op, 'flor', o, () => M.con(coloca(suma(o, e, 0.022), [0, 1, 0], PI / 2 - b, 0.062), () => dibujaFlor(M, 'vainilla', r))) }
+        for (let k = 0; k < 4; k++) { const b = a + (k - 1.5) * 0.5; frutoEn(M, r, op, 'vainilla', suma(o, [cos(b) * 0.02, -0.045, sin(b) * 0.02]), [cos(b) * -0.22, 1, sin(b) * -0.22], 0.082) }
+      }
+    }
+  }, { fructifica: true, rigidez: 0.004 }),
+  ocotillo: {
+    alto: 4.4, semilla: 223, rigidez: 0.02, detalle: 1.4,
+    varas: { n: 21, abre: 24, radio: 0.2, arco: 0.42, corta: 0.62, punta: 0.34, tuerce: 0.9, tramos: 9 },
+    tronco: { radio: 0.027, raiz: { sube: 1, fuera: 0, lobulos: 1 } },
+    corteza: { tipo: 'fisurada', col: ['#4a4a38', '#8f8f72', '#b5ab8a'], celdas: 6, talla: 0.22, liquen: 0.3 },
+    hoja: { tipo: 'simple', largo: 0.035, ancho: 0.46, beta: [1.15, 0.7], col: ['#4a7a2c', '#94ba50'], brillo: 0.35, trans: 0.85, peciolo: 0 },
+    ramita: { hojas: 92, talla: 0.085, laterales: 0, sub: 0, madera: '#8a8a68', punta: 0.1, grueso: 0.004 },
+    follaje: { justo: true, carta: 0.52, proporcion: 0.62, cada: 0.17, madera: 0.03, max: 1500, afuera: 0, sube: 0, revuelto: 0.12, cuelga: 0, mete: 0.05, sombra: 0.8 },
+    caduca: true, otono: ['#c9a93a', '#b07a2c'],
+    cuerpo(M, r, lod, E) {
+      const n = [34, 14, 6][lod]
+      for (const { p } of E.tallos) {
+        const a = p.at(-1), b = p.at(-2), d = unidad([0, 1, 2].map((k) => a[k] - b[k])), o = a.slice(0, 3)
+        // Espinas: lo que queda del pecíolo de cada hoja.
+        if (!lod) for (let i = 0; i < 26; i++) { const q = p[1 + floor(r() * (p.length - 1))], f = r(), m = p[max(0, p.indexOf(q) - 1)], c = [0, 1, 2].map((k) => mezcla(m[k], q[k], f)), g = r() * TAU; M.tubo([[...suma(c, [cos(g), 0, sin(g)], q[3] * 0.8), 0.0022], [...suma(c, [cos(g), 0.35, sin(g)], q[3] + 0.028), 0.0004]], 3, { col: '#8a7a5c', dat: tallo(r()) }) }
+        M.brota('flor', r() * 0.8, o, () => {
+          for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, g = i * DORADO, s = suma(o, d, 0.36 * t - 0.04), k = mezcla(0.085, 0.03, t) * [1, 1.35, 1.9][lod], e = unidad([cos(g) + d[0], 0.55 + t, sin(g) + d[2]]); M.tubo([[...s, 0.003], [...suma(s, e, k * 0.6), k * 0.16], [...suma(s, e, k), k * 0.07]], [5, 4, 3][lod], { col: (u, v) => rampa(['#a8261a', '#e23a1c', '#f5642c'], v), dat: [CLASE.petalo, 0.55, 0.3, r()] }) }
+        })
+        if (lod < 2) M.brota('fruto', r() * 0.8, o, () => { for (let i = 0; i < 9; i++) { const t = i / 9, g = i * DORADO; M.con(coloca(suma(suma(o, d, 0.2 * t), [cos(g), 0.6, sin(g)], 0.016), [cos(g), 0.8, sin(g)], 0, [0.006, 0.012, 0.006]), () => M.esfera(1, 5, { col: '#a8905a', dat: tallo(r()) })) } })
+      }
+    },
+  },
+  sabila: {
+    alto: 0.7, semilla: 225, rigidez: 0.004, detalle: 2, hoja: {}, ancha: 0.9,
+    cuerpo(M, r, lod) {
+      const m = [8, 5, 3][lod], lados = [8, 6, 4][lod]
+      for (const [k, [x0, z0, T]] of [[0, 0, 1], [0.34, 0.16, 0.66], [-0.2, 0.34, 0.56], [-0.26, -0.24, 0.6]].entries()) {
+        const n = k ? 9 : 15
+        for (let i = 0; i < n; i++) {
+          const t = i / (n - 1), a = i * DORADO + k, inc = mezcla(6, 58, pow(t, 0.75)) * RAD, L = mezcla(0.5, 0.62, sin(PI * min(1, t + 0.25))) * T * mezcla(0.88, 1.08, r()), W = 0.052 * T, dir = [cos(a), sin(a)], lado = [-sin(a), 0, cos(a)],
+            en = (v) => { const w = inc + 0.16 * v - 0.42 * v * v, s = L * v; return [x0 + dir[0] * (0.018 + sin(w) * s), 0.02 + cos(w) * s, z0 + dir[1] * (0.018 + sin(w) * s), w] }
+          M.brota(0.04 + 0.5 * (1 - t), 0, [x0, 0.02, z0], () => M.parche(lados, m, (u, v) => {
+            // Hoja gorda: plana por dentro y curva por fuera, llena de gel.
+            const [x, y, z, w] = en(v), an = u * TAU, h = pow(limita(1 - v), 0.72) + 0.012, c = cos(an) * W * h, g = (sin(an) > 0 ? 0.12 : 0.62) * sin(an) * W * h + pow(cos(an), 2) * W * h * 0.3, nn = [-cos(w) * dir[0], sin(w), -cos(w) * dir[1]]
+            return [x + lado[0] * c + nn[0] * g, y + nn[1] * g, z + lado[2] * c + nn[2] * g]
+          }, { cierra: true, col: (u, v) => rampa(['#6f8f5a', '#93b277', '#a8bd84', '#b58a62'], limita(0.12 + 0.5 * v + 0.16 * sin(u * TAU) + 0.3 * pow(v, 6))), dat: [CLASE.paralela, 0.25, 0.55, r()] }))
+          if (!lod) for (let j = 1; j < 10; j++) for (const s of [-1, 1]) { const v = j / 10.5, [x, y, z, w] = en(v), h = (pow(1 - v, 0.72) + 0.012) * W, nn = [-cos(w) * dir[0], sin(w), -cos(w) * dir[1]], p = [x + lado[0] * s * h + nn[0] * h * 0.3, y + nn[1] * h * 0.3, z + lado[2] * s * h + nn[2] * h * 0.3]; M.tubo([[...p, 0.0028], [p[0] + lado[0] * s * 0.009, p[1] + 0.003, p[2] + lado[2] * s * 0.009, 0.0005]], 3, { col: '#e3dcc0', dat: tallo() }) }
+        }
+        if (k > 1) continue
+        const alto = 0.98 * mezcla(0.85, 1, T), eje = (t) => [x0 + 0.05 * t, 0.05 + alto * t, z0 + 0.03 * sin(t * 3)]
+        for (const epoca of ['flor', 'fruto']) M.brota(epoca, 0.06 + 0.1 * k, [x0, 0.06, z0], () => {
+          M.tubo([0, 0.35, 0.7, 1].map((t) => [...eje(t), mezcla(0.0085, 0.003, t)]), [6, 5, 4][lod], { col: epoca === 'flor' ? '#8f9a5c' : '#a08a5c', dat: tallo() })
+          const c = [64, 30, 13][lod]
+          for (let i = 0; i < c; i++) { const t = (i + 0.5) / c, a = i * DORADO, o = eje(mezcla(0.62, 1, t)), cae = mezcla(-0.95, 0.9, pow(t, 1.3)), q = 0.042 * mezcla(1, 0.4, t) * [1, 1.2, 1.6][lod], d = unidad([cos(a), cae, sin(a)]); if (epoca === 'flor') M.tubo([[...o, 0.002], [...suma(o, d, q * 0.6), q * 0.17], [...suma(o, d, q * 1.15), q * 0.12]], lod ? 3 : 5, { col: (u, v) => rampa(['#e0961c', '#f3c63a', '#f0e07a'], v * (1 - t * 0.5)), dat: [CLASE.petalo, 0.5, 0.35, r()] }); else if (i % 2) M.con(coloca(suma(o, [cos(a), 0.7, sin(a)], 0.013), [cos(a), 0.9, sin(a)], 0, [0.005, 0.011, 0.005]), () => M.esfera(1, 5, { col: '#8f8a52', dat: tallo(r()) })) }
+        })
+      }
+    },
+  },
+  cazahuate: {
+    alto: 7, semilla: 227,
+    tronco: { radio: 0.22, punta: 0.016, curva: 0.14, raiz: { sube: 0.8, fuera: 0.4, lobulos: 5 } },
+    corteza: { tipo: 'lisa', col: ['#8d8674', '#bdb5a2', '#d3ccba'], celdas: 7, talla: 1.2, liquen: 0.2 },
+    copa: { perfil: 'abanico', radio: 3.9, base: 0.32, lobulos: 11, puntos: 700, finura: 32, horqueta: conHorqueta(4, 0.5, 46) },
+    hoja: { tipo: 'simple', largo: 0.15, ancho: 0.32, beta: [0.62, 1.15], cae: 0.45, col: ['#4a7a34', '#93b562'], brillo: 0.25, trans: 0.85, peciolo: 0.4 },
+    ramita: { hojas: 36, talla: 0.21, laterales: 5, sub: 1, madera: '#a59c86', punta: 0.35, grueso: 0.014 },
+    follaje: { justo: true, carta: 1.1, cada: 0.42, madera: 0.055, max: 1300 },
+    caduca: true, otono: ['#c9b04a', '#a08a3c'],
+    florece: { dibuja: floresEnRama({ id: 'cazahuate', n: 46, talla: 0.125, desde: 0.35, junta: 1.5 }) },
+    cuerpo: frutosEnRama({ id: 'cazahuate', n: 50, talla: 0.035, racimo: 2, baja: 0.4, fuera: 0.3 }),
+  },
+  plumeria: {
+    alto: 6, semilla: 229,
+    tronco: { radio: 0.19, punta: 0.034, curva: 0.12, raiz: { sube: 0.7, fuera: 0.3, lobulos: 4 } },
+    corteza: { tipo: 'lisa', col: ['#7f796c', '#aaa496', '#c2bcae'], celdas: 6, talla: 0.8, liquen: 0.35 },
+    // Ramas gordas y pocas: cada una termina en un ramillete de hojas.
+    copa: { perfil: 'abanico', radio: 3, base: 0.3, lobulos: 0, puntos: 90, finura: 15, llega: 1.3, hueco: 0.35, reparto: 2.6, horqueta: conHorqueta(3, 0.62, 44) },
+    hoja: { tipo: 'simple', largo: 0.32, ancho: 0.3, beta: [0.9, 1.0], cae: 0.45, col: ['#2f6a2c', '#79ab4c'], brillo: 0.5, trans: 0.75, nervio: '#c3cf8a', peciolo: 0.25 },
+    ramita: { hojas: 15, talla: 0.52, laterales: 0, sub: 0, madera: '#8f8878', punta: 0.4, grueso: 0.02 },
+    follaje: { justo: true, carta: 1.1, cada: 2.5, madera: 0.02, max: 700, dobles: 2, afuera: 0.2, sube: 0.35 },
+    caduca: true, otono: ['#d0b03a', '#a8842c'],
+    florece: { conHoja: true, dibuja(M, S, r) { const o = S[0][0](1); for (let i = 0; i < 17; i++) { const a = i * DORADO, q = sqrt((i + 0.4) / 17), d = unidad([cos(a) * q, 1.1 - q * 0.6, sin(a) * q + 0.35]), p = suma([o[0], o[1] - 0.12, o[2] + 0.05], d, 0.24); M.tubo([[o[0], o[1] - 0.12, o[2] + 0.03, 0.005], [...p, 0.004]], 3, { col: '#b5705a', dat: tallo() }); M.pega(molde('plumeria', i % 3), coloca(p, d, r() * TAU, 0.17 * mezcla(0.85, 1.1, r()))) } } },
+    cuerpo(M, r, lod, E) { const F = new Malla(); dibujaFruto(F, 'plumeria', r, { fino: lod ? 0.25 : 0.45 }); const B = E.brotes.filter((b) => b.fin); for (let i = 0; i < 12 && B.length; i++) { const b = B[floor(r() * B.length)].p, g = r() * TAU; M.brota('fruto', r() * 0.9, b, () => { for (const s of [0, PI]) M.pega(F, coloca(suma(b, [cos(g + s) * 0.1, -0.06, sin(g + s) * 0.1]), [-cos(g + s), 0.45, -sin(g + s)], g, 0.24)) }) } },
+  },
+  camelia: matorral({
+    alto: 4, semilla: 231, detalle: 1.3,
+    copa: { perfil: 'columna', radio: 1.45, base: 0.08, lobulos: 15, puntos: 900, finura: 30, horqueta: conHorqueta(4, 0.2, 24) },
+    tronco: { radio: 0.07, punta: 0.007, curva: 0.05, raiz: { sube: 0.6, fuera: 0.2, lobulos: 3 } },
+    corteza: liso(['#4f4538', '#7f7360', '#968a74']),
+    hoja: { tipo: 'simple', largo: 0.085, ancho: 0.52, beta: [0.8, 1.05], dientes: [16, 0.05], col: ['#16401a', '#4a7f34'], brillo: 1, trans: 0.4 },
+    ramita: { hojas: 42, talla: 0.17, laterales: 6, sub: 1, madera: '#7d7058' },
+    follaje: { justo: true, carta: 0.68, cada: 0.22, madera: 0.03, max: 1700, sombra: 0.32 },
+    flores: { n: 120, talla: 0.19, copa: 0.55, lejos: 0.66, arriba: 0.25, desde: 1, dibuja: carta('camelia') },
+    cuerpo: junta(floresEnteras('camelia', { fino: 0.32 }), frutosEnRama({ id: 'camelia', n: 26, talla: 0.045, fuera: 0.24 })),
+  }),
+  bambu: {
+    alto: 14, semilla: 233, rigidez: 0.02,
+    varas: { n: 13, abre: 5, radio: 1.7, arco: 0.62, corta: 0.62, punta: 0.22, tuerce: 0.06, tramos: 12, ramas: 26, desde: 0.44, largo: 0.082, lado: 66, pende: 0.4 },
+    tronco: { radio: 0.07, raiz: { sube: 1, fuera: 0.02, lobulos: 1 } },
+    corteza: { tipo: 'anillos', col: ['#4d7a34', '#8fb052', '#c9cf8a'], celdas: 4, talla: 0.42, liquen: 0 },
+    hoja: { tipo: 'simple', largo: 0.11, ancho: 0.13, beta: [0.5, 1.1], clase: CLASE.paralela, cae: 0.5, col: ['#33661f', '#84ac42'], brillo: 0.4, trans: 0.85 },
+    ramita: { hojas: 96, talla: 0.15, laterales: 7, sub: 1, madera: '#9aa850', angulo: 42 },
+    follaje: { justo: true, carta: 1.25, cada: 0.5, madera: 0.03, max: 1500, cuelga: 0.5, sube: -0.25, afuera: 0.2, sombra: 0.34 },
+  },
+  mirasol: campo(1.25, 235, { n: 6, radio: 0.42, ancho: 0.72, abre: 11 }, (M, r, op) => {
+    for (let k = 0; k < 5; k++) {
+      const a = k * DORADO + r(), en = vara(M, r, { alto: mezcla(0.74, 0.97, r()), grueso: 0.0058, d: [cos(a) * 0.3, 1, sin(a) * 0.3], comba: -0.06, col: '#6f9244' })
+      // Hojas partidas en hilos.
+      hojas(M, r, en, { tipo: 'propia', largo: 1, dibuja(M) { for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const y = 0.16 + i * 0.13, l = 0.36 * sin(PI * (0.25 + i * 0.12)); M.tubo([[0, y, 0, 0.009], [s * l * 0.6, y + l * 0.55, 0.02, 0.008], [s * l, y + l * 1.05, 0, 0.003]], 3, { col: i % 2 ? '#7fae4c' : '#5f9238', dat: [CLASE.hoja, 0.6, 0.2, 0.5] }) } M.tubo([[0, 0, 0, 0.016], [0, 0.5, 0.02, 0.013], [0, 1, 0, 0.004]], 3, { col: '#6f9a40', dat: tallo() }) } }, { n: 10, desde: 0.06, hasta: 0.74, talla: 0.17, forma: (t) => mezcla(1.15, 0.6, t), opuestas: true, abre: [60, 36] })
+      florEn(M, r, op, k % 5 === 3 ? 'mirasolBlanco' : 'mirasol', suma(en(1), [0, 0.012, 0]), [cos(a) * 0.55, 0.95, sin(a) * 0.55 + (op.vivo ? 0 : 0.5)], 0.165, { fino: op.vivo ? 0.6 : 0.5 })
+      if (k % 2) { const p = en(0.72), d = [cos(a + 2) * 0.7, 1, sin(a + 2) * 0.7], q = suma(p, d, 0.12); enEpoca(M, r, op, 'flor', p, () => { M.tubo([[...p, 0.004], [...q, 0.0035]], 4, { col: '#6f9244', dat: tallo() }); M.con(coloca(q, d, r() * 6, 0.15), () => dibujaFlor(M, 'mirasol', r, { sinPie: true, fino: 0.45 })) }) }
+    }
+  }),
+  tigridia: campo(0.62, 237, { n: 7, radio: 0.3, ancho: 0.72, abre: 6 }, (M, r, op) => {
+    for (let i = 0; i < 4; i++) { const a = i * PI + (r() - 0.5) * 0.7, w = mezcla(0.1, 0.42, i / 3); M.con(mira([0, 0, 0], [cos(a) * w, 1, sin(a) * w], mezcla(0.62, 0.92, r())), () => lamina(M, { ...largas, ancho: 0.085, beta: [0.6, 0.9], pliegue: 0.6, cae: 0.14, col: ['#4a7a34', '#93b85a'], pasos: 8, cara: 4 }, r)) }
+    const en = vara(M, r, { alto: 0.9, grueso: 0.011, col: '#7a9a48', comba: 0.04 })
+    M.con(mira(en(0.62), [0.3, 1, 0.1], 0.3), () => lamina(M, { ...largas, ancho: 0.13, pliegue: 0.6, col: ['#5a8a3c', '#9cc060'] }, r))
+    enEpoca(M, r, op, 'flor', en(0.95), () => M.con(coloca(en(1), op.vivo ? [0.55 * cos(r() * TAU), 0.8, 0.45] : [0, 0.6, 0.8], r() * 6, 0.27), () => dibujaFlor(M, 'tigridia', r, { sinPie: true, fino: op.vivo ? 0.7 : 0.6 })))
+  }),
+  amaranto: campo(1.9, 239, { n: 4, radio: 0.34, ancho: 0.5, abre: 5 }, (M, r, op) => {
+    const en = vara(M, r, { alto: 0.7, grueso: 0.0085, col: '#a8476a', comba: 0.03, punta: 0.7, lados: 8 })
+    hojas(M, r, en, { tipo: 'simple', largo: 1, ancho: 0.44, beta: [0.72, 1.1], col: ['#3f6f2c', '#8aa84a'], nervio: '#c77a92', brillo: 0.3, trans: 0.8, peciolo: 0.4, pasos: 7, cara: 3, cae: 0.45 }, { n: 30, desde: 0.08, hasta: 1.02, talla: 0.2, forma: (t) => mezcla(1.1, 0.5, t), abre: [72, 52] })
+    // Panoja: miles de flores diminutas; madura inclinada por el peso del grano.
+    for (const [epoca, c] of [['flor', ['#8d1048', '#cf2468', '#ea5a92']], ['fruto', ['#8a2a4a', '#b8546a', '#d99a80']]]) enEpoca(M, r, op, epoca, en(0.95), () => {
+      const o = en(0.97), dobla = epoca === 'fruto' ? 0.1 : 0.03, eje = (t) => [o[0] + dobla * t * t, o[1] + 0.3 * t - dobla * 0.4 * t * t, o[2]]
+      for (let i = 0; i < (op.vivo ? 34 : 26); i++) {
+        const t = i / 34, a = i * DORADO, p = eje(t * 0.8), l = mezcla(0.12, 0.05, t), d = i ? unidad([cos(a), mezcla(0.75, 2.2, t) - dobla * 5, sin(a)]) : [0, 1, 0], q = suma(p, d, l), g = mezcla(0.0135, 0.009, t)
+        M.tubo([[...p, g * 0.5], [...suma(p, d, l * 0.35), g], [...suma(q, d, -l * 0.25), g * 0.85], [q[0], q[1] - dobla * 0.1, q[2], g * 0.2]], op.vivo ? 6 : 5, { col: (u, v) => rampa(c, limita(0.45 + 0.35 * v + 0.35 * sin(u * 25 + v * 31))), dat: [CLASE.polen, 0.45, 0.12, r()] })
+      }
+      M.tubo([0, 0.4, 0.8, 1].map((t) => [...eje(t), mezcla(0.017, 0.004, t * t)]), 7, { col: (u, v) => rampa(c, limita(0.5 + 0.4 * sin(u * 25 + v * 40))), dat: [CLASE.polen, 0.45, 0.12, 0.5] })
+    })
+  }, { fructifica: true }),
+  tejocote: {
+    alto: 6.5, semilla: 241,
+    tronco: { radio: 0.17, punta: 0.01, curva: 0.1, raiz: { sube: 0.8, fuera: 0.35, lobulos: 5 } },
+    corteza: { tipo: 'fisurada', col: ['#4a4034', '#8f806a', '#a5957d'], celdas: 12, talla: 0.7, liquen: 0.7 },
+    copa: { perfil: 'domo', radio: 2.9, base: 0.28, lobulos: 11, puntos: 820, finura: 34, horqueta: conHorqueta(4, 0.5, 44) },
+    hoja: { tipo: 'simple', largo: 0.08, ancho: 0.4, beta: [1.25, 0.9], dientes: [9, 0.16], col: ['#3a6428', '#86a54a'], brillo: 0.4, trans: 0.7 },
+    ramita: { hojas: 62, talla: 0.14, laterales: 7, sub: 1, madera: '#7a6a54', angulo: 58 },
+    follaje: { justo: true, carta: 0.92, cada: 0.32, madera: 0.045, max: 1600 },
+    caduca: true, otono: ['#d8a53a', '#b5602a'],
+    florece: { dibuja: floresEnRama({ id: 'tejocote', n: 110, talla: 0.07, desde: 0.15 }) },
+    cuerpo: frutosEnRama({ id: 'tejocote', n: 170, talla: 0.062, racimo: 3, baja: 1.3, fuera: 0.56 }),
+  },
 })
 for (const k in LEJOS) if (JARDIN[k]) JARDIN[k].lejos = LEJOS[k]
 export { JARDIN }

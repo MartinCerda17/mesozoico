@@ -277,10 +277,107 @@ export const FLORES = {
     estambres: { n: 1, giro: 20, largo: 0.26, abre: 22, col: '#f0d9d0', grueso: 0.014, antera: { largo: 0.07, grueso: 0.03, col: '#b03a5a' } },
     pistilo: { ovario: { r: 0.085, alto: 0.12, col: '#c9cf5e' }, largo: 0.17, grueso: 0.012, estigma: { talla: 0.012, col: '#efe9b0' } },
   },
+  // ---------- Las que llegaron después ----------
+  lobelia: {
+    pie: { largo: 0.3, grueso: 0.018, col: '#7a4a3a' },
+    receptaculo: { r: 0.075, alto: 0.14, y: -0.12, col: '#7f8f4a', v: 1 },
+    sepalos: { n: 5, largo: 0.3, ancho: 0.14, beta: [0.5, 1.3], col: ['#6d7f3c', '#a8604a'], abre: 34, radio: 0.06 },
+    tubo: { largo: 0.44, radio: 0.05, boca: 0.085, curva: 1.6, pinta: (u, v) => rampa(['#9d0f18', '#cf1620', '#e0202a'], v) },
+    // Tres lóbulos anchos abajo, donde nadie se posa, y dos angostos arriba.
+    petalos: [[0, 0.44, 0.44, 72], [46, 0.42, 0.42, 74], [-46, 0.42, 0.42, 74], [138, 0.4, 0.17, 84], [222, 0.4, 0.17, 84]].map(([giro, largo, ancho, abre]) => ({ n: 1, suelto: 0, giro, largo, ancho, beta: [0.8, 0.9], abre, radio: 0.07, sube: 0.4, cae: 0.35, copa: 0.2, pinta: pinta({ base: '#b80f1c', punta: '#ee2430', veta: 0.08 }) })),
+    columna: { r: 0.022, boca: 0.024, alto: 0.84, col: '#c81420' },
+    estambres: { n: 5, largo: 0.05, abre: 12, radio: 0.02, sube: 0.82, curva: -0.2, col: '#8d939c', grueso: 0.014, antera: { largo: 0.09, grueso: 0.02, col: '#7d858f' } },
+    pistilo: { largo: 0.93, grueso: 0.01, col: '#e0626a', estigma: { n: 2, talla: 0.014, largo: 0.03, col: '#f0a9a4' } },
+  },
+  madrono: {
+    pie: { largo: 0.4, grueso: 0.035, col: '#b5654a' },
+    sepalos: { n: 5, largo: 0.18, ancho: 0.7, beta: [0.6, 0.8], col: ['#b98a6a', '#d9c2a0'], abre: 60, radio: 0.08, sube: -0.02 },
+    // Corola en forma de olla: la abeja se cuelga de ella.
+    tubo: { largo: 0.72, radio: 0.31, boca: 0.13, curva: 3, panza: 0.62, pasos: 14, pinta: (u, v) => rampa(['#e3c3b0', '#efe0d0', '#f1e4d6', '#e6b8ac'], v) },
+    petalos: { n: 5, largo: 0.17, ancho: 0.85, beta: [0.8, 0.5], abre: 84, radio: 0.12, sube: 0.71, cae: 0.7, pinta: pinta({ base: '#e6b8ac', punta: '#f1ddd2' }) },
+    estambres: { n: 10, largo: 0.3, abre: 14, radio: 0.09, col: '#f4ecd8', grueso: 0.018, antera: { largo: 0.09, grueso: 0.028, col: '#a8452c' } },
+    pistilo: { ovario: { r: 0.09, alto: 0.16, col: '#9db35a' }, largo: 0.42, grueso: 0.018, estigma: { talla: 0.03, col: '#c9c06a' } },
+  },
+  cafe: {
+    pie: { largo: 0.2, grueso: 0.024 },
+    receptaculo: { r: 0.05, alto: 0.1, y: -0.08, col: '#7d9a4a', v: 4 },
+    sepalos: { n: 5, largo: 0.06, ancho: 0.8, beta: [0.6, 0.8], col: verde, abre: 60, radio: 0.04 },
+    tubo: { largo: 0.36, radio: 0.032, boca: 0.055, curva: 2, col: '#fbf9f0' },
+    petalos: { n: 5, largo: 0.46, ancho: 0.32, beta: [0.8, 0.9], abre: 80, radio: 0.045, sube: 0.35, cae: 0.35, copa: 0.25, tuerce: 12, brillo: 0.4, pinta: pinta({ base: '#ece9da', punta: '#f6f4ec' }) },
+    estambres: { n: 5, giro: 36, largo: 0.1, abre: 40, radio: 0.05, sube: 0.36, col: '#ffffff', grueso: 0.01, antera: { largo: 0.17, grueso: 0.013, col: '#e3cf9a' } },
+    pistilo: { largo: 0.62, grueso: 0.012, col: '#f6f2dc', estigma: { n: 2, talla: 0.01, largo: 0.07, col: '#f4efd2' } },
+  },
+  vainilla: { especial: 'orquidea', angosta: 0.62, tinte: { base: '#b9cc78', punta: '#e3eab0', veta: 0.08 }, labelo: { base: '#e6cf4e', garganta: '#f0b92c', punta: '#f0eec0', veta: 0.12, orilla: '#f7f4d0' } },
+  ocotillo: {
+    pie: { largo: 0.2, grueso: 0.022, col: '#a84a32' },
+    sepalos: { n: 5, largo: 0.24, ancho: 0.8, beta: [0.7, 0.6], col: ['#a8382a', '#d9705a'], abre: 10, radio: 0.08, copa: 0.6 },
+    tubo: { largo: 0.72, radio: 0.09, boca: 0.13, curva: 1.4, pinta: (u, v) => rampa(['#d9381a', '#e8421c', '#f05a24'], v) },
+    petalos: { n: 5, largo: 0.2, ancho: 0.8, beta: [0.8, 0.6], abre: 112, radio: 0.12, sube: 0.7, cae: 0.7, pinta: pinta({ base: '#e8421c', punta: '#f5713a' }) },
+    estambres: { n: 14, largo: 0.9, abre: [4, 12], radio: 0.06, sube: 0.2, curva: 0.03, col: '#e8563a', grueso: 0.009, antera: { largo: 0.08, grueso: 0.02, col: '#efc23c' } },
+    pistilo: { largo: 1.0, grueso: 0.009, col: '#e9a08a', estigma: { n: 3, talla: 0.01, largo: 0.06, col: '#e9c9a0' } },
+  },
+  sabila: {
+    pie: { largo: 0.2, grueso: 0.026, col: '#a9a95a' },
+    petalos: { n: 3, vueltas: 2, largo: 0.82, ancho: 0.2, beta: [0.5, 0.7], abre: [5, 8], radio: 0.09, copa: 0.7, cae: 0.12, pinta: pinta({ base: '#f0b52c', punta: '#f6dc5c', veta: 0.14, orilla: '#dfe08a' }) },
+    estambres: { n: 6, largo: 0.92, abre: 4, radio: 0.035, curva: 0.02, col: '#f3e9a8', grueso: 0.012, antera: { largo: 0.08, grueso: 0.024, col: '#d9791f' } },
+    pistilo: { ovario: { r: 0.05, alto: 0.2, col: '#a9b85a' }, largo: 0.78, grueso: 0.012, col: '#f0e6a0', estigma: { talla: 0.018, col: '#f4e9a0' } },
+  },
+  cazahuate: {
+    pie: { largo: 0.3, grueso: 0.024, col: '#9aa06a' },
+    sepalos: { n: 5, largo: 0.2, ancho: 0.7, beta: [0.7, 0.6], col: ['#7d8a4e', '#b5b98a'], abre: 16, radio: 0.05, copa: 0.5 },
+    // Cinco pétalos soldados en un embudo.
+    tubo: { largo: 0.42, radio: 0.05, boca: 0.2, curva: 2.4, pinta: (u, v) => rampa(['#c9c694', '#dcd9bc', '#e6e3d2'], v) },
+    petalos: { n: 5, largo: 0.36, ancho: 1.28, beta: [0.55, 0.42], abre: 72, radio: 0.18, sube: 0.4, cae: 0.3, onda: 0.05, muesca: 0.06, pinta: pinta({ base: '#dfdcc8', punta: '#f1efe6', veta: 0.08 }) },
+    estambres: { n: 5, largo: 0.36, abre: 12, radio: 0.03, col: '#f6f2e2', grueso: 0.011, antera: { largo: 0.08, grueso: 0.018, col: '#efe3b0' } },
+    pistilo: { largo: 0.46, grueso: 0.011, col: '#f3efd8', estigma: { n: 2, talla: 0.024, largo: 0.02, col: '#f0ead0' } },
+  },
+  plumeria: {
+    pie: { largo: 0.35, grueso: 0.024, col: '#b5705a' },
+    sepalos: { n: 5, largo: 0.06, ancho: 0.8, beta: [0.6, 0.8], col: ['#a8604a', '#c98a6a'], abre: 40, radio: 0.04 },
+    tubo: { largo: 0.24, radio: 0.032, boca: 0.055, curva: 1.4, pinta: (u, v) => rampa(['#e9a08a', '#f3c9a0'], v) },
+    // Los pétalos se tuercen en rehilete.
+    petalos: { n: 5, suelto: 0, largo: 0.5, ancho: 0.62, beta: [0.9, 0.62], abre: 70, radio: 0.04, sube: 0.22, cae: 0.3, copa: 0.18, tuerce: 24, brillo: 0.35, pasos: 10, cara: 6, pinta: pinta({ base: '#f7b91e', garganta: '#f0940f', punta: '#fdf6f2', orilla: '#f08fae' }) },
+  },
+  camelia: {
+    sepalos: { n: 6, largo: 0.17, ancho: 0.95, beta: [0.9, 0.5], col: ['#6f8a3c', '#a5ab6a'], abre: 60, radio: 0.05, sube: -0.04, copa: 0.5 },
+    petalos: { n: 6, largo: 0.52, ancho: 0.98, beta: [0.85, 0.42], abre: 58, radio: 0.05, cae: 0.12, copa: 0.55, muesca: 0.1, onda: 0.04, pasos: 10, cara: 7, brillo: 0.4, pinta: pinta({ base: '#a80f24', punta: '#dc2440', veta: 0.08 }) },
+    columna: { r: 0.09, boca: 0.105, alto: 0.2, col: '#f6ead0' },
+    estambres: { n: 90, espiral: true, radio: 0.1, sube: 0.19, largo: 0.1, abre: [0, 26], curva: 0, col: '#f9f0d6', grueso: 0.007, antera: { largo: 0.035, grueso: 0.014, col: '#f0b41c' } },
+    pistilo: { ovario: { r: 0.05, alto: 0.1 }, largo: 0.22, grueso: 0.014, estigma: { n: 3, talla: 0.01, largo: 0.05, col: '#e3e0a0' } },
+  },
+  mirasol: capitulo(
+    { n: 8, largo: 0.42, ancho: 0.72, beta: [0.8, 0.32], abre: 84, radio: 0.08, cae: 0.12, muesca: 0.1, pliegue: 0.16, onda: 0.04, pasos: 9, cara: 6, pinta: pinta({ base: '#c2328a', punta: '#ee86c4', veta: 0.2, garganta: '#96206a' }) },
+    { n: 90, radio: 0.1, alto: 0.05, col: ['#b5760e', '#eab020', '#f8cf3c'], talla: 0.018 },
+    { pie: { largo: 1.3, grueso: 0.014, col: '#7d9a4a' }, receptaculo: { r: 0.09, alto: 0.07, y: -0.06, panza: 0.2, v: 1 } },
+  ),
+  mirasolBlanco: capitulo(
+    { n: 8, largo: 0.42, ancho: 0.72, beta: [0.8, 0.32], abre: 84, radio: 0.08, cae: 0.12, muesca: 0.1, pliegue: 0.16, onda: 0.04, pasos: 9, cara: 6, pinta: pinta({ base: '#f3e3ee', punta: '#ffffff', veta: 0.08 }) },
+    { n: 90, radio: 0.1, alto: 0.05, col: ['#b5760e', '#eab020', '#f8cf3c'], talla: 0.018 },
+  ),
+  tigridia: {
+    pie: { largo: 0.5, grueso: 0.026, col: '#7f9a4a' },
+    petalos: [
+      { n: 3, suelto: 0, largo: 0.54, ancho: 0.86, beta: [0.5, 0.55], abre: 74, radio: 0.03, cae: 0.55, copa: 0.45, pasos: 12, cara: 8, pinta: pinta({ base: '#f0a83e', garganta: '#f3e6a8', punta: '#de1c16', pecas: '#9c0f1a' }) },
+      { n: 3, suelto: 0, giro: 60, largo: 0.27, ancho: 0.8, beta: [0.6, 0.7], abre: 60, radio: 0.03, cae: 0.7, copa: 0.5, pasos: 8, cara: 6, pinta: pinta({ base: '#f6e6a4', punta: '#f0b93a', pecas: '#9d1220' }) },
+    ],
+    columna: { r: 0.02, boca: 0.022, alto: 0.4, col: '#e8705a' },
+    estambres: { n: 3, largo: 0.05, abre: 24, radio: 0.02, sube: 0.38, col: '#e8705a', grueso: 0.014, antera: { largo: 0.16, grueso: 0.018, col: '#f0c22c' } },
+    pistilo: { largo: 0.44, grueso: 0.01, col: '#e9a08a', estigma: { n: 6, talla: 0.008, largo: 0.07, col: '#e8563a' } },
+  },
+  tejocote: {
+    pie: { largo: 0.45, grueso: 0.02 },
+    sepalos: { n: 5, giro: 36, largo: 0.2, ancho: 0.42, beta: [0.6, 1.1], col: verde, abre: 80, radio: 0.06 },
+    petalos: { n: 5, largo: 0.42, ancho: 1.0, beta: [0.95, 0.42], abre: 76, radio: 0.06, cae: -0.08, copa: 0.5, onda: 0.05, pinta: pinta({ base: '#f6f2e2', punta: '#ffffff' }) },
+    estambres: { n: 18, largo: 0.26, abre: [22, 52], radio: 0.06, col: '#fbf7e6', grueso: 0.009, antera: { largo: 0.045, grueso: 0.018, col: '#d97a8a' } },
+    pistilo: { ovario: { r: 0.08, alto: 0.07 }, largo: 0.14, grueso: 0.014, estigma: { n: 4, talla: 0.012, largo: 0.04, col: '#cbd488' } },
+  },
   // Amentos: espigas de flores sin pétalos que sueltan su polen al viento. A un lado, una flor femenina.
   sauce: { especial: 'amento', largo: 0.86, n: 120, radio: 0.05, bractea: ['#6d6a4a', '#d9dcc0'], pelo: true, filamento: 0.13, anteras: 2, antera: '#f0c52e', hembra: 2, sube: true },
   encino: { especial: 'amento', largo: 1.05, n: 34, radio: 0.02, bractea: ['#8f8a4a', '#c9c06a'], filamento: 0.05, anteras: 6, antera: '#e3c04a', hembra: 3 },
   abedul: { especial: 'amento', largo: 0.95, n: 130, radio: 0.05, bractea: ['#8a6a3a', '#c9a85a'], filamento: 0.05, anteras: 3, antera: '#edc93e', hembra: 2 },
+  liquidambar: { especial: 'amento', sube: true, largo: 0.62, n: 90, radio: 0.075, bractea: ['#8a9a4a', '#c9c86a'], filamento: 0.035, anteras: 2, antera: '#d9b23a', hembra: 14 },
+  amaranto: { especial: 'amento', sube: true, largo: 0.95, n: 170, radio: 0.1, bractea: ['#8d1248', '#d62f74'], filamento: 0.03, anteras: 1, antera: '#ecc84a', hembra: 3 },
+  tule: { especial: 'tule' },
   lavanda: { especial: 'labiada' },
   maiz: { especial: 'espiguilla' },
   zanahoria: { especial: 'umbela', rayos: 24, flores: 19 },
@@ -313,6 +410,20 @@ const ESPECIAL = {
     M.verticilo = 4
     M.con(coloca([X, Y - 0.08, 0]), () => M.torno(14, 8, (v) => [0.062 * pow(sin(PI * mezcla(0.06, 0.96, v)), 0.8), v * 0.2], { col: '#9db35a', dat: [CLASE.piel, 0.3, 0.45, 0.5] }))
     for (let i = 0; i < f.hembra; i++) { const a = (i / f.hembra) * TAU + 0.4; M.tubo([[X, Y + 0.1, 0, 0.012], [X + cos(a) * 0.04, Y + 0.17, sin(a) * 0.04, 0.012], [X + cos(a) * 0.1, Y + 0.2, sin(a) * 0.1, 0.007]], 6, { col: '#b8455a', dat: [CLASE.polen, 0.2, 0.4, 0.5] }) }
+  },
+  // Tule: arriba las flores masculinas, abajo las femeninas y un tramo de tallo vacío entre las dos.
+  tule(M, r, abre) {
+    const eje = (y) => [0.02 * sin(y * 3), y, 0]
+    M.verticilo = 0
+    M.tubo([-0.9, -0.5, 0, 0.5, 0.98].map((y) => [...eje(y), mezcla(0.026, 0.01, (y + 0.9) / 1.9)]), 8, { col: '#8a9a52', dat: [CLASE.tallo, 0.2, 0.4, 0.5] })
+    for (const [v, y0, y1, R, n, c] of [[4, -0.55, 0.12, 0.085, 420, ['#6f4a22', '#9a6a34', '#b98a4c']], [3, 0.26, 0.92, 0.05, 260, ['#c98f1c', '#ecbc34', '#f6d862']]]) {
+      M.verticilo = v
+      M.torno(14, 8, (t) => [R * 0.8 * pow(sin(PI * mezcla(0.03, 0.97, t)), 0.25), mezcla(y0, y1, t)], { col: c[0], dat: [CLASE.polen, 0.1, 0.2, 0.5] })
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, a = i * DORADO, p = eje(mezcla(y0, y1, t)), q = R * pow(sin(PI * mezcla(0.03, 0.97, t)), 0.25), l = v === 3 ? 0.05 * abre : 0.016
+        M.tubo([[p[0] + cos(a) * q * 0.7, p[1], sin(a) * q * 0.7, 0.004], [p[0] + cos(a) * (q + l * 0.7), p[1] + 0.006, sin(a) * (q + l * 0.7), v === 3 ? 0.007 : 0.005], [p[0] + cos(a) * (q + l), p[1] + 0.01, sin(a) * (q + l), 0.002]], 3, { col: rampa(c, r()), dat: [CLASE.polen, 0.15, 0.2, r()] })
+      }
+    }
   },
   // Lavanda y parientes: una corola de dos labios, pista de aterrizaje para abejas.
   labiada(M, r, abre) {
@@ -435,13 +546,14 @@ const ESPECIAL = {
     M.tubo([[0, -0.03, 0.06, 0.008], [0, -0.035, L * 0.3, 0.017], [0, -0.03, L * 0.62, 0.013], [0, 0.0, L * 0.85, 0.006], [0, 0.07, L, 0.005]], 7, { col: '#8fae55', dat: [CLASE.piel, 0.3, 0.4, 0.5] })
     M.con(coloca([0, 0.075, L]), () => M.esfera(0.012, 8, { col: '#e8dd9a', dat: [CLASE.polen, 0.1, 0.5, 0.5] }))
   },
-  orquidea(M, r, abre) {
+  orquidea(M, r, abre, f) {
     const t = (g) => mezcla(10, g, abre) * RAD,
-      c = pinta({ base: '#e9c2ea', punta: '#c986d6', veta: 0.16 })
+      fina = f.angosta ?? 1,
+      c = pinta(f.tinte || { base: '#e9c2ea', punta: '#c986d6', veta: 0.16 })
     M.verticilo = 0
     M.tubo([[0, -0.1, -0.5, 0.014], [0, -0.04, -0.2, 0.016], [0, 0, 0, 0.026]], 7, { col: '#8a9a5a', dat: [CLASE.tallo, 0.2, 0.4, 0.5] })
     // Mira hacia +Z: tres sépalos, dos pétalos y un labelo.
-    const hoja = (ang, l, w, op = {}) => M.con(coloca([0, 0, 0], [sin(ang * RAD) * sin(t(86)), cos(ang * RAD) * sin(t(86)), cos(t(86))], 0, 1).multiply(coloca([0, 0, 0], [0, 1, 0], op.g || 0)), () => lamina(M, { largo: l, ancho: w, beta: [0.95, 0.85], cae: 0.12, copa: 0.2, clase: CLASE.petalo, trans: 0.8, varia: 0.03, pinta: c, pasos: 9, cara: 6, ...op }, r))
+    const hoja = (ang, l, w, op = {}) => M.con(coloca([0, 0, 0], [sin(ang * RAD) * sin(t(86)), cos(ang * RAD) * sin(t(86)), cos(t(86))], 0, 1).multiply(coloca([0, 0, 0], [0, 1, 0], op.g || 0)), () => lamina(M, { largo: l, ancho: w * fina, beta: [0.95, 0.85], cae: 0.12, copa: 0.2, clase: CLASE.petalo, trans: 0.8, varia: 0.03, pinta: c, pasos: 9, cara: 6, ...op }, r))
     M.verticilo = 1
     hoja(0, 0.5, 0.36)
     hoja(126, 0.48, 0.38)
@@ -449,7 +561,7 @@ const ESPECIAL = {
     M.verticilo = 2
     hoja(68, 0.5, 0.78, { beta: [0.9, 0.55], onda: 0.06 })
     hoja(-68, 0.5, 0.78, { beta: [0.9, 0.55], onda: 0.06 })
-    const L = pinta({ base: '#f2b434', garganta: '#f6d25c', punta: '#8d1c78', veta: 0.25, orilla: '#b13a96' })
+    const L = pinta(f.labelo || { base: '#f2b434', garganta: '#f6d25c', punta: '#8d1c78', veta: 0.25, orilla: '#b13a96' })
     M.con(coloca([0, -0.02, 0.05], [0, -0.75, 0.62], 0, 1), () => lamina(M, { largo: 0.4, ancho: 0.95, beta: [0.9, 0.5], cae: 0.6, copa: 0.9, onda: 0.12, muesca: 0.12, clase: CLASE.petalo, trans: 0.7, varia: 0.02, pinta: L, pasos: 10, cara: 8 }, r))
     M.verticilo = 4
     M.tubo([[0, 0, 0.01, 0.03], [0, 0.03, 0.09, 0.036], [0, 0.02, 0.15, 0.03], [0, 0.0, 0.17, 0.01]], 9, { col: '#f7eef4', dat: [CLASE.petalo, 0.5, 0.4, 0.5] })

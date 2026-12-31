@@ -60,6 +60,19 @@ export const FRUTOS = {
   rosa: { tipo: 'Escaramujo', talla: 0.018, w: 0.82, e: 0.66, piel: ['#b3230f', '#d9401a', '#e55a22'], dat: liso, corte: 'largo', capas: [['Receptáculo carnoso', 1, '#d2401c'], ['Pulpa con vitamina C', 0.94, ['#ec7a34', '#f29a4e']], ['Cavidad', 0.66, '#f4d9a8']], semillas: { en: [[-0.1, -0.12], [0.02, -0.16], [0.12, -0.08], [-0.08, 0.02], [0.05, 0.02], [0.13, 0.08], [-0.02, 0.14], [-0.12, 0.12]], a: 0.038, b: 0.06, col: '#c9a468' }, caliz: 5, corona: false },
   ginkgo: { tipo: 'Semilla desnuda (no es fruto)', talla: 0.026, w: 0.88, e: 0.94, piel: ['#c98f2c', '#e3b352', '#ecc878'], dat: opaco, corte: 'largo', capas: [['Sarcotesta: la capa que huele', 1, '#dda63f'], ['Pulpa de la cubierta', 0.96, ['#ebbf62', '#f3d48a']], ['Esclerotesta: cáscara dura', { x: 0, y: -0.02, a: 0.235, b: 0.31 }, '#f3ecd6'], ['Reserva de alimento', { x: 0, y: -0.02, a: 0.195, b: 0.265 }, ['#b9c95e', '#d8dc8a']]], colgante: 0.5 },
   girasol: { tipo: 'Aquenio', talla: 0.012, w: 0.56, e: 0.62, hombro: 0.42, chata: 0.55, piel: (u, v) => funde('#1f1c1c', '#efe8d8', pow(abs(sin(u * TAU * 4.5)), 9)), dat: opaco, corte: 'largo', capas: [['Pericarpio: la cáscara', 1, '#4a4038'], ['Semilla: la pepita', 0.8, ['#e9dcc0', '#f6eeda']]], rabo: 0 },
+  // ---------- Las que llegaron después ----------
+  lobelia: capsula(2, 0.009, ['#7d8a4a', '#a3a566', '#b09a66'], '#8a5a34', { w: 0.8, e: 0.7, fino: 1 }),
+  ocotillo: capsula(3, 0.018, ['#8a7a4a', '#a8905a', '#b8a070'], '#e9dcc0', { w: 0.46, e: 0.7, semillas: { n: 9, r: [0.3, 0.55], a: 0.055, b: 0.075, col: '#e6d6b2' } }),
+  sabila: capsula(3, 0.022, ['#7f8f4a', '#a5a566', '#b09a62'], '#3a3028', { w: 0.44, e: 0.6 }),
+  cazahuate: capsula(4, 0.02, ['#8a7048', '#a88a5a', '#b89a6a'], '#3a2a1e', { w: 0.72, e: 0.7, semillas: { n: 4, r: [0.45, 0.45], a: 0.11, b: 0.13, col: '#3a2a1e' } }),
+  camelia: capsula(3, 0.035, ['#7d7a3a', '#a08a48', '#a8704a'], '#4a2f20', { w: 0.96, e: 0.86, pocas: 3 }),
+  tigridia: capsula(3, 0.045, ['#6f8a45', '#98a65a', '#b0a068'], '#8a4a2c', { w: 0.34, e: 0.55 }),
+  vainilla: { ...capsula(3, 0.18, ['#5f7a34', '#86a04a', '#a5a85a'], '#17110d', { w: 0.13, e: 0.24, hondo: 0.1, fino: 1 }), colgante: 0.12 },
+  madrono: { tipo: 'Baya', talla: 0.01, w: 1, e: 0.96, n: 26, hondo: 0.05, piel: ['#a8121a', '#d3271c', '#e2502a'], dat: opaco, corte: 'ancho', gajos: 5, capas: [['Piel rugosa', 1, '#c9241c'], ['Pulpa con semillas', 0.92, ['#ecb04a', '#f3cf7a']]], pared: '#e9a03c', centro: 0.14, semillas: { n: 26, r: [0.26, 0.62], a: 0.036, b: 0.05, col: '#7a5230' } },
+  cafe: { tipo: 'Drupa con dos semillas', talla: 0.015, w: 0.84, e: 0.86, hunde: 0.05, punta: 0.05, piel: ['#8d0f14', '#c41c1c', '#d8382a'], dat: liso, corte: 'largo', capas: [['Cáscara', 1, '#b3181a'], ['Pulpa dulce', 0.93, ['#d9584a', '#eb9a78']], ['Pergamino', { x: 0, y: 0, a: 0.32, b: 0.37 }, ['#e3cf98', '#efe2b8']]], semillas: { en: [[-0.145, 0], [0.145, 0]], gira: 0, a: 0.135, b: 0.31, col: '#aeb088' } },
+  tejocote: { tipo: 'Pomo', talla: 0.025, w: 1.02, e: 0.84, hunde: 0.08, punta: 0.07, piel: (u, v) => funde('#d98a1c', '#f2b63a', limita(0.5 + 0.5 * sin(u * TAU * 2 + v * 4))), dat: [CLASE.piel, 0.05, 0.45, 0.9], corte: 'largo', capas: [['Piel', 1, '#e09a28'], ['Pulpa harinosa', 0.95, ['#f6d98a', '#f9e8b4']], ['Corazón', 0.42, '#efcf84']], semillas: { en: [[-0.13, -0.03], [0.13, -0.05], [0, 0.07]], a: 0.075, b: 0.12, col: '#7a4a28' }, caliz: 5 },
+  bambu: { tipo: 'Cariópside', talla: 0.022, w: 0.17, e: 0.62, piel: ['#7a5a34', '#a8824e', '#c4a068'], dat: opaco, corte: 'largo', capas: [['Pared pegada a la semilla', 1, '#8a6438'], ['Reserva de almidón', 0.84, ['#efe4c6', '#f8f1dc']]], rabo: 0 },
+  amaranto: { tipo: 'Pixidio: se abre como una tapa', talla: 0.002, w: 0.86, e: 0.72, punta: -0.1, piel: ['#a03a62', '#c9708a', '#dba48a'], dat: opaco, corte: 'largo', capas: [['Pared delgada', 1, '#b85a78'], ['Hueco', 0.93, '#a8707a'], ['Una sola semilla', { x: 0, y: -0.08, a: 0.3, b: 0.27 }, ['#efe3c0', '#faf4e0']]] },
   // ---------- Frutos y semillas con formas propias ----------
   ceiba: { especial: 'algodon', tipo: 'Cápsula con kapok', talla: 0.14, valvas: 5, piel: ['#5c4430', '#8a6a48', '#a5845a'], dentro: '#d9c49a', grano: '#2a1f18' },
   sauce: { especial: 'algodon', tipo: 'Cápsula con pelusa', talla: 0.007, valvas: 2, piel: ['#6f7f42', '#93a05a', '#a89a60'], dentro: '#d5cf9a', grano: '#5a5a34' },
@@ -68,6 +81,10 @@ export const FRUTOS = {
   mangle: { especial: 'propagulo', tipo: 'Propágulo: una planta lista para sembrarse', talla: 0.28 },
   bugambilia: { especial: 'bractea', tipo: 'Aquenio con bráctea', talla: 0.035 },
   abedul: { especial: 'alitas', tipo: 'Sámara', talla: 0.003 },
+  mirasol: { especial: 'aguja', tipo: 'Aquenio', talla: 0.012, col: ['#2a211c', '#5a4638'], pincel: 0, w: 0.07 },
+  tule: { especial: 'aguja', tipo: 'Fruto con pelos', talla: 0.008, col: ['#7a5a34', '#a8824e'], pincel: '#efe9d6', w: 0.04, n1: 'Fruto diminuto, con una semilla', n2: 'Pelos: se lo lleva el viento' },
+  plumeria: { especial: 'vaina', tipo: 'Dos folículos con semillas aladas', talla: 0.25, w: 0.09, n: 14, ceñida: 0, col: ['#4a3524', '#7a5a3c'], grano: ['#b08a5a', '#cda87a'], curva: 0.06, lena: true },
+  liquidambar: { especial: 'globo', tipo: 'Bola de cápsulas', talla: 0.03, w: 0.94, alto: 0.94, n: 46, forma: [0.1, 0.085, 0.07], col: ['#3f2c1c', '#6f5234', '#8d6d46'], punta: 0.16, n1: 'Cada cápsula acaba en dos picos', n2: 'Por estos huecos salen las semillas' },
   cempasuchil: { especial: 'aguja', tipo: 'Aquenio', talla: 0.012, col: ['#141212', '#2c2624'], pincel: '#e9d9a4', w: 0.055 },
   dalia: { especial: 'aguja', tipo: 'Aquenio', talla: 0.009, col: ['#3a3028', '#6b5a46'], pincel: 0, w: 0.13 },
   lavanda: { especial: 'nuculas', tipo: 'Cuatro núculas', talla: 0.003 },
@@ -146,7 +163,7 @@ export function dibujaFruto(M, id, r, { corte = false, fino = 1, rabo = true } =
     const s = f.semillas
     if (s) {
       const pon = (x, y, g) => grano(M, cara([x, y], 0.006), s.a, ancho ? s.sale || s.a * 0.6 : s.b, ancho ? s.b : s.sale || s.a * 0.6, s.col, r, ancho ? 0 : g, fino)
-      if (s.en) s.en.forEach(([x, y]) => pon(x, y, x * 3))
+      if (s.en) s.en.forEach(([x, y]) => pon(x, y, x * (s.gira ?? 3)))
       else if (s.gajo) for (let i = 0; i < f.gajos; i++) for (let j = 0; j < s.gajo * 2; j++) { const a = ((i + 0.5 + (j % 2 ? 0.16 : -0.16)) / f.gajos) * TAU, R = p(0.5, 0)[0] * mezcla(s.r[0], s.r[1], floor(j / 2) / max(1, s.gajo - 1)); pon(cos(a) * R, sin(a) * R, a) }
       else for (let i = 0; i < s.n; i++) { const a = i * DORADO, k = mezcla(s.r[0], s.r[1], sqrt((i + 0.5) / s.n)), R = p(0.5, 0)[0] * k; pon(cos(a) * R, sin(a) * R * (ancho ? 1 : 1.35), a) }
       partes.push({ n: 'Semillas', p: cara(s.en ? s.en[1] : [p(0.5, 0)[0] * mezcla(s.r?.[0] ?? 0.4, s.r?.[1] ?? 0.4, 0.75) * cos(3.7), p(0.5, 0)[0] * mezcla(s.r?.[0] ?? 0.4, s.r?.[1] ?? 0.4, 0.75) * sin(3.7)], 0.02) })
@@ -257,8 +274,8 @@ const ESPECIAL = {
       M.tubo([[0, -0.5, 0, 0.006], [0, -0.3, 0, f.w * 0.62], [0, 0.0, 0, f.w], [0, 0.22, 0, f.w * 0.8], [0, 0.26, 0, f.w * 0.5]], 8, { col: (u, v) => rampa(f.col, limita(0.5 + 0.5 * sin(u * TAU * 4))), dat: lena })
       if (f.pincel) for (let i = 0; i < 11; i++) { const a = i * DORADO; M.tubo([[cos(a) * 0.02, 0.24, sin(a) * 0.02, 0.009], [cos(a) * 0.05, 0.4, sin(a) * 0.05, 0.008], [cos(a) * 0.075, 0.5 + 0.06 * r(), sin(a) * 0.075, 0.002]], 4, { col: f.pincel, dat: [CLASE.seco, 0.5, 0.2, r()] }) }
     })
-    partes.push({ n: 'Aquenio: fruto de una sola semilla', p: [-0.12, -0.05, 0.05] })
-    if (f.pincel) partes.push({ n: 'Vilano: el pincel', p: [0.1, 0.42, 0.05] })
+    partes.push({ n: f.n1 || 'Aquenio: fruto de una sola semilla', p: [-0.12, -0.05, 0.05] })
+    if (f.pincel) partes.push({ n: f.n2 || 'Vilano: el pincel', p: [0.1, 0.42, 0.05] })
   },
   nuculas(M, f, r, corte, fino, partes) {
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.5; M.con(coloca([cos(a) * 0.17, -0.06, sin(a) * 0.17], [cos(a) * 0.12, 1, sin(a) * 0.12], 0, [0.16, 0.27, 0.15]), () => M.esfera(1, 18, { col: (u, v) => rampa(['#4a3626', '#6d5238', '#8a6a48'], limita(v + 0.15 * sin(u * 50) * sin(v * 40))), dat: liso })) }
@@ -314,7 +331,7 @@ const ESPECIAL = {
   },
   vaina(M, f, r, corte, fino, partes) {
     const n = f.n, w = f.w, cu = f.curva || 0, ce = f.ceñida ?? 0.16, nv = round(n * 5 * fino) + 6,
-      en = (v) => { const h = pow(sin(PI * limita(v * 0.96 + 0.02)), 0.32), s = 0.5 + 0.5 * cos(TAU * (limita((v - 0.06) / 0.88) * n - 0.5)); return [cu * sin(PI * v) * 2, 0.5 - v, w * h * (1 - ce * (1 - s)), w * 0.38 * h * (0.45 + 0.55 * s)] }
+      en = (v) => { const h = pow(sin(PI * limita(v * 0.96 + 0.02)), 0.32), s = 0.5 + 0.5 * cos(TAU * (limita((v - 0.06) / 0.88) * n - 0.5)); return [cu * sin(PI * v) * 2, 0.5 - v, w * h * (1 - ce * (1 - s)), w * 0.38 * h * (ce ? 0.45 + 0.55 * s : 1)] }
     M.parche(corte ? 6 : 12, nv, (u, v) => { const [x, y, a, b] = en(v), t = corte ? PI + u * PI : u * TAU; return [x + cos(t) * a, y, sin(t) * b] }, { cierra: !corte, voltea: false, col: (u, v) => rampa(f.col, limita(0.5 + 0.4 * sin(v * 40 + u * 9))), dat: f.lena ? lena : opaco })
     const k = en(0)
     M.tubo([[k[0], 0.49, 0, 0.012], [k[0] + 0.01, 0.6, 0, 0.012]], 5, { col: f.col[0], dat: lena })

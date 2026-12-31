@@ -1,7 +1,11 @@
+// El Cretácico duró casi 80 millones de años: va en dos etapas. La cuarta se agregó después, por eso el orden en
+// pantalla es ORDEN y no el de la lista; así las direcciones guardadas siguen llegando al mismo valle.
+export const ORDEN=[0,1,3,2]
 export const eras = [
- {name:'Triásico',bounds:'252 – 201',place:'Riberas de Pangea',color:'#f4b06e',intro:'Las tierras emergidas se unían en Pangea. En sus riberas crecían coníferas y helechos. Los primeros dinosaurios aparecieron cuando el periodo ya había empezado.',question:'¿Por qué hay fósiles de animales parecidos en continentes que hoy están tan separados?'},
- {name:'Jurásico',bounds:'201 – 143',place:'Valle de las coníferas',color:'#a0e0bd',intro:'Pangea empezó a dividirse. En algunas llanuras, los ríos alimentaron grandes bosques de coníferas. Los saurópodos de cuello largo alcanzaron tamaños enormes.',question:'¿Cómo podrían comer dos herbívoros del mismo bosque sin competir por las mismas hojas?'},
- {name:'Cretácico',bounds:'143 – 66',place:'Bosque de flores',color:'#f9cb7c',intro:'Los continentes se separaron aún más. Se diversificaron las plantas con flores. Al final del periodo desaparecieron los dinosaurios no avianos. Las aves sobrevivieron y siguen siendo dinosaurios.',question:'Si las aves son dinosaurios, ¿qué dinosaurios puedes observar hoy cerca de tu escuela?'}
+ {name:'Triásico',bounds:'252 – 201',de:252,a:201,place:'Riberas de Pangea',color:'#f4b06e',intro:'Las tierras emergidas se unían en Pangea. En sus riberas crecían coníferas y helechos. Los primeros dinosaurios aparecieron cuando el periodo ya había empezado.',question:'¿Por qué hay fósiles de animales parecidos en continentes que hoy están tan separados?'},
+ {name:'Jurásico',bounds:'201 – 143',de:201,a:143,place:'Valle de las coníferas',color:'#a0e0bd',intro:'Pangea empezó a dividirse. En algunas llanuras, los ríos alimentaron grandes bosques de coníferas. Los saurópodos de cuello largo alcanzaron tamaños enormes.',question:'¿Cómo podrían comer dos herbívoros del mismo bosque sin competir por las mismas hojas?'},
+ {name:'Cretácico tardío',parte:['Cretácico','tardío'],bounds:'100 – 66',de:100.5,a:66,place:'Bosque de flores',color:'#f9cb7c',intro:'Los continentes se separaron aún más. Las plantas con flores ya crecen casi en todas partes. Al final del periodo desaparecieron los dinosaurios no avianos. Las aves sobrevivieron y siguen siendo dinosaurios.',question:'Si las aves son dinosaurios, ¿qué dinosaurios puedes observar hoy cerca de tu escuela?'},
+ {name:'Cretácico temprano',parte:['Cretácico','temprano'],bounds:'143 – 100',de:143,a:100.5,place:'Lagos y plumas',color:'#9fd0ea',intro:'Aparecen las primeras plantas con flores, chicas y a la orilla del agua. En los lagos de China, la ceniza de los volcanes conservó dinosaurios con todo y plumas.',question:'¿Para qué le servirían las plumas a un animal que no podía volar?'}
 ]
 const records=[
 // Periodo, género, longitud de referencia, edad de la escena, intervalo, región de ejemplo, dieta, locomoción, color, distintivo.
@@ -47,14 +51,67 @@ const records=[
 [2,'Spinosaurus',14,97,'tardío','Marruecos',1,2,'#527978','#d6653c',
 'Una vela junto al río','Sus mandíbulas largas y sus dientes cónicos servían para capturar peces. Qué tan bien nadaba y cómo obtenía sus presas siguen siendo preguntas abiertas.',
 'Vela','Espinas muy largas de las vértebras sostenían una estructura dorsal. Su forma y función se discuten.','Hocico','El extremo ensanchado del hocico reunía dientes que podían retener presas resbaladizas.','¿Qué diferencias observas entre este hocico y el de Tyrannosaurus?'],
-[2,'Iguanodon',10,125,'temprano','Bélgica',0,4,'#638c59','#e0b963',
+[3,'Iguanodon',10,125,'temprano','Bélgica',0,4,'#638c59','#e0b963',
 'Un pulgar inesperado','Este gran herbívoro podía desplazarse sobre dos o cuatro patas. Sus dientes posteriores procesaban las plantas que arrancaba con el pico.',
-'Pulgar','La pieza puntiaguda que al principio se reconstruyó como un cuerno en la nariz era una espina del pulgar.','Pico','En la parte delantera de su boca tenía un pico que podía cortar plantas.','¿Por qué encontrar dos manos completas ayuda a colocar un hueso suelto en el lugar correcto?']
+'Pulgar','La pieza puntiaguda que al principio se reconstruyó como un cuerno en la nariz era una espina del pulgar.','Pico','En la parte delantera de su boca tenía un pico que podía cortar plantas.','¿Por qué encontrar dos manos completas ayuda a colocar un hueso suelto en el lugar correcto?'],
+[0,'Eoraptor',1.7,228,'tardío','Argentina',1,2,'#867d50','#2f8c86',
+'Pequeño y muy antiguo','Es uno de los dinosaurios más antiguos que se conocen. Pesaba unos diez kilos y corría sobre dos patas largas.',
+'Manos','Tenía cinco dedos en cada mano, pero solo tres llevaban garras grandes.','Dientes','Unos eran curvos y otros tenían forma de hoja. Quizá comía animales pequeños y también plantas.','¿Qué te dicen unos dientes de dos formas distintas sobre lo que comía un animal?'],
+[0,'Liliensternus',5,205,'tardío','Alemania',1,2,'#96583f','#d6a03c',
+'El cazador del conde','Con cinco metros, era uno de los cazadores grandes de su tiempo. Tenía el cuerpo esbelto, el cuello largo y una cola que servía de contrapeso.',
+'Cuello','Sus vértebras alargadas formaban un cuello largo y curvo, bueno para lanzar mordidas rápidas.','Crestas','Su cráneo se conoce muy poco. Las dos crestas bajas se le ponen porque algunos parientes las tenían.','¿Qué partes de este animal vienen de sus huesos y cuáles de sus parientes?'],
+[1,'Megalosaurus',6,166,'medio','Reino Unido',1,2,'#5d6340','#b9822e',
+'El primero con nombre','Fue el primer dinosaurio que recibió un nombre científico, en 1824. Todavía no existía la palabra dinosaurio. Nunca se ha encontrado un esqueleto completo.',
+'Quijada','Un pedazo de quijada con dientes curvos fue la pista principal para saber que era un cazador.','Brazos','Los huesos que se conocen de su brazo son cortos y muy robustos.','¿Cuánto podrías saber de un animal si solo tuvieras un pedazo de su quijada?'],
+[1,'Ceratosaurus',7,150,'tardío','Estados Unidos',1,2,'#4a5046','#a8452a',
+'Un cuerno sobre la nariz','Vivía en los mismos paisajes que Allosaurus, pero era más pequeño y mucho más raro. Es de los pocos cazadores con una hilera de huesitos en la piel del lomo.',
+'Cuerno','Era una lámina de hueso delgada sobre la nariz. Tenía otros dos cuernitos delante de los ojos. Quizá servían para lucirse.','Cola','Las vértebras de su cola tenían espinas altas. Por eso se ve gruesa y aplanada de los lados.','¿Cómo podrían vivir dos cazadores grandes en el mismo lugar sin comer lo mismo?'],
+[2,'Gorgosaurus',8.6,76,'tardío','Canadá',1,2,'#667681','#a5642f',
+'El tirano de patas largas','Era primo de Tyrannosaurus, más pequeño y ligero, y vivió unos nueve millones de años antes. Se conocen más de una docena de cráneos.',
+'Cuernitos','Una pequeña cresta de hueso sobresalía delante de cada ojo.','Patas','Su pierna de abajo era tan larga como el muslo o más. Es una proporción de animal ágil.','¿Por qué un cazador joven y uno adulto comerían cosas distintas?'],
+[2,'Styracosaurus',5.5,76,'tardío','Canadá',0,4,'#4f6a78','#e3a62c',
+'Una corona de púas','Un cuerno largo en la nariz y púas alrededor de la gola lo hacen fácil de reconocer. Pesaba casi tres toneladas y comía plantas bajas. Quizá vivía en manada.',
+'Púas','Unos tenían seis púas largas en la gola y otros ocho. Las mayores medían alrededor de medio metro.','Cuerno','El de la nariz era largo. Triceratops lo tenía al revés: corto en la nariz y largos sobre los ojos.','Si dos animales tienen púas distintas, ¿cómo sabrías si son de la misma especie?'],
+[2,'Edmontosaurus',13,67,'tardío','Estados Unidos',0,4,'#8a4426','#e08a35',
+'Un gigante con la piel puesta','De este herbívoro se conoce hasta la piel. Algunos se secaron al sol, los tapó una crecida y una capa finísima de arcilla copió sus escamas. Andaba en dos o en cuatro patas.',
+'Pico','Era ancho, como de pato. Detrás tenía unos mil dientes para moler ramitas y hojas duras de pino.','Cresta','Un pliegue de piel le recorría el cuello y la espalda. Sobre la cadera y la cola seguía una hilera de púas.','¿Qué puedes saber de un animal si encuentras su piel y no solo sus huesos?'],
+[2,'Pachycephalosaurus',3,67,'tardío','Estados Unidos',0,2,'#5d6b3a','#c8482a',
+'Un casco de hueso','Tenía la cabeza cubierta por un domo de hueso macizo, rodeado de nudos y picos. Caminaba en dos patas. Casi todo lo que se conoce de él son cráneos.',
+'Domo','Medía más de veinte centímetros de grueso. Uno de cada cinco domos estudiados tiene marcas de heridas, quizá por pelear entre ellos.','Dientes','Eran muy pequeños. Quizá comía hojas, semillas y fruta, pero no hay certeza.','¿Qué animales de hoy pelean a cabezazos y qué los protege del golpe?'],
+[2,'Velociraptor',1.8,75,'tardío','Mongolia',1,2,'#b07a3e','#efe2c4',
+'Pequeño, veloz y con plumas','Pesaba unos siete kilos y le llegaba a la cadera a una persona. Una hilera de bultitos en el hueso de su brazo muestra dónde se sujetaban plumas largas. No podía volar.',
+'Garra','El segundo dedo de cada pie llevaba una garra curva que no tocaba el suelo al caminar.','Hocico','Su cráneo era largo y bajo, con el perfil hundido entre los ojos y la nariz.','¿Para qué le servirían las plumas a un animal que no vuela?'],
+[2,'Protoceratops',1.8,75,'tardío','Mongolia',0,4,'#c79a62','#d2602e',
+'Mucha gola y poco cuerno','Era pariente de Triceratops, pero sin cuernos sobre los ojos. Algunos tenían una punta chica en la nariz. Su cabeza era enorme para un cuerpo tan chico. Se han encontrado grupos de crías y grupos de adultos.',
+'Gola','De cría era chica y casi redonda. Al crecer se abría como abanico, más rápido que el resto del cuerpo.','Cola','Era alta como una vela, por las espinas largas de sus vértebras. No se sabe para qué le servía.','Si la gola solo era grande en los adultos, ¿para qué crees que la usaban?'],
+[2,'Carcharodontosaurus',12.5,95,'tardío','Marruecos',1,2,'#b8935c','#8a4a26',
+'El otro gigante de África','Su cabeza medía cerca de 1.6 metros, pero era larga y angosta. Vivió en la misma región que Spinosaurus. Era pariente de Giganotosaurus, no de Tyrannosaurus.',
+'Dientes','Tenía alrededor de sesenta dientes planos y aserrados, parecidos a los de un tiburón. Servían para rebanar carne.','Brazos','Eran cortos para su tamaño y terminaban en tres dedos.','¿Qué diferencia habría entre morder con un cuchillo y morder con un martillo?'],
+[3,'Sinosauropteryx',1.1,124,'temprano','China',1,2,'#8b4c2a','#ddc9a4',
+'El primero con plumas','Fue el primer dinosaurio, sin contar a las aves, en el que se reconocieron plumas. Eran filamentos cortos, como plumón, por casi todo el cuerpo.',
+'Cola','Más de la mitad de su largo era cola. Tenía anillos claros y oscuros.','Antifaz','Una banda oscura le cruzaba los ojos, como a un mapache. El lomo era oscuro y el vientre, claro.','¿En qué lugares te esconderías mejor con el lomo oscuro y el vientre claro?'],
+[3,'Psittacosaurus',2,125,'temprano','China',0,2,'#805230','#d9b06a',
+'El que conservó sus tonos','Un fósil de China guarda restos del pigmento de su piel: lomo oscuro y vientre claro. Ese contraste ayudaba a esconderlo en la sombra del bosque. Tenía pico, como los loros.',
+'Cerdas','Una hilera de cerdas huecas, de unos 16 centímetros, salía de lo alto de la cola. No se sabe para qué servían.','Pómulos','Los huesos de las mejillas se abrían hacia los lados y terminaban en punta, como cuernos.','¿Por qué a muchos animales les conviene tener el lomo oscuro y la barriga clara?'],
+[3,'Yutyrannus',7.5,125,'temprano','China',1,2,'#6d727b','#d08a2a',
+'Un tirano abrigado','Es uno de los animales más grandes de los que hay plumas fósiles. No eran plumas para volar, sino filamentos largos, parecidos a un pelaje.',
+'Plumas','Sus filamentos medían de quince a veinte centímetros. Quizá lo abrigaban o servían para lucirse.','Cresta','Una cresta baja y arrugada recorría la parte de arriba de su hocico.','¿Qué animales de hoy usan un abrigo como el suyo para vivir donde hace frío?'],
+[3,'Deinonychus',3.4,110,'temprano','Estados Unidos',1,2,'#2c313c','#b85a2c',
+'La garra que cambió todo','Era ágil y de cuerpo ligero. Estudiarlo ayudó a cambiar la idea de que los dinosaurios eran lentos y a reconocer su parentesco con las aves.',
+'Garra','La garra curva del segundo dedo del pie pasaba de doce centímetros con su funda. Quizá sujetaba a la presa contra el suelo.','Cola','Unas varillas de hueso la mantenían rígida. Le ayudaba a equilibrarse al correr y girar.','¿Qué cambia en tu idea de un animal si descubres que era rápido y activo?'],
+[3,'Tenontosaurus',7,110,'temprano','Estados Unidos',0,4,'#c89a3c','#74421c',
+'Una cola tiesa y larguísima','Este herbívoro tenía una cola más larga y ancha de lo común. Podía pararse en dos o en cuatro patas. En catorce de los lugares donde ha aparecido también había restos de Deinonychus.',
+'Cola','Una red de tendones hechos hueso le ponía tiesas la espalda y la cola. De ahí viene su nombre.','Pico','Cortaba las plantas con el pico y las picaba con los dientes.','Si aparecen juntos un herbívoro y un cazador, ¿qué pudo haber pasado ahí?'],
+[3,'Sauropelta',6.5,110,'temprano','Estados Unidos',0,4,'#3b3336','#e2885c',
+'Hombros con púas','Era un dinosaurio acorazado, pero sin maza en la cola. Lo más temible estaba adelante: púas enormes en el cuello y los hombros. Compartió su región con Tenontosaurus y Deinonychus.',
+'Púas','Iban en dos hileras a cada lado y crecían hacia los hombros. Unas apuntaban hacia atrás y arriba; otras, hacia atrás y afuera.','Cola','Era casi la mitad de su largo. Tenía cuarenta huesos o más, y unos tendones endurecidos la mantenían tiesa.','¿Cómo se pondría frente a un cazador para que sus púas lo protegieran?']
 ]
 export const list=records.map(([era,name,length,age,time,place,meat,legs,skin,accent,headline,text,part1,fact1,part2,fact2,ask],index)=>({
  era,name:name==='Tyrannosaurus'?'Tyrannosaurus rex':name,id:name.toLowerCase(),index,length,age,time,place,meat,legs,skin,accent,headline,text,parts:[[part1,fact1],[part2,fact2]],ask,
  diet:meat?'Carnívoro':'Herbívoro',link:'https://www.nhm.ac.uk/discover/dino-directory/'+name.toLowerCase()+'.html'
 }))
 export const groups=eras.map((e,i)=>list.filter(d=>d.era===i))
+// «Jurásico tardío»; en el Cretácico la etapa ya dice si es temprano o tardío.
+export const epoca=d=>eras[d.era].name+(eras[d.era].parte?'':' '+d.time)
 export const selected=id=>list.find(x=>x.id===id)
 

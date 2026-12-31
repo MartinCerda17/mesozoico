@@ -24,15 +24,15 @@ export function atmosphere({cambia,avisa,falla,tema='valle',dato='data-go',clase
  function trino(){const f=1500+random()*1500,n=2+random()*4|0;for(let i=0;i<n;i++)tono(f*(1+.12*random()),f*(.8+.5*random()),.09+.05*random(),.010,'sine',i*.13)}
  let curva
  // Garganta: pulsos graves con temblor, ruido y tres resonancias que se abren junto con la mandíbula.
- function call(d){
+ function call(d,cerca=1){
   if(!S.suena)return;const k=ahora(),L=d.length,car=d.meat,trompa=d.id==='parasaurolophus',s=trompa?2.5:1.9,f=trompa?92:max(26,(car?150:120)/Math.sqrt(L)),en=au.createGain(),dis=au.createWaveShaper(),mez=au.createGain()
   curva??=Float32Array.from({length:1024},(_,i)=>{const x=i/512-1;return Math.tanh(x*3.2)});dis.curve=curva
-  en.gain.setValueAtTime(0,k);en.gain.linearRampToValueAtTime(.55,k+.32);en.gain.setValueAtTime(.55,k+s*.62);en.gain.exponentialRampToValueAtTime(.0008,k+s+.35)
+  en.gain.setValueAtTime(0,k);en.gain.linearRampToValueAtTime(.55*cerca,k+.32);en.gain.setValueAtTime(.55*cerca,k+s*.62);en.gain.exponentialRampToValueAtTime(.0008,k+s+.35)
   const lfo=au.createOscillator(),lg=au.createGain();lfo.frequency.value=trompa?6:car?27:17;lg.gain.value=f*(trompa?.012:car?.30:.16);lfo.connect(lg);lfo.start(k);lfo.stop(k+s+.4)
   for(const [m,t,v] of trompa?[[1,'sawtooth',.4],[2.005,'triangle',.4],[3.01,'sine',.22]]:[[1,'sawtooth',.55],[1.013,'sawtooth',.42],[.503,'square',.34],[2.03,'sawtooth',.14]]){const o=au.createOscillator(),g=au.createGain();o.type=t;const F=f*m;o.frequency.setValueAtTime(F*(trompa?.8:.72),k);o.frequency.linearRampToValueAtTime(F*(trompa?1.25:1.28),k+s*.35);o.frequency.exponentialRampToValueAtTime(F*(trompa?.92:.55),k+s+.3);lg.connect(o.frequency);g.gain.value=v;o.connect(g);g.connect(dis);o.start(k);o.stop(k+s+.4)}
   if(!trompa){const n=au.createBufferSource(),h=au.createBiquadFilter(),g=au.createGain(),tr=au.createGain();n.buffer=ruido;n.loop=true;h.type='bandpass';h.frequency.value=car?620:380;h.Q.value=.6;g.gain.value=car?.95:.42;lfo.connect(tr.gain);tr.gain.value=.6;n.connect(h);h.connect(tr);tr.connect(g);g.connect(dis);n.start(k);n.stop(k+s+.4)}
   for(const [a,b,q,v] of trompa?[[230,310,5,1],[690,820,6,.45],[1400,1500,5,.12]]:car?[[150,390,2.4,1.25],[520,1050,3,.62],[1500,2300,2.5,.20]]:[[120,240,2.6,1.3],[380,620,3,.45],[900,1200,3,.10]]){const h=au.createBiquadFilter(),g=au.createGain();h.type='bandpass';h.Q.value=q;h.frequency.setValueAtTime(a,k);h.frequency.linearRampToValueAtTime(b,k+s*.38);h.frequency.linearRampToValueAtTime(a*.85,k+s+.2);g.gain.value=v;dis.connect(h);h.connect(g);g.connect(mez)}
-  mez.connect(en);en.connect(seco);if(L>6)tono(f*1.3,22,s,.42,'sine',.12)
+  mez.connect(en);en.connect(seco);if(L>6)tono(f*1.3,22,s,.42*cerca,'sine',.12)
  }
  const hace={
   paso(p){tono(70+30*(1-min(1,p)),26,.30,.10+.30*min(1.2,p));soplo(420,120,.16,.05+.09*p,.8,'lowpass')},

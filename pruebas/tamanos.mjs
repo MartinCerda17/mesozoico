@@ -25,7 +25,7 @@ await Promise.all(grupos.map(async g=>{
  // Al llegar a cada periodo se lee el nombre de la manada que recibe, en la pantalla más chica y en la más grande.
  for(const [w,h] of[g[0],g.at(-1)]){
   await p.setViewport({width:w,height:h,deviceScaleFactor:1,isMobile:movil,hasTouch:movil});await delay(200)
-  for(const era of[2,0,1]){
+  for(const era of[2,0,3,1]){
    await act('era:'+era,200);await p.waitForFunction(e=>meso.M.era===e&&meso.M.listo&&document.getElementById('viaje').hidden,{timeout:25000},era);await aterriza(p)
    await p.waitForFunction(()=>[...document.querySelectorAll('.rotulo:not(.fuera):not(.hoja)')].some(e=>e.style.visibility==='visible'&&+e.style.opacity>.8),{timeout:6000}).catch(()=>{throw Error(`${w}×${h}: al llegar a la era ${era} no se lee ninguna manada`)})
    if(process.env.FOTOS)await p.screenshot({path:`${process.env.FOTOS}/mz${w}-era${era}.png`})

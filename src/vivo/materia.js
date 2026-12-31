@@ -5,6 +5,7 @@ import { RUIDO, TEJIDO } from './horno.js'
 export const aire = {
   tiempo: { value: 0 },
   viento: { value: 1 },
+  sacude: { value: new Vector4(0, 0, 1, 0) }, // x, z, radio y fuerza: el árbol del que come un animal
   ojo: { value: new Vector3() },
   // Luz ambiente en dos colores: la que baja del cielo y la que rebota del suelo.
   cieloA: { value: new Color(1, 1, 1) },
@@ -37,15 +38,18 @@ uniform float muestras;float velo=1.;
 void cortaTramo(){float f=vTramo.x*vTramo.y*vTramo.z*vPegada;if(f<.999)velo=floor(f*muestras+trama(gl_FragCoord.xy))/muestras;if(velo<=0.)discard;}
 void cortaTramoS(){float t=trama(gl_FragCoord.xy);if(t>=vTramo.y||t<1.-vTramo.x)discard;}
 `
-const VIENTO = `uniform float tiempo,viento;uniform vec2 porte;
+const VIENTO = `uniform float tiempo,viento;uniform vec2 porte;uniform vec4 sacude;
 vec3 mece(vec3 p,vec3 o,float hoja,float az){float h=clamp(p.y/porte.x,0.,1.2),f=dot(o.xz,vec2(.045,.062)),r=.55+.45*sin(tiempo*.31+f*1.7);
  float a=viento*r*porte.y*porte.x*h*h;
  vec3 d=vec3(sin(tiempo*.9+f*9.)+.4*sin(tiempo*2.3+f*21.),0.,.7*sin(tiempo*.7+f*13.+1.))*a;
- d+=hoja*viento*vec3(sin(tiempo*2.6+az*40.+p.x),.7*sin(tiempo*3.1+az*61.+p.z),sin(tiempo*2.2+az*23.+p.y))*(.35+.65*r);return d;}
+ d+=hoja*viento*vec3(sin(tiempo*2.6+az*40.+p.x),.7*sin(tiempo*3.1+az*61.+p.z),sin(tiempo*2.2+az*23.+p.y))*(.35+.65*r);
+ // Alguien jala las ramas de este árbol.
+ if(sacude.w>0.){vec2 q=o.xz-sacude.xy;float w=sacude.w*step(dot(q,q),sacude.z*sacude.z);d+=w*(hoja*4.+h*.10)*vec3(sin(tiempo*7.+az*9.+p.y),.6*sin(tiempo*8.3+az*21.),cos(tiempo*6.1+az*13.));}
+ return d;}
 `
 // Se leen al compilar: así cada página puede enlazar su propio reloj.
 const u = (extra) => extra
-const comunes = ['tiempo', 'viento', 'ojo', 'cieloA', 'sueloA', 'muestras', 'lupa']
+const comunes = ['tiempo', 'viento', 'sacude', 'ojo', 'cieloA', 'sueloA', 'muestras', 'lupa']
 export const F_AMBIENTE = `uniform vec3 cieloA,sueloA;
 vec3 ambiente(vec3 n){float y=dot(n,viewMatrix[1].xyz)*.5+.5;return mix(sueloA,cieloA,y*y*(3.-2.*y));}
 `
@@ -78,8 +82,9 @@ vec3 hojaPunto(vec4 q,out float cual,out float talla){
  float cr=crece*ind.y,nace=smoothstep(vida.x*.92-.02,vida.x*.92+.13,cr*1.07);
  cual=floor(vida.y*255.+.5);float r=fract(q.w*11.01);talla=nace;
  if(vida.w>.5){if(r>=temporada.y)talla=0.;return talla<.002?vec3(1e5):position+fuera.xyz*tam*talla;}
- bool fl=cuales.y>=0.&&r<temporada.y;
- if(fl)cual=cuales.y;else if(cuales.w>=0.&&fract(r*9.7+.3)<temporada.w)cual=cuales.w;
+ bool fl=cuales.y>=0.&&r<temporada.y,fr=cuales.w>=0.&&fract(r*9.7+.3)<temporada.w;
+ // En los meses con flor y fruto a la vez se ven los dos: la mayoría de las cartas lleva fruto.
+ if(fl&&!(fr&&fract(r*3.1+ind.x)<.7))cual=cuales.y;else if(fr)cual=cuales.w;
  else if(fract(r*5.3+.17)>temporada.x){if(cuales.z>=0.)cual=cuales.z;else talla=0.;}
  // Lo que no ha nacido o ya cayó se saca de la vista: plegado en su rama dejaba motitas.
  return talla<.002?vec3(1e5):position+fuera.xyz*tam*talla;}

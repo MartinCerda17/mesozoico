@@ -1,5 +1,6 @@
 // El valle: tocar animales y plantas, cambiar de periodo, misión, recorrido, caminar y hora del día.
 import {sala,assert,delay} from './base.mjs'
+import {groups} from '../src/atlas.js'
 const {p,clic,act,n,txt,espera,quieta,errores,cierra}=await sala()
 const abre=t=>espera(t=>document.querySelector('#ficha:not([hidden]) h2')?.textContent===t,t)
 // La primera imagen de cada valle tiene dinosaurios, y las flechas de la orilla solo señalan a los que no se ven.
@@ -16,7 +17,7 @@ const llegada=async()=>{
  for(const m of manadas)assert(!m.n||!flechas.includes(m.id),'una flecha manda a buscar a '+m.id+', que ya está a la vista')
 }
 try{
- assert.equal(await p.evaluate(()=>meso.M.era),1);assert.equal(await n('.mini'),6);assert.equal(await n('.rotulo'),6)
+ assert.equal(await p.evaluate(()=>meso.M.era),1);assert.equal(await n('.mini'),groups[1].length);assert.equal(await n('.rotulo'),groups[1].length)
  await llegada()
  // Un clic sobre el animal abre su ficha.
  const punto=await p.evaluate(()=>{const q=meso.V.busca('diplodocus').ind[0];meso.V.pausa=true;meso.V.cam.pon({x:q.x,z:q.z,d:58,az:0,inc:.5});return new Promise(r=>setTimeout(()=>{const s=meso.V.pantalla(q.x,q.y+q.alto*.45,q.z);r([s.x,s.y])},400))})
@@ -37,8 +38,13 @@ try{
  await clic('otra');await quieta();await clic('cierra')
  console.log('Llegar y ver a la manada, tocar animales y plantas OK')
  // Cada planta y cada pista existen de verdad en su valle.
- for(const [i,animales] of [[0,3],[1,6],[2,6]]){
-  if(await p.evaluate(()=>meso.M.era)!==i){await clic('era:'+i);await espera(i=>meso.M.era===i&&meso.M.listo&&document.getElementById('viaje').hidden,i);await llegada()}
+ for(const i of [0,1,3,2]){const animales=groups[i].length
+  if(await p.evaluate(()=>meso.M.era)!==i){
+   // El letrero del viaje cuenta los años hasta los del periodo que se abre, no se queda con los del anterior.
+   await p.evaluate(()=>{const v=document.getElementById('viaje'),L=window.anios=[];const f=()=>{if(!v.hidden){const n=+v.querySelector('b').textContent;if(L.at(-1)!==n)L.push(n)}requestAnimationFrame(f)};window.anios.length||f()})
+   await clic('era:'+i);await espera(i=>meso.M.era===i&&meso.M.listo&&document.getElementById('viaje').hidden,i);await llegada()
+   const [L,dice]=await p.evaluate(()=>[window.anios,+document.getElementById('edad').textContent]),es={0:210,1:150,2:67,3:125}[i];assert.equal(L.at(-1),es,'el letrero terminó en '+L.join(' → '));assert(L.length>4,'los años no corrieron: '+L.join(' → '));assert.equal(dice,es,'el título dice '+dice)
+  }
   await clic('solapa:dinos').catch(()=>{});assert.equal(await n('.mini'),animales)
   const faltan=await p.evaluate(()=>{meso.act('solapa:plantas');return [...document.querySelectorAll('.mini')].map(b=>b.dataset.go.split(':')[1]).filter(id=>!meso.V.ejemplar(id))});assert.deepEqual(faltan,[])
  }
@@ -51,7 +57,7 @@ try{
  }
  assert.match(await txt('#reto'),/4 de 5/);await clic('reto')
  // Recorrido: empieza por el más antiguo y se detiene al pedirlo.
- await clic('tour');await abre('Iguanodon');await clic('tour');assert.equal(await p.evaluate(()=>meso.M.tour),false);await clic('cierra')
+ await clic('tour');await abre([...groups[2]].sort((a,b)=>b.age-a.age)[0].name);await clic('tour');assert.equal(await p.evaluate(()=>meso.M.tour),false);await clic('cierra')
  console.log('Misión y recorrido OK')
  // Caminar entre los árboles.
  await clic('pie',900);const a=await p.evaluate(()=>[meso.V.cam.pie.x,meso.V.cam.pie.z]);await p.keyboard.down('w');await delay(900);await p.keyboard.up('w')

@@ -19,6 +19,8 @@ export function motor(canvas){
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace
  return {R,foto:lente(R)}
 }
+// Las dos etapas del Cretácico comparten paisaje en la vista de cerca.
+const bio=d=>Math.min(2,d.era)
 export function habitat(canvas,{R,foto}){
  const calma=matchMedia('(prefers-reduced-motion: reduce)').matches
  // Mientras se pasea por el valle esta escena duerme: no escucha el lienzo ni cambia su tamaño.
@@ -62,8 +64,8 @@ export function habitat(canvas,{R,foto}){
   }
  }
  function paisaje(){
-  const kk=clamp((k/.72)**.6,.66,2.1),id=d.era+':'+Math.round(Math.log(kk)*5);if(id===mundoK)return
-  mundoK=id;mundo?.libera();mundo=bioma(tx,d.era,kk,hu,ondas);S.add(mundo.g);hu.limpia(R);fis.vacia();bov.u.era.value=d.era;bov.suelo.set(['#8a5a3a','#4d4a30','#51482f'][d.era]);par.tono.v=[[.50,.31,.19],[.34,.28,.19],[.36,.29,.20]][d.era];envT=0;cie.era(d.era)
+  const kk=clamp((k/.72)**.6,.66,2.1),id=bio(d)+':'+Math.round(Math.log(kk)*5);if(id===mundoK)return
+  mundoK=id;mundo?.libera();mundo=bioma(tx,bio(d),kk,hu,ondas);S.add(mundo.g);hu.limpia(R);fis.vacia();bov.u.era.value=bio(d);bov.suelo.set(['#8a5a3a','#4d4a30','#51482f'][bio(d)]);par.tono.v=[[.50,.31,.19],[.34,.28,.19],[.36,.29,.20]][bio(d)];envT=0;cie.era(bio(d))
  }
  function escena(){return enLab?lab.S:S}
  async function choose(next){
@@ -151,15 +153,15 @@ export function habitat(canvas,{R,foto}){
   sol.color.set('#ffe3bd').lerp(b0,calor*.35).lerp(b1,n);const ocaso=1-abs(noche*2-1);sol.color.lerp(b2,ocaso*.6)
   sol.intensity=(mix(7.4,3.3,n)*(1-.80*agua)+fl*3)*(1-.35*ocaso)
   S.environmentIntensity=mix(1.45,3.4,n)*(1+fl*1.6)
-  const kp=clima.copaP.value,m=sol.shadow.camera.matrixWorldInverse.elements;kp.z=(1-agua*.85)*mix([.32,.48,.44][d.era],.30,n);kp.w=2.35
+  const kp=clima.copaP.value,m=sol.shadow.camera.matrixWorldInverse.elements;kp.z=(1-agua*.85)*mix([.32,.48,.44][bio(d)],.30,n);kp.w=2.35
   const w=kp.w/AN;kp.x=(avance*m[0]*w)%1;kp.y=(avance*m[1]*kp.w/16)%1
-  horizonte(d.era,noche,agua,S.fog.color);if(calor<.35)S.fog.color.lerp(b3,(.35-calor)*1.1*(1-n))
+  horizonte(bio(d),noche,agua,S.fog.color);if(calor<.35)S.fog.color.lerp(b3,(.35-calor)*1.1*(1-n))
   const niebla=max(0,.42-calor)*28*(1-n*.4),D=cam.position.length();S.fog.near=D+4-agua*4-niebla*.45;S.fog.far=D+52-agua*20-niebla
-  ray.U.dir.value.copy(dirS);ray.U.col.value.copy(sol.color);ray.U.k.value=(1-agua)*mix(1.25,.35,n)*[.55,1.2,1][d.era]
+  ray.U.dir.value.copy(dirS);ray.U.col.value.copy(sol.color);ray.U.k.value=(1-agua)*mix(1.25,.35,n)*[.55,1.2,1][bio(d)]
   par.U.luz.value.copy(sol.color).multiplyScalar(sol.intensity*.17).addScalar(.10+.35*(1-n));llu.U.luzc.value.set('#dfeaf2').multiplyScalar(mix(.75,.22,n)+fl)
-  mot.U.k.value=(1-agua)*(d.era===0?.7:1);clima.viento.value=.75+agua*1.5
+  mot.U.k.value=(1-agua)*(bio(d)===0?.7:1);clima.viento.value=.75+agua*1.5
   foto.u.expo.value=mix(1.34,1.30,n)*(1+agua*.16+fl*.10);foto.u.sat.value=1.04-.10*agua-.12*n;foto.u.frio.value=max(n*.55,agua*.4)+max(0,.3-calor)*.8*(1-n);foto.u.noche.value=n
-  envT-=dt;if(envT<=0&&(abs(envN-noche)>.05||abs(envL-agua)>.06||envE!==d.era)){envN=noche;envL=agua;envE=d.era;S.environment=bov.entorno(R);envT=.22}
+  envT-=dt;if(envT<=0&&(abs(envN-noche)>.05||abs(envL-agua)>.06||envE!==bio(d))){envN=noche;envL=agua;envE=bio(d);S.environment=bov.entorno(R);envT=.22}
  }
  const b0=new T.Color('#ffcd8a'),b1=new T.Color('#9fc4ff'),b2=new T.Color('#ff8a4a'),b3=new T.Color('#c9dbe2'),mv={}
  function vida(dt,h){ // qué está haciendo el animal
@@ -215,7 +217,7 @@ export function habitat(canvas,{R,foto}){
   luces(env,dt);sol.updateMatrixWorld();sol.target.updateMatrixWorld()
   llu.pon(agua);par.lluvia(agua);const px=R.domElement.height/860;par.U.px.value=px;mot.U.px.value=px*9;mot.U.raton.value.copy(cursor)
   fis.mueve(h,avance,da,an,(p,f)=>{par.polvo(p.x,p.y,p.z,f*.4);if(!calma)sacude=max(sacude,.006*f)},k)
-  par.mueve(h,da);if(h>0&&d.era>0&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
+  par.mueve(h,da);if(h>0&&bio(d)>0&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
   cie.mueve(h,t,da);hu.pinta(R,h,agua)
   foto.u.foco.value=cam.position.distanceTo(tgt);foto.u.velo.value=velo;foto.u.veloC.value.copy(S.fog.color).multiplyScalar(.7);foto.u.t.value=t%7
   foto.pinta(S,cam,{abre:rit.ligero?0:1,oclusion:rit.ligero?0:1})

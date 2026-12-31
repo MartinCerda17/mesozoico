@@ -31,5 +31,5 @@ await p.goto('file://'+path.resolve(HT));await p.waitForFunction('window.ids',{t
 const pies={}
 for(const id of await p.evaluate(()=>window.ids)){if(only&&!only.split(',').includes(id))continue
  const r=await p.evaluate(id=>window.tira(id),id),b=Buffer.from(r.src.split(',')[1],'base64');fs.writeFileSync(out+'/'+id+'.webp',b);pies[id]=r.pie.map(x=>+x.toFixed(3));console.log(id,(b.length/1024).toFixed(0)+' kB',pies[id].join(','))}
-if(!only)fs.writeFileSync(out+'/pies.json',JSON.stringify(pies))
+const lista=out+'/pies.json';fs.writeFileSync(lista,JSON.stringify({...(fs.existsSync(lista)?JSON.parse(fs.readFileSync(lista)):{}),...pies}))
 }finally{await browser.close();fs.rmSync(HT,{force:true})}

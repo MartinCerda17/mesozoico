@@ -79,7 +79,7 @@ export function flor(M, f, r, { abre = 1, fino = 1, sinPie = false } = {}) {
   if (f.tubo) {
     const q = f.tubo
     V(2, () =>
-      M.torno(q.lados ?? 20, q.pasos ?? 9, (v) => [mezcla(q.radio, q.boca, pow(v, q.curva ?? 2)) * mezcla(0.75, 1, abre), q.largo * v], { col: q.pinta ? (u, v) => q.pinta(u * 2 - 1, v, 0.5) : q.col, dat: [CLASE.petalo, 0.75, 0.25, 0.5] }),
+      M.torno(q.lados ?? 20, q.pasos ?? 9, (v) => [mezcla(q.radio, q.boca, pow(v, q.curva ?? 2)) * mezcla(0.75, 1, abre) * (q.panza ? pow(sin(PI * mezcla(0.05, q.panza, v)), 0.6) : 1), q.largo * v], { col: q.pinta ? (u, v) => q.pinta(u * 2 - 1, v, 0.5) : q.col, dat: [CLASE.petalo, 0.75, 0.25, 0.5] }),
     )
   }
   for (const q of [].concat(f.petalos || [])) corona(q, 2)

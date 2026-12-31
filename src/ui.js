@@ -5,6 +5,13 @@ export function I(ic,size=18){return '<svg width="'+size+'" height="'+size+'" vi
 export const btn=(id,v,cls='',label='',active=null)=>`<button type="button" data-go="${id}" class="${cls}" ${label?'aria-label="'+esc(label)+'" title="'+esc(label)+'"':''} ${active==null?'':'aria-pressed="'+active+'"'}>${v}</button>`
 export const icon=(n,ic,label,active=null)=>btn(n,I(ic,19),'circle',label,active)
 const flecha=[['path',{d:'M7 7h10v10'}],['path',{d:'M7 17 17 7'}]]
+// Fila que se recorre de lado: la rueda del ratón también sirve, y la orilla se difumina donde todavía hay más.
+export function fila(b){
+ if(!b)return
+ const orillas=()=>{b.style.setProperty('--i',b.scrollLeft>4?'34px':'0px');b.style.setProperty('--d',b.scrollWidth-b.clientWidth-b.scrollLeft>4?'46px':'0px')}
+ b.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||b.scrollWidth<=b.clientWidth+2)return;e.preventDefault();b.scrollLeft+=e.deltaMode?e.deltaY*34:e.deltaY},{passive:false})
+ b.addEventListener('scroll',orillas,{passive:true});orillas()
+}
 export const ext=(name,url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${I(flecha,14)}</a>`
 export const museum='https://martincerda17.github.io/',local=location.protocol==='file:'
 export const sala=(n,h='')=>(local?'../../'+n[0].toUpperCase()+n.slice(1)+'/docs/index.html':museum+n+'/')+(h?'#'+h:'')

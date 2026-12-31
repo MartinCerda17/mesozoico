@@ -1,13 +1,13 @@
 // Cuánto tarda un cuadro completo (cálculo y tarjeta gráfica) en cada vista, con la calidad de computadora y en
 // pantalla normal y retina. 16.6 ms = 60 cuadros por segundo.
 import {sala,aterriza,assert} from './base.mjs'
-const TOPE={llega:11,arriba:9,copas:12,pie:14,animal:13},filas=[]
+const TOPE={llega:11,arriba:9,copas:12,pie:14,animal:13,noche:12},filas=[]
 // De uno en uno: medir en paralelo falsearía el resultado.
 for(const scale of[1,2]){
  const {p,cierra}=await sala('cretacico',{w:1440,h:810,scale,q:'?nivel=2'})
  try{
   assert.equal(await p.evaluate(()=>meso.V.nivel),2)
-  for(const era of[2,1,0]){
+  for(const era of[2,1,0,3]){
    if(await p.evaluate(()=>meso.M.era)!==era){await p.evaluate(e=>meso.act('era:'+e),era);await p.waitForFunction(e=>meso.M.era===e&&meso.M.listo,{timeout:20000},era)}
    await aterriza(p)
    const r=await p.evaluate(async()=>{
@@ -15,10 +15,13 @@ for(const scale of[1,2]){
     const casos={llega:{...V.cam.actual},arriba:{x:4,z:4,d:172,az:.1},copas:{x:q.x,z:q.z,d:40,az:.3},animal:{x:q.x,z:q.z,d:Math.max(6,q.L*1.5),az:.4}}
     const mide=async()=>{for(let i=0;i<14;i++)V.anima(.016);fin();const t=performance.now();for(let i=0;i<24;i++)V.anima(.016);const cpu=(performance.now()-t)/24;fin();return [(performance.now()-t)/24,cpu]}
     for(const [k,c] of Object.entries(casos)){V.cam.pon({inc:0,alza:0,fija:0,...c});sal[k]=await mide()}
-    V.cam.vista('pie');for(let i=0;i<90;i++)V.cam.actualiza(.05);sal.pie=await mide();V.cam.vista('aire');return sal
+    V.cam.vista('pie');for(let i=0;i<90;i++)V.cam.actualiza(.05);sal.pie=await mide();V.cam.vista('aire');
+    // De noche se suman la neblina, las luciérnagas y el cielo.
+    if(V.era===2){await V.hora(21.5);for(let i=0;i<96;i++)V.anima(.016);V.cam.pon({inc:0,alza:0,fija:0,...casos.copas});sal.noche=await mide();await V.hora(11.4);for(let i=0;i<96;i++)V.anima(.016)}
+    return sal
    })
    assert.deepEqual(await p.evaluate(()=>[meso.V.ritmo.pr>=1,meso.V.ritmo.ligero]),[true,false],'la medición bajó la calidad')
-   filas.push([['Triásico','Jurásico','Cretácico'][era]+(scale>1?' retina':''),r])
+   filas.push([['Triásico','Jurásico','Cretácico','C. temprano'][era]+(scale>1?' retina':''),r])
   }
  }finally{await cierra()}
 }

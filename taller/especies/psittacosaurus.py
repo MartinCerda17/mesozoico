@@ -1,0 +1,2 @@
+import comeplantas
+crear=comeplantas.psittacosaurus

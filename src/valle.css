@@ -30,6 +30,24 @@
 #mando .circle{width:40px;height:40px}
 #mando [aria-pressed=true]{background:var(--gold);color:#1a271e}
 .conFicha #mando{right:calc(var(--margin) + var(--ficha) + 14px)}
+/* Aviso de lo que está pasando en el valle. */
+#escena{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--dock) + 18px);display:flex;align-items:center;gap:2px;max-width:min(560px,calc(100vw - 340px));padding:5px 6px 5px 5px;border-radius:22px;background:#0b211ceb;border:1px solid #ffffed38;box-shadow:0 12px 34px #0815124d;pointer-events:auto;transition:opacity .5s,translate .5s cubic-bezier(.2,.8,.2,1)}
+#escena[hidden]{display:none}
+@starting-style{#escena{opacity:0;translate:-50% 14px}}
+.suceso{display:flex;align-items:center;gap:12px;text-align:left;border-radius:18px;padding:5px 12px 5px 5px;min-height:50px}
+.suceso:hover{background:#dcffeb14}
+.suceso img{width:58px;height:42px;object-fit:contain;flex:none}
+.suceso b{display:block;font-size:15px;line-height:1.25}.suceso small{display:block;font-size:12.5px;line-height:1.35;color:#c9d8c8;margin-top:2px}
+.suceso>i{font-style:normal;font-weight:700;color:#1a271e;background:var(--gold);border-radius:20px;padding:7px 15px;font-size:14px;flex:none}
+/* Rueda de giro: cuatro flechas alrededor de una brújula. */
+#giro{position:absolute;left:var(--margin);bottom:calc(var(--dock) + 16px);width:118px;height:118px;border-radius:50%;background:radial-gradient(#0b211c66 34%,#0b211cd6 36%);border:1px solid #ffffed38;box-shadow:0 7px 28px #0815122e;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;--az:0rad}
+#giro.activo{cursor:grabbing}
+#giro .flecha{position:absolute;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:#e9f1df;transition:background .2s}
+#giro .flecha:hover{background:#dcffeb24}#giro .flecha:active{background:var(--gold);color:#1a271e}
+#giro .arriba{left:39px;top:0}#giro .derecha{right:0;top:39px}#giro .abajo{left:39px;bottom:0}#giro .izquierda{left:0;top:39px}
+#giro .aguja{position:absolute;inset:39px;border-radius:50%;background:#14342ce6;border:1px solid #ffffed30}
+#giro .aguja i{position:absolute;left:50%;top:50%;width:8px;height:28px;margin:-14px 0 0 -4px;rotate:var(--az);background:linear-gradient(#e8664a 50%,#dfe6d8 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.conFicha #giro,.enReto #giro{opacity:.92}
 /* Ficha de animal o planta */
 :root{--ficha:clamp(340px,28vw,440px)}
 #ficha{position:absolute;right:var(--margin);top:calc(var(--header) + 16px);bottom:calc(var(--dock) + 16px);width:var(--ficha);display:flex;flex-direction:column;background:linear-gradient(150deg,#15302af5,#0b201cf7);border:1px solid #ffffed30;border-radius:24px;box-shadow:0 18px 70px #02120e80;pointer-events:auto;overflow:hidden;z-index:3}
@@ -64,7 +82,7 @@
 .avance{letter-spacing:0;text-transform:none;font-weight:500;font-size:12.5px;margin-left:auto}
 .select .dockNote{gap:16px}
 .mini{position:relative}
-.enValle .mini{flex:1 0 auto;width:92px;max-width:150px}
+.enValle .mini{flex:1 0 auto;width:auto;min-width:92px;max-width:150px;padding-inline:7px}
 .visto{position:absolute;top:5px;right:5px;width:18px;height:18px;display:grid;place-content:center;border-radius:50%;background:var(--mint);color:#0f2a21}
 .geoScale{position:relative}
 #cursorT{position:absolute;top:-7px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--cream);border:3px solid #0d241f;box-shadow:0 0 0 2px var(--era);transition:left .9s cubic-bezier(.4,0,.2,1);pointer-events:none}
@@ -76,7 +94,7 @@
 #reto .chips{justify-content:center}
 #reto .primary{min-height:42px}
 @media(max-width:1250px){.enReto #donde{display:none}}
-.enReto #mando [aria-label="Hora del día"]{display:none}
+.enReto #mando [aria-label="Hora del día"],.enReto #mando [data-go=girar],.enReto #mando [data-go=cielo]{display:none}
 /* Viaje entre periodos */
 #viaje{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#1b3b33,#0c1c19 68%);transition:opacity .85s ease,visibility 0s .85s;padding:24px}
 #viaje.sale{opacity:0;visibility:hidden;pointer-events:none}
@@ -92,7 +110,7 @@
 .clean #valle,.clean #dock{display:none}
 #heading .back{pointer-events:auto;margin:12px 0 10px;padding:10px 17px 10px 13px}
 
-@media(max-width:1160px){.enValle .mini{width:82px}.avance{display:none}#mando .circle{width:37px;height:37px}}
+@media(max-width:1160px){.enValle .mini{min-width:82px}.avance{display:none}#mando .circle{width:37px;height:37px}}
 @media(min-width:761px) and (max-height:740px){#mando{gap:6px}#mando .circle{width:33px;height:33px}#ficha h2{font-size:27px}.fichaCuerpo{padding:16px 20px 20px}#donde .eraName{font-size:40px;padding:1px 0}}
 /* Celular: escena completa, ficha como hoja inferior */
 @media(max-width:760px),(max-aspect-ratio:9/11){
@@ -108,6 +126,10 @@
  .lugar small{font-size:12px}
  #mando{right:max(8px,env(safe-area-inset-right));top:auto;bottom:calc(var(--dock) + 12px);translate:none;gap:8px}
  #mando .circle{width:44px;height:44px}
+ #giro{display:none}
+ #escena{left:var(--margin);right:var(--margin);translate:none;max-width:none;bottom:calc(var(--dock) + 10px);z-index:6}
+ .suceso{flex:1;min-width:0}.suceso small{display:none}.suceso b{font-size:14px}.suceso>i{margin-left:auto}
+ .conFicha #escena{display:none}
  #mando [aria-label="Acercamiento"],#mando [data-go=hide]{display:none}
  /* La hora cambia con un solo botón. */
  #mando [aria-label="Hora del día"] .circle:not([aria-pressed=true]){display:none}
@@ -115,7 +137,7 @@
  .enReto #donde{display:none}
  #dock{grid-template-rows:auto auto}
  .enValle #dock{height:var(--dock);gap:8px;padding:8px var(--margin) calc(8px + env(safe-area-inset-bottom))}
- .enValle .geo .dockNote{display:none}.enValle .geoScale{margin-top:4px}
+ .enValle .geo .dockNote{display:none}.enValle .geoScale{margin-top:4px}#cursorT{top:-5px;width:9px;height:9px;margin-left:-4.5px;border-width:2px}.enValle .periodBtn{padding-top:6px}
  .enValle .periodBtn{height:44px}
  .enValle .select{min-width:0}
  .enValle .select .dockNote{gap:8px;margin-bottom:5px}
@@ -149,14 +171,20 @@
  .lugar{font-size:12px;padding:0;display:flex!important}
  #mando{grid-auto-flow:column;top:calc(var(--header) + 6px);bottom:auto;translate:none;gap:6px}
  #mando>div{grid-auto-flow:column}#mando .circle{width:38px;height:38px}
+ #giro{display:none}
  #mando [aria-label="Acercamiento"],#mando [data-go=hide]{display:none}
  #ficha{left:auto;right:0;top:0;bottom:0;height:auto!important;width:min(46vw,400px);border-radius:22px 0 0 22px;z-index:7}
  .conFicha #mando{opacity:0;visibility:hidden}
- .asa{display:none}.enValle .mini{width:78px;height:48px}.enValle .geo .dockNote,.enValle .select .dockNote{display:none}
+ .asa{display:none}.enValle .mini{min-width:78px;height:48px}.enValle .geo .dockNote,.enValle .select .dockNote{display:none}
  #reto{width:min(420px,60vw);margin-left:calc(min(420px,60vw)/-2);padding:9px 14px 11px;top:50px}#reto h3{font-size:16px;margin:5px 0 7px}
 }
 @media(pointer:coarse){#ficha .fichaTop .circle{width:44px;height:44px}#header .circle,#mando .circle{width:40px;height:40px}.solapas button{min-height:34px}.textBtn{min-height:34px}}
 @media(max-width:374px){.enValle nav{gap:0}.enValle nav button{font-size:11.5px;letter-spacing:-.02em}#header .top-actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){#cursorT,#mando,#viaje{transition:none}}
 
+/* En un celular chico el botón de pausa cede su lugar a girar y al cielo. */
+@media (max-width:760px) and (max-height:640px) and (orientation:portrait){#mando [aria-label="Escena"]{display:none}#mando{gap:6px}#mando .circle{width:40px;height:40px}}
+@media (max-width:760px){.enValle .periodBtn b{line-height:1.04;font-size:12.5px}.enValle .periodBtn b span{font-size:11px;line-height:1}.enValle .periodBtn small{font-size:10px;line-height:1.15}}
+@media (max-width:374px){#donde .eyebrow{letter-spacing:.02em;font-size:11px;white-space:nowrap}}
 @media (max-width:350px){#reto .eyebrow{font-size:10px;letter-spacing:.05em;white-space:nowrap}#reto h3{font-size:17.5px}}
+.masFuentes{display:flex;flex-direction:column;gap:2px;margin:-2px 0 12px}.masFuentes a{color:var(--gold);font-size:12.5px;line-height:1.35;padding:7px 0;display:inline-flex;gap:5px;align-items:baseline}

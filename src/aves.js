@@ -21,7 +21,7 @@ export function aves(){
  const geo=[cuerpo(false),cuerpo(true)]
  for(let i=0;i<N;i++){const {m,U}=mat(),o=new T.Mesh(geo[0],m);o.frustumCulled=false;g.add(o);L.push({o,U,p:V(random()*30-15,4.2+random()*2,-20-random()*10),v:V(1.6,0,0),f:random()*6,r:.9+random()*.35,ang:0})}
  const a=V(),b=V(),c=V(),q=new T.Quaternion(),m4=new T.Matrix4()
- return {g,era(e){era=e;L.forEach((x,i)=>{x.o.visible=i<[3,7,11][e];x.o.geometry=geo[e===2?1:0];x.o.scale.setScalar([.55,.75,1.05][e]*x.r)})},
+ return {g,era(e){era=e=Math.min(e,2);L.forEach((x,i)=>{x.o.visible=i<[3,7,11][e];x.o.geometry=geo[e===2?1:0];x.o.scale.setScalar([.55,.75,1.05][e]*x.r)})},
  asusta(){susto=1},
  mueve(h,t,da){if(h<=0)return;susto*=Math.exp(-h*.32)
   for(const x of L){if(!x.o.visible)continue

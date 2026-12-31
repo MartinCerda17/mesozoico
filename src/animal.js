@@ -16,9 +16,10 @@ export function traer(id){
   const s=document.createElement('script');s.src=id.endsWith('~')?(globalThis.MESO_LIGEROS||'ligeros/')+id.slice(0,-1)+'.js':(globalThis.MESO_RAIZ||'modelos/')+id+'.js';s.onerror=()=>no(new Error('No se pudo cargar '+id));document.head.append(s)
  })
 }
-const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0))
+// El navegador lo decodifica aparte, sin detener la página. Si no puede, se hace aquí.
+const bytes=async b=>{try{return new Uint8Array(await(await fetch('data:application/octet-stream;base64,'+b)).arrayBuffer())}catch{return Uint8Array.from(atob(b),c=>c.charCodeAt(0))}}
 export async function textura(b64,color,aniso){
- const blob=new Blob([bytes(b64)],{type:'image/webp'})
+ const blob=new Blob([await bytes(b64)],{type:'image/webp'})
  const im=await createImageBitmap(blob,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})
  const t=new T.Texture(im);t.flipY=false;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=aniso;t.needsUpdate=true;return t
 }
@@ -51,9 +52,10 @@ function materialOjo(color,ranura){
   vec3 o=normalize(vO);vec2 q=o.yz;float r=length(q),a=atan(q.y,q.x),k=a*38.;
   float fib=mix(hh(floor(k)),hh(floor(k)+1.),smoothstep(0.,1.,fract(k)));
   vec2 pq=mix(q*vec2(1.),q*vec2(3.1,.82),ran);float pup=1.-smoothstep(mix(.40,.27,ran),mix(.44,.31,ran),length(pq));
-  vec3 ir=iris*(.42+.75*fib*smoothstep(.2,.45,r)+.55*smoothstep(.82,.36,r));
-  ir=mix(ir,iris*vec3(1.35,1.15,.7),exp(-pow((r-mix(.50,.36,ran))/.07,2.))*.55);
-  vec3 c=mix(ir,vec3(.10,.065,.045)*(.6+.6*fib),smoothstep(.80,.92,r));
+  vec3 ir=iris*(.20+.42*fib*smoothstep(.2,.45,r)+.34*smoothstep(.82,.36,r));
+  ir=mix(ir,iris*vec3(1.35,1.15,.7),exp(-pow((r-mix(.50,.36,ran))/.07,2.))*.38);
+  vec3 c=mix(ir,vec3(.030,.020,.015)*(.6+.6*fib),smoothstep(.70,.84,r));
+  c*=1.-.72*smoothstep(.10,.72,o.z);
   c*=1.-.8*exp(-pow((r-.84)/.06,2.));
   c=mix(c,vec3(.004),o.x>0.?pup:0.);diffuseColor.rgb=c;`)
  }
@@ -61,13 +63,23 @@ function materialOjo(color,ranura){
 }
 const dientes=new T.MeshStandardMaterial({vertexColors:true,roughness:.4})
 dientes.onBeforeCompile=s=>{comun(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.66,.33,smoothstep(.02,.35,dot(vColor.rgb,vec3(.33))));')}
+// En los emplumados esas mismas piezas son también plumas sueltas: van mates, o de canto brillarían en blanco.
+const mates=new T.MeshStandardMaterial({vertexColors:true,roughness:.92})
+mates.onBeforeCompile=s=>{comun(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=.12;material.specularF90=.06;')}
 // Malla y texturas se comparten: una manada entera ocupa la memoria de un solo animal.
 const modelos=new Map()
+// Los modelos completos viajan comprimidos; los ligeros, tal cual.
+const infla=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+function desteje(b,o,c,A,w){
+ const a=new A(c),n=c/w,by=A.BYTES_PER_ELEMENT
+ for(let j=0;j<w;j++){const r=o+j*n*by;let p=0;for(let i=0;i<n;i++){let d=b[r+i];for(let k=1;k<by;k++)d|=b[r+k*n+i]<<8*k;p=p+d|0;a[i*w+j]=p}}
+ return a
+}
 async function modelo(id,aniso){
- const p=await traer(id),bin=bytes(p.bin),dv=new DataView(bin.buffer),n=dv.getUint32(0,true)
+ const p=await traer(id),crudo=await bytes(p.bin),bin=p.z?await infla(crudo):crudo,dv=new DataView(bin.buffer),n=dv.getUint32(0,true)
  const D=JSON.parse(new TextDecoder().decode(bin.subarray(4,4+n))),base=4+n
  const tipo={uint16:Uint16Array,int8:Int8Array,uint8:Uint8Array,uint32:Uint32Array}
- const lee=k=>{const [o,c,t]=D.buf[k];return new tipo[t](bin.buffer.slice(base+o,base+o+c*tipo[t].BYTES_PER_ELEMENT))}
+ const lee=k=>{const [o,c,t,w]=D.buf[k];return p.z?desteje(bin,base+o,c,tipo[t],w):new tipo[t](bin.buffer.slice(base+o,base+o+c*tipo[t].BYTES_PER_ELEMENT))}
  const posi=k=>{const a=lee(k),m=a.length/4,f=new Float32Array(m*3);for(let i=0;i<m;i++)for(let j=0;j<3;j++)f[i*3+j]=a[i*4+j]/65535*D.esc+D.min[j];return new T.BufferAttribute(f,3)}
  const g=new T.BufferGeometry()
  g.setAttribute('position',posi('pos'));g.setAttribute('normal',new T.BufferAttribute(lee('nor'),4,true));g.setAttribute('uv',new T.BufferAttribute(lee('uv'),2,true))
@@ -132,7 +144,37 @@ export async function animal(id,{aniso=8}={}){
   reflectedLight.indirectSpecular*=1.-.95*bocaM;reflectedLight.directSpecular*=1.-.86*bocaM;reflectedLight.indirectDiffuse+=diffuseColor.rgb*bocaM*vec3(.20,.10,.09);`)
  }
  const malla=new T.SkinnedMesh(g,piel);cuerpo.add(malla);malla.bind(esq);malla.frustumCulled=false;malla.castShadow=malla.receiveShadow=true
- const marfil=new T.SkinnedMesh(x,dientes);cuerpo.add(marfil);marfil.bind(esq);marfil.frustumCulled=false;marfil.castShadow=true
+ const marfil=new T.SkinnedMesh(x,D.extra.plumas?mates:dientes);cuerpo.add(marfil);marfil.bind(esq);marfil.frustumCulled=false;marfil.castShadow=true
+ // Plumón: capas delgadas sobre la piel, peinadas hacia la cola. Cada hebra termina a distinta altura, por eso se ve suave.
+ // Todas las capas salen en un solo dibujo. De lejos no se ven, así que no se dibujan.
+ let plumon=null
+ const plu=D.extra.plumas
+ if(plu){
+  if(!M.gp){
+   const n=g.attributes.position.count,a=new Float32Array(n),I=g.attributes.skinIndex.array,W=g.attributes.skinWeight.array
+   const sin_=D.huesos.map(([nm])=>(plu.pelonas||[]).some(p=>nm.startsWith(p))?0:nm==='cabeza'?.34:nm==='mandibula'?.12:/^cuello/.test(nm)?1.12:/^(musloI|musloD|brazo|antebrazo)/.test(nm)?.72:/^cola/.test(nm)?.86:1)
+   for(let i=0;i<n;i++){let s=0;for(let j=0;j<4;j++)s+=W[i*4+j]/255*sin_[I[i*4+j]];a[i]=s}
+   // El hocico va pelón: el plumón empieza detrás de los ojos.
+   const P=g.attributes.position.array,ox=D.ojo.p[0];for(let i=0;i<n;i++)if(P[i*3]>ox-.02*E)a[i]*=max(0,1-(P[i*3]-ox+.02*E)/(D.cabeza.e*.22))
+   const q=new T.InstancedBufferGeometry();q.index=g.index;for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setAttribute('aPlu',new T.BufferAttribute(a,1));M.gp=q
+  }
+  const gp=new T.InstancedBufferGeometry();gp.index=M.gp.index;for(const k in M.gp.attributes)gp.setAttribute(k,M.gp.attributes[k]);gp.instanceCount=8
+  const mp=new T.MeshStandardMaterial({map,roughness:.92,metalness:0}),UP={capas:{value:8},largoP:{value:plu.largo},densa:{value:plu.densa||(1/(plu.largo*.12+.0018))},puntaP:{value:new T.Color(plu.punta||'#fff')}}
+  mp.onBeforeCompile=s=>{comun(s);Object.assign(s.uniforms,U,UP,{pecho:{value:pecho},E:{value:E}})
+   s.vertexShader='uniform float capas,largoP,resp,E;uniform vec3 pecho,temblor;attribute float aPlu;varying float vCapa,vPlu;varying vec3 vRep;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vCapa=(float(gl_InstanceID)+1.)/capas;vPlu=aPlu;vRep=position;
+   {vec3 a=(position-pecho-vec3(.0,0.,-.35*E))/(vec3(1.15,.95,.95)*E);float w=exp(-dot(a,a));transformed+=objectNormal*w*resp*.030*E+temblor*w;
+   vec3 at=vec3(-1.,0.,-.22)-objectNormal*dot(objectNormal,vec3(-1.,0.,-.22));transformed+=(objectNormal*(.62-.22*vCapa)+at*vCapa*1.15)*largoP*aPlu*vCapa;}`)
+   s.fragmentShader='uniform float densa;uniform vec3 puntaP;varying float vCapa,vPlu;varying vec3 vRep;float hP(vec3 p){p=fract(p*.3183+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   if(vPlu<.04)discard;vec3 qP=vRep*densa;qP.x*=.24;qP.y+=sin(vRep.x*densa*.11)*.35;vec3 cP=floor(qP),fP=fract(qP)-.5;float hh=hP(cP);
+   if(vCapa>.28+.80*hh||length(fP.yz)>.66*(1.-vCapa*.62))discard;
+   #include <map_fragment>
+   diffuseColor.rgb*=mix(.46,1.18,vCapa)*(.80+.36*hP(cP+7.3));diffuseColor.rgb=mix(diffuseColor.rgb,puntaP,.16*vCapa);`)}
+  const o=new T.SkinnedMesh(gp,mp);cuerpo.add(o);o.bind(esq);o.frustumCulled=false;o.receiveShadow=true;plumon={o,U:UP,gp,mp}
+ }
+ // Cuántas capas de plumón se dibujan: 0 de lejos, unas pocas en el valle y todas en la vista de cerca.
+ const capas=n=>{if(!plumon||plumon.n===n)return;plumon.n=n;plumon.o.visible=n>0;plumon.gp.instanceCount=max(1,n);plumon.U.capas.value=max(1,n)}
+ capas(id.endsWith('~')?6:16)
  // ojos y párpados
  const ojos=[],{ojo}=D,pm=new T.MeshStandardMaterial({color:new T.Color().fromArray(ojo.parpado),roughness:.62})
  pm.onBeforeCompile=s=>{comun(s);s.uniforms.fina={value:detalle()};s.fragmentShader='uniform sampler2D fina;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 fp=texture2D(fina,vUv*vec2(1.7,.9)).xyz;diffuseColor.rgb*=.45+.9*fp.z;')};pm.defines={USE_UV:''}
@@ -204,7 +246,7 @@ export async function animal(id,{aniso=8}={}){
   }
  }
  const suelta=1/sqrt(E)
- function mueve(dt,{fase=0,mov=1,ruge=0,come=0,giro=0}={}){
+ function mueve(dt,{fase=0,mov=1,ruge=0,come=0,giro=0,masca=0}={}){
   const h=min(dt,.05);est.t+=h;est.giro=mix(est.giro,giro,1-exp(-h*3));const gi=est.giro;const t=est.t,F=fase*TAU
   const bal=(D.cuad?.035:.055)*mov,golpe=cos(F*2+(D.cuad?.4:.9))
   // pelvis: sube, baja, gira y traslada el peso a la pata que apoya
@@ -231,7 +273,7 @@ export async function animal(id,{aniso=8}={}){
   })
   colas.forEach((b,i)=>{eu.set(0,rc[i].p,rc[i].y,'ZYX');b.quaternion.setFromEuler(eu)})
   // mandíbula: cerrada en reposo; el modelo está esculpido con la boca entreabierta
-  const jadeo=D.extra.jadeo??.10,abre=ruge>.02?mix(D.abertura*jadeo,D.abertura*(D.extra.ruge??1.75),min(1,ruge*1.15)):D.abertura*(jadeo+.05*sin(t*1.9))+(come?max(0,sin(t*7))*D.abertura*.7*come:0)
+  const jadeo=D.extra.jadeo??.10,abre=ruge>.02?mix(D.abertura*jadeo,D.abertura*(D.extra.ruge??1.75),min(1,ruge*1.15)):D.abertura*(jadeo+.05*sin(t*1.9))+(come||masca?max(0,sin(t*7))*D.abertura*.7*max(come,masca):0)
   est.abre=mix(est.abre,abre,1-exp(-h*9));H.mandibula.quaternion.setFromAxisAngle(Y,est.abre-D.abertura)
   U.resp.value=(.5+.5*sin(t*(1.25+mov*.55)*suelta*1.15))*(1+mov*.35)+ruge*.9;U.voz.value=ruge*(.6+.4*sin(t*41))+max(0,sin(t*.9)-.93)*4
   // brazos cortos
@@ -249,7 +291,7 @@ export async function animal(id,{aniso=8}={}){
   est.parp=max(0,est.parp-h*5.2);const c=sin(PI*min(1,est.parp))
   const sx=(((t*.7|0)*37)%7-3)*.035+est.mx*.12
   for(const e of ojos){
-   const cierre=max(c,ruge*.30);parpado(e.sup,-PI/2+0);e.sup.rotation.set(0,-(.36-.62*cierre),0);e.inf.rotation.set(PI,-(.60-.50*cierre),0)
+   const cierre=max(c,ruge*.30);parpado(e.sup,-PI/2+0);e.sup.rotation.set(0,-(.13-.39*cierre),0);e.inf.rotation.set(PI,-(.42-.32*cierre),0)
    e.globo.rotation.set(0,gy*.12,sx*e.s*0+sx)
   }
  }
@@ -261,8 +303,8 @@ export async function animal(id,{aniso=8}={}){
   est.vj-=1.1*fuerza
  }
  mueve(.016,{fase:.1,mov:0});mueve(.016,{fase:.1,mov:0})
- return {id,raiz,cuerpo,malla,marfil,ojos,piel,D,H,R0,E,alto,paso:paso/apoyo,pisadas,est,mueve,toca,capsulas,azota(f=1){est.azote=f},
+ return {id,raiz,cuerpo,capas,malla,marfil,ojos,piel,D,H,R0,E,alto,paso:paso/apoyo,pisadas,est,mueve,toca,capsulas,azota(f=1){est.azote=f},
   mira(v){est.mira=v},cabeza:(o=V())=>H.cabeza.getWorldPosition(o),
   punto(hueso,q,o=V()){return o.set(...q).sub(R0[hueso]).applyMatrix4(H[hueso].matrixWorld)},
-  libera(){piel.dispose();pm.dispose();if(--ficha.usos>0)return;for(const q of[g,x,map,normalMap,orm])q.dispose();for(const q of[map,normalMap,orm])q.image.close?.();modelos.delete(id);paquetes.delete(id)}}
+  libera(){piel.dispose();pm.dispose();plumon?.mp.dispose();if(--ficha.usos>0)return;for(const q of[g,x,map,normalMap,orm])q.dispose();for(const q of[map,normalMap,orm])q.image.close?.();modelos.delete(id);paquetes.delete(id)}}
 }

@@ -72,17 +72,20 @@ a.site:hover{color:var(--gold)}
 .dockNote,.between,.labTop,.sheetTitle,.catalogTools,.fileEnd{justify-content:space-between}
 .dockNote{color:#c5d7cc;letter-spacing:.144em;margin-bottom:12px}
 .textBtn,.fileEnd a,article a{color:var(--gold);font-size:13px;letter-spacing:0;font-weight:600;text-transform:none;gap:5px}
-.geoScale{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.geoScale{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .periodBtn,.mini{display:flex;flex-direction:column;height:clamp(71px,9.3dvh,99px);gap:3px;border:1px solid transparent;border-radius:11px}
 .periodBtn{position:relative;background:#ffffff08;font-size:15px;gap:1px}
 .periodBtn small{color:#cbdbd0;font-size:12px;font-weight:420}
 .periodBtn:first-child{--current:#edaf78}
 .periodBtn:nth-child(2){--current:var(--mint)}
-.periodBtn:nth-child(3){--current:var(--gold)}
+.periodBtn:nth-child(3){--current:#9fd0ea}
+.periodBtn:nth-child(4){--current:var(--gold)}
+.periodBtn b{line-height:1.12}.periodBtn b span{display:block;font-size:.84em;font-weight:560}
+.eraName em{font-style:normal;font-size:.52em;letter-spacing:-.01em;opacity:.94}
 .periodBtn:before{content:'';position:absolute;top:-1px;width:100%;height:3px;background:var(--current);border-radius:9px;opacity:.56}
 .periodBtn[aria-pressed=true]{color:var(--current);background:color-mix(in srgb,var(--current) 15%,transparent)}
 .periodBtn[aria-pressed=true]:before{opacity:1;box-shadow:0 1px 15px color-mix(in srgb,var(--current) 22%,transparent)}
-#strip{position:relative;display:flex;gap:8px;overflow:auto;scrollbar-width:none;flex:1}
+#strip{position:relative;display:flex;gap:8px;overflow:auto;scrollbar-width:none;flex:1;--i:0px;--d:0px;-webkit-mask-image:linear-gradient(90deg,#0000,#000 var(--i),#000 calc(100% - var(--d)),#0000);mask-image:linear-gradient(90deg,#0000,#000 var(--i),#000 calc(100% - var(--d)),#0000)}
 .row{gap:11px}
 .row>.circle{width:31px;height:31px}
 .mini{flex:1;min-width:89px;max-width:31%;padding:4px 3px 6px;background:radial-gradient(ellipse at top,#33483f87,#ffffff06);border-color:#e0fff218;font-size:11px;overflow:hidden}
@@ -175,16 +178,21 @@ article p{margin:14px 0}
 .options{gap:17px}
 .options label{flex:1;font-size:13px;color:var(--mist);min-width:0}
 select{width:100%;margin-top:5px;color:var(--cream);font-weight:600;background:#0e211d;border-radius:13px;border:1px solid var(--wire);padding:11px 15px;font-size:16px}
-.measure{--label:clamp(92px,14vw,162px);margin:21px 0 36px;position:relative;z-index:0}
-.cmpBar{display:grid;grid-template-columns:var(--label) 1fr;align-items:center;min-height:69px}
-.cmpBar img{width:88%;max-height:102px;object-fit:contain}
-.cmpBar i{height:13px;background:var(--mint);display:block;margin-top:8px;border-radius:0 5px 5px 0}
-.cmpBar:nth-child(2) i{background:var(--gold)}
-.cmpBar:nth-child(3) i{background:#eee2bf}
-.human{display:grid;place-content:center}
-.ruler{position:absolute;inset:0 0 0 var(--label);display:flex;justify-content:space-between;pointer-events:none;z-index:-1;border-bottom:1px solid var(--wire)}
-.ruler span{position:relative;display:flex;align-items:end;width:0;justify-content:center;font-size:12px;color:#bfcbc4;white-space:nowrap;top:24px}
-.ruler span:before{content:'';position:absolute;width:1px;top:-24px;bottom:19px;background:#edfff116}
+/* Comparar: --k es cuánto mide un metro en pantalla. Cabe a lo ancho y a lo alto, y es igual para todos. */
+#overlay .scroll{container-type:inline-size}
+.escala{--k:min(100cqw / var(--fila),40dvh / var(--alto));display:flex;align-items:flex-end;justify-content:center;gap:4cqw;margin:26px 0 22px;padding-top:12px}
+.puesto{display:flex;flex-direction:column;align-items:center;flex:none;min-width:0;gap:0;border-radius:12px;text-align:center}
+.puesto b{font-size:15px;margin-top:10px;white-space:nowrap}.puesto small{font-size:13px;color:#cbdbd0}
+.figura{display:block;width:calc(var(--k)*var(--w));height:calc(var(--k)*var(--h));position:relative}
+.figura:after{content:'';position:absolute;left:-14%;right:-14%;bottom:-3px;height:7px;border-radius:50%;background:#06120fb0;filter:blur(3px);z-index:-1}
+.figura img,.figura svg{display:block;width:100%;height:100%}
+.gente{color:#eee2bf;fill:currentColor}
+#overlay .tabs{margin-bottom:16px}
+.puesto:has(.gente) b{font-size:13px}
+.desfile{--k:max(13px,min(27px,3.6dvh));display:flex;align-items:flex-end;gap:26px;overflow-x:auto;margin:20px -4px 20px;padding:12px 4px 16px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;isolation:isolate}
+.desfile .puesto{padding:8px 6px 10px}
+button.puesto:hover{background:#dcffeb12}
+.escala{isolation:isolate}
 .qgrid{display:grid;grid-template-columns:40% 1fr;gap:5%;align-items:center;padding:30px 0}
 .qgrid>div:first-child,.finish{text-align:center}
 .qgrid img{display:block;width:100%;margin-bottom:12px}
@@ -322,8 +330,8 @@ summary{color:var(--gold)}
  .options{gap:8px}
  .options label{font-size:12px}
  select{font-size:14px;padding:8px 5px}
- .measure{--label:21%;font-size:13px}
- .ruler span{font-size:10px}
+ .escala{--k:min(100cqw / var(--col),46dvh / var(--suma));flex-direction:column;align-items:center;gap:16px}
+ .escala .puesto:nth-child(2){flex-direction:row;gap:8px;align-items:flex-end}.escala .puesto:nth-child(2) b{margin:0}
  .qgrid{display:block;padding:16px 0 0}
  .qgrid img{height:128px;object-fit:contain;margin:0}
  .qgrid .eyebrow{margin-top:16px}

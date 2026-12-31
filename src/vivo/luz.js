@@ -45,7 +45,7 @@ function copaTex(){
 }
 clima.copa.value=copaTex()
 const CIELO=`
-uniform vec3 sol,luna;uniform float t,noche,lluvia,era,corre;
+uniform vec3 sol,luna;uniform vec4 fugaz;uniform float t,noche,lluvia,era,corre;
 float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
@@ -62,11 +62,24 @@ vec3 cupula(vec3 d){
  return c;}
 vec3 cielo(vec3 d){
  vec3 c=cupula(d);float n=smoothstep(.3,1.,noche);
- if(d.y>.0&&n>.01){vec2 q=vec2(atan(d.x,d.z)*2.4,d.y*3.2)*30.;vec2 i=floor(q);float b=hs(i),r=length(fract(q)-.5-.3*(vec2(hs(i+3.1),hs(i+7.7))-.5));
-  float via=smoothstep(.55,.9,fb3(vec2(d.x*2.+d.y*3.,d.z*2.)*1.5))*.06;
-  c+=n*(1.-lluvia)*(vec3(.8,.9,1.)*smoothstep(.93,1.,b)*exp(-r*r*70.)*(1.6+sin(t*2.+b*90.))*smoothstep(0.,.2,d.y)+vec3(.35,.42,.7)*via);
-  float m=dot(d,luna);if(m>.9985){vec3 u=normalize(cross(luna,vec3(0,1,0))),w=cross(u,luna);vec2 k=vec2(dot(d,u),dot(d,w))/.0475;float rr=dot(k,k);if(rr<1.){float cr=fb(k*2.3+4.);c=vec3(1.,.97,.88)*(.55+.9*smoothstep(.30,.62,cr))*(1.-.35*rr)*2.2*n*(1.-lluvia*.9);}}
-  c+=n*(1.-lluvia*.8)*vec3(.35,.48,.75)*(.22*pow(max(m,0.),30.)+.5*pow(max(m,0.),400.));}
+ if(d.y>.0&&n>.01){
+  // Dos capas de estrellas: pocas grandes y de color, muchas pequeñas. Se apagan junto al horizonte y cerca de la luna.
+  float lj=smoothstep(.0,.24,d.y)*(1.-.75*pow(max(dot(d,luna),0.),14.));vec3 es=vec3(0.);
+  // Cada estrella vive en una celda del espacio, no en un mapa plano: por eso sale redonda en todo el cielo.
+  for(int k=0;k<2;k++){float K=k==0?24.:62.;vec3 i=floor(d*K);vec2 h2=i.xy+i.z*vec2(17.13,31.7)+float(k)*7.7;float b=hs(h2),b2=hs(h2+9.1);
+   if(b>(k==0?.62:.40)){vec3 e=normalize(i+.5+.6*(vec3(hs(h2+3.1),hs(h2+7.7),hs(h2+5.3))-.5));if(floor(e*K)==i){vec3 g=(d-e)*K;float gr=k==0?.62+.75*b2*b2:1.;
+   vec3 tn=mix(vec3(.70,.82,1.),vec3(1.,.84,.62),smoothstep(.45,1.,b2));
+   es+=tn*pow(smoothstep(k==0?.62:.40,1.,b),k==0?1.7:2.4)*exp(-dot(g,g)*(k==0?720.:210.)/gr)*(k==0?3.4:1.05)*(.88+.12*sin(t*(.6+b2)+b*90.));}}}
+  // La Vía Láctea: una banda inclinada con nubes y grietas de polvo.
+  float ej=dot(d,vec3(.50,.36,-.79));float bn=exp(-ej*ej*9.);vec2 mp=vec2(atan(d.y+.2*d.x,dot(d,vec3(.8,0.,.6))),ej)*vec2(2.2,3.4);float nb=fb(mp*1.7+4.),po=fb3(mp*vec2(2.6,5.)+11.);
+  vec3 via=mix(vec3(.16,.21,.42),vec3(.62,.50,.46),smoothstep(.45,.8,nb)*exp(-ej*ej*30.))*bn*smoothstep(.28,.82,nb)*(1.-.72*smoothstep(.46,.68,po)*exp(-ej*ej*40.));
+  es=es*(1.+1.3*bn)+via*.20;
+  if(fugaz.w>0.){vec3 f0=normalize(vec3(sin(fugaz.x),fugaz.y,cos(fugaz.x))),fd=normalize(cross(f0,vec3(.3,1.,.2)));vec3 fp=normalize(f0+fd*fugaz.z*.62);float al=dot(d-fp,fd),la=length((d-fp)-fd*al);es+=vec3(.85,.93,1.)*5.*fugaz.w*exp(-la*la*4.2e5)*smoothstep(-.17,0.,al)*step(al,.002)*step(0.,dot(d,f0));}
+  c+=n*(1.-lluvia)*es*lj;
+  float m=dot(d,luna);if(m>.9985){vec3 u=normalize(cross(luna,vec3(0,1,0))),w=cross(u,luna);vec2 k=vec2(dot(d,u),dot(d,w))/.0475;float rr=dot(k,k);if(rr<1.){// Mares oscuros, tierras claras y unos cuantos cráteres con su borde.
+   float cr=fb(k*1.5+4.),ma=smoothstep(.40,.60,cr),bo=0.;for(int j=0;j<5;j++){vec2 o=vec2(hs(vec2(float(j),2.7)),hs(vec2(4.1,float(j))))*1.3-.65;float q=length(k-o)/(.07+.10*hs(o+3.));bo+=exp(-pow((q-1.)*4.,2.))*.16-.10*smoothstep(1.,.5,q);}
+   vec3 su=vec3(1.,.965,.88)*(.30+.62*ma+.20*(fb3(k*9.)-.4)+bo)*sqrt(max(0.,1.-rr*.80));c=mix(c,su*.92*n*(1.-lluvia*.9),smoothstep(1.,.955,rr));}}
+  c+=n*(1.-lluvia*.8)*vec3(.35,.48,.75)*(.10*pow(max(m,0.),26.)+.26*pow(max(m,0.),420.));}
  if(d.y>.015){vec2 p=d.xz/(d.y+.16)*1.25+vec2(t*.010+corre*.003,t*.003);float w=fb3(p*.7+3.);float q=fb(p+w*.9),cob=mix(.52,.22,lluvia);
   float den=smoothstep(cob,cob+.30,q);if(den>.002){vec3 lz=mix(sol,luna,n);float q2=fb(p+w*.9+lz.xz*.22);float ab=clamp(.55+(q-q2)*2.8,0.,1.);
    vec3 cl=mix(vec3(.50,.57,.66),vec3(1.25,1.14,.98),ab);cl=mix(cl,mix(vec3(.17,.20,.23),vec3(.44,.48,.50),ab),lluvia);float o=1.-abs(noche*2.-1.);cl=mix(cl,cl*vec3(1.1,.62,.45),o*.7);cl=mix(cl,vec3(.020,.032,.058)+ab*vec3(.055,.075,.11),n);
@@ -75,7 +88,7 @@ vec3 cielo(vec3 d){
  return c;}
 `
 export function cielo(){
- const u={sol:{value:V(0,1,0)},luna:{value:V(0,1,0)},t:clima.tiempo,noche:clima.noche,lluvia:{value:0},era:{value:1},corre:{value:0},inv:{value:new T.Matrix4()},cam:{value:new T.Matrix4()},rel:{value:0}}
+ const u={sol:{value:V(0,1,0)},luna:{value:V(0,1,0)},t:clima.tiempo,noche:clima.noche,lluvia:{value:0},era:{value:1},corre:{value:0},inv:{value:new T.Matrix4()},cam:{value:new T.Matrix4()},rel:{value:0},fugaz:{value:new T.Vector4()}}
  // El cielo se pinta al final y al fondo: lo que tapan los árboles no se calcula.
  const m=new T.ShaderMaterial({uniforms:u,depthWrite:false,vertexShader:'varying vec3 d;uniform mat4 inv,cam;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=mat3(cam)*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}',
  fragmentShader:'varying vec3 d;'+CIELO+`

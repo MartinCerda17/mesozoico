@@ -89,7 +89,10 @@ if 'costillas' in A.__dict__ or A.id: # costillas apenas insinuadas
 v=v+N*des[:,None];me.vertices.foreach_set('co',v.ravel());me.update();N=normales(me);reloj('pliegues')
 # ---------- color base por vértice ----------
 if CU:pier=pier|braz;braz=braz&False
-K=A.color;c0,c1,c2,c3=[hexa(K[k])for k in('base','lomo','vientre','acento')]
+K=A.color;viv=K.get('viveza',1.)
+def vivo(c,l,s_): # l: claridad, s_: saturación
+    m_=c@np.array([.25,.6,.15],F);return np.clip(m_+(c-m_)*(1+(s_-1)*viv),.004,.95)*(1+(l-1)*viv)
+c0,c1,c2,c3=[vivo(hexa(K[k]),*z)for k,z in(('base',(1.04,1.28)),('lomo',(.62,1.25)),('vientre',(1.30,1.12)),('acento',(1.12,1.22)))]
 n1=fbm(v*.9/ESC+3,4);n2=fbm(v*3.4/ESC+9,4);n3=fbm(v*11/ESC+5,3)
 alto=np.where(pier,np.clip((q[:,2]-hu['tobillo'][2])/(hu['cadera'][2]-hu['tobillo'][2]),0,1)*1.1-.35,np.where(braz,.25,cosa))
 suave=ss(I['D'][:,0]-(np.minimum(I['D'][:,1],I['D'][:,2]) if CU else I['D'][:,1]),-.26*ESC,.26*ESC)
@@ -101,8 +104,8 @@ lin=lambda a,b,t:a+(b-a)*t[:,None]
 sh=ss(I['D'][:,0]-np.minimum(I['D'][:,3],I['D'][:,4]),-.16*ESC,.16*ESC) # cabeza y cuello se funden sin línea
 alto=np.where(esq|cab|man,cose*(1-sh)+np.clip((I['cab'][:,2]-.12)*3.4,-1,1)*sh,alto)
 C=np.repeat(c0[None],len(v),0)*(0.80+.42*n2)[:,None]
-C=lin(C,c1,ss(alto+.75*(n1-.5)+.3*(n2-.5),.12,.92)*.88)
-C=lin(C,c2,ss(-(alto+.55*(n1-.5)),.02,.75)*.80*(1-.75*np.where(braz,1,suave*(esq|pier))))
+C=lin(C,c1,ss(alto+.75*(n1-.5)+.3*(n2-.5),.05,.86)*.92)
+C=lin(C,c2,ss(-(alto+.62*(n1-.5)+.18*(n3-.5)),-.02,.62)*.92*(1-.70*np.where(braz,1,suave*(esq|pier))))
 ae=I['guia'][0][0];pat=K.get('patron','tigre');fz=K.get('fuerza',.6)
 if pat=='tigre':
     s=np.sin(ae*2*np.pi/(K.get('paso',.62)*ESC)+n1*7+np.abs(I['guia'][0][1])*K.get('sesgo',.9))+1.1*(n2-.5)+1.0*(n3-.5)
@@ -112,7 +115,10 @@ elif pat=='manchas':
 elif pat=='bandas':
     s=np.sin(ae*2*np.pi/(K.get('paso',1.1)*ESC)+n1*3.4)+.7*(n2-.5);m=ss(s,.0,.5)*ss(np.where(pier,altp,cose),-.6,.1)*np.where(cab|man|braz,0,1)
 else: m=ss(n1,.5,.75)*.6
-C=lin(C,c1*.62,m*fz)
+C=lin(C,c1*.55,m*fz);C=lin(C,c0*1.18+c3*.05,np.clip(4*m*(1-m),0,1)*(1-m)*fz*.55)
+# motas claras sueltas en hombros y flancos, y un tinte del acento en garganta y cola
+mo=ss(fbm(v*9.5/ESC+53,2),.63,.70)*np.where(esq|pier,ss(cose,-.25,.25)*(1-ss(cose,.72,.95)),0)*(1-sh);C=lin(C,c2*.92,mo*K.get('motas',.34))
+C=lin(C,c3*.72,cuello*ss(-cosa,.35,.95)*.42*K.get('garganta',.8)*(.5+n2))
 if 'luz' in K: # franja clara lateral
     C=lin(C,hexa(K['luz']),np.exp(-((cose-.05-(n1-.5)*.5)/.16)**2)*esq*.55)
 H=A.cabeza;co=I['cab'];ojo=np.asarray(A.ojo)
@@ -255,10 +261,13 @@ bp=nodo('ShaderNodeBump');bp.inputs['Strength'].default_value=1;bp.inputs['Dista
 # color final
 cav=mat('MULTIPLY',mat('SUBTRACT',1,esc_),sup)
 rn1=nodo('ShaderNodeSeparateColor');lk(o1['Color'],rn1.inputs[0])
-br=mat('MULTIPLY',mat('SUBTRACT',1.0,mat('MULTIPLY',cav,.50)),mat('ADD',.80,mat('MULTIPLY',rn1.outputs[1],.36)))
+punta=nodo('ShaderNodeNewGeometry').outputs['Pointiness'];filo=rampa(punta,.500,.560);hondo=rampa(punta,.500,.435)
+br=mat('MULTIPLY',mat('SUBTRACT',1.0,mat('MULTIPLY',cav,.50)),mat('ADD',.74,mat('MULTIPLY',rn1.outputs[1],.52)))
 br=mat('MULTIPLY',br,mat('SUBTRACT',1,mat('MULTIPLY',mat('MULTIPLY',fino,arrf),.42)))
-br=mat('MULTIPLY',br,mat('ADD',.72,mat('MULTIPLY',grano,.56)));br=mat('ADD',br,mat('MULTIPLY',tub,.16))
+br=mat('MULTIPLY',br,mat('ADD',.72,mat('MULTIPLY',grano,.56)));br=mat('ADD',br,mat('MULTIPLY',tub,.26));br=mat('MULTIPLY',br,mat('ADD',1,mat('SUBTRACT',mat('MULTIPLY',filo,.42),mat('MULTIPLY',hondo,.55))))
 cl=nodo('ShaderNodeVectorMath',operation='SCALE');lk(nodo('ShaderNodeAttribute',attribute_name='col').outputs['Color'],cl.inputs[0]);lk(br,cl.inputs['Scale'])
+tn_=nodo('ShaderNodeCombineColor');d_=mat('MULTIPLY',mat('SUBTRACT',rn1.outputs[0],.5),sup);lk(mat('ADD',1,mat('MULTIPLY',d_,.24)),tn_.inputs[0]);tn_.inputs[1].default_value=1;lk(mat('SUBTRACT',1,mat('MULTIPLY',d_,.30)),tn_.inputs[2])
+tm_=nodo('ShaderNodeVectorMath',operation='MULTIPLY');lk(cl.outputs[0],tm_.inputs[0]);lk(tn_.outputs[0],tm_.inputs[1]);cl=tm_
 rug=mat('ADD',mat('MULTIPLY',cav,.20),mat('ADD',.50,mat('MULTIPLY',grano,.26)));rug=mat('SUBTRACT',rug,mat('MULTIPLY',boca,.24))
 em=nodo('ShaderNodeEmission');dif=nodo('ShaderNodeBsdfDiffuse');lk(bp.outputs[0],dif.inputs['Normal']);sal=nodo('ShaderNodeOutputMaterial')
 me.materials.append(mt)
@@ -283,7 +292,7 @@ h2=ru[...,0]<.02;ru[h2]=.62;ao[h2]=.30;bo[h2]=1.
 np_x=np.empty(TEX*TEX*4,F);inor.pixels.foreach_get(np_x);np_x=np_x.reshape(TEX,TEX,4);np_x[np_x[...,:3].sum(2)<.3,:3]=(.5,.5,1.);inor.pixels.foreach_set(np_x.ravel())
 orm=bpy.data.images.new('orm',TEX//2,TEX//2,is_data=True);orm.colorspace_settings.name='Non-Color';o_=np.ones_like(ao);o_[...,0]=ao[...,0];o_[...,1]=ru[...,0];o_[...,2]=bo[...,0];orm.pixels.foreach_set(o_.ravel())
 s_=S.render.image_settings;s_.file_format='WEBP';s_.color_mode='RGB';S.view_settings.view_transform='Raw' if 'Raw' in [i.identifier for i in S.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
-for im,n,qz in((icol,'color',84),(inor,'normal',80),(orm,'orm',80)):
+for im,n,qz in((icol,'color',84),(inor,'normal',70),(orm,'orm',80)):
     im.file_format='WEBP';im.filepath_raw=f'{SAL}/{ident}-{n}.webp';im.save(filepath=f'{SAL}/{ident}-{n}.webp',quality=qz) if 'quality' in im.bl_rna.functions['save'].parameters else im.save()
 # ---------- esqueleto y pesos ----------
 B=[];ix={}
@@ -350,7 +359,26 @@ def tubo(pts,radios,col,hues,seg=10,apl=1.,lat=None):
     if (e1*md).sum()<0:F_=F_[:,::-1]
     XV.append(R_);XN.append(np.array(Nn));XC.append(np.repeat(np.asarray(col,float),seg,0));XB.append(np.full(len(R_),ix[hues]));XF.append(F_+nx);nx+=len(R_)
 marf,marb,ner=hexa('#d9c9a0'),hexa('#8a6a3c'),hexa(K.get('garra','#2a221c'))
+def pluma(a0,d0,g0,l_,w_,cur,cb_,cp_,hues):
+    global nx
+    d0=d0/np.linalg.norm(d0);g0=g0-d0*(g0@d0);g0=g0/max(np.linalg.norm(g0),1e-6);lt=np.cross(d0,g0);m_=7;R_=[];N_=[];C_=[];F_=[]
+    for i_ in range(m_):
+        u=i_/(m_-1);c_=a0+d0*l_*u-g0*cur*l_*u*u;an=w_*(np.sin(np.pi*min(1,.16+u*.92))**.55 if u<1 else 0.02);co_=(cb_*(1-ss(u,.45,.95))+cp_*ss(u,.45,.95))
+        for j_,(q_,h_) in enumerate(((-1,-.10),(0,.07),(1,-.10))):
+            R_.append(c_+lt*an*q_+g0*w_*h_);n_=g0+lt*q_*.35;N_.append(n_/np.linalg.norm(n_));C_.append(co_*(.62 if j_==1 else 1.)*(1.+.10*(i_%2)))
+    for i_ in range(m_-1):
+        for j_ in (0,1):
+            a_=i_*3+j_;F_+=[[a_,a_+1,a_+3],[a_+1,a_+4,a_+3]]
+    R_,N_,C_,F_=np.array(R_),np.array(N_),np.clip(np.array(C_),0,1),np.array(F_);k_=len(R_)
+    e_=np.cross(R_[F_[0,1]]-R_[F_[0,0]],R_[F_[0,2]]-R_[F_[0,0]])@N_[0]
+    if e_<0:F_=F_[:,::-1]
+    XV.append(np.concatenate([R_,R_-g0*w_*.03]));XN.append(np.concatenate([N_,-N_]));XC.append(np.concatenate([C_,C_*.8]));XB.append(np.full(k_*2,ix[hues]));XF.append(np.concatenate([F_+nx,F_[:,::-1]+nx+k_]));nx+=k_*2
 for X in A.extra:
+    if X['t']=='pluma':
+        for sg,L in(((1,'I'),(-1,'D')) if X.get('lados',2)==2 else ((1,''),)):
+            e_=np.array([1,sg,1.]);h_=X['hueso'];cs=[vivo(hexa(z_),1.,1.15) for z_ in X['col']]
+            pluma(np.array(X['a'],float)*e_,np.array(X['d'],float)*e_,np.array(X.get('g',[0,0,1]),float)*e_,X['l'],X['w'],X.get('curva',.1),cs[0],cs[-1],h_ if h_ in ix else h_+L)
+        continue
     if X['t']=='lengua':
         m=X['m'];P_=[m.p(p_[0],0,p_[1]) for p_ in X['pts']];
         for i_ in (0,):

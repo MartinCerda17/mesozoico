@@ -150,9 +150,8 @@ export function bosque(S, R, { px = 128 } = {}) {
   function reparte(camara, sombra, foco) {
     camara.updateMatrixWorld()
     F.setFromProjectionMatrix(PV.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse))
-    const ox = camara.position.x,
-      oy = camara.position.y,
-      oz = camara.position.z
+    // La distancia se mide desde el mismo ojo que usa el sombreador: si cada uno midiera desde otro lado, la planta se borraría.
+    const { x: ox, y: oy, z: oz } = aire.ojo.value
     visibles = 0
     const fx = foco ? foco.x - ox : 0,
       fy = foco ? foco.y - oy : 0,

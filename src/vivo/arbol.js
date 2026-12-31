@@ -81,7 +81,8 @@ function copa(sp, r) {
         inc = abre * RAD * mezcla(0.7, 1.15, r()),
         l = (y0 - corte) * mezcla(0.95, 1.35, r()) + paso * 2,
         k = max(3, round(l / paso))
-      let u = ult
+      // Con `pie`, cada vara sale del suelo un poco aparte: así se ve un arbusto y no un arbolito.
+      let u = c.horqueta.pie ? nodo(suma(N[ult], [cos(a), 0, sin(a)], c.horqueta.pie * mezcla(0.6, 1.2, r())), ult) : ult
       for (let j = 1; j <= k; j++) {
         const t = j / k,
           w = inc * (1 - 0.45 * t)
@@ -363,6 +364,48 @@ function roseta(sp, r) {
   return { tallos: lista, brotes: [], frondas }
 }
 
+// ---------- Varas: muchos tallos que salen del suelo (ocotillo, bambú, rosal) ----------
+function varas(sp, r) {
+  const q = sp.varas,
+    R = sp.tronco.radio,
+    lista = []
+  for (let i = 0; i < q.n; i++) {
+    const k = sqrt((i + 0.5) / q.n),
+      az = i * DORADO + (r() - 0.5) * 0.5,
+      inc = (q.abre ?? 20) * RAD * mezcla(0.35, 1.1, k) + (r() - 0.5) * 0.08,
+      L = sp.alto * mezcla(q.corta ?? 0.75, 1, r()),
+      m = q.tramos ?? 9,
+      pts = [],
+      ss = []
+    let p = [cos(az) * (q.radio ?? 0.1) * k, 0, sin(az) * (q.radio ?? 0.1) * k],
+      giro = az
+    for (let j = 0; j <= m; j++) {
+      const t = j / m
+      if (j) {
+        const w = inc + (q.arco ?? 0) * t * t
+        giro += (r() - 0.5) * (q.tuerce ?? 0.25)
+        p = suma(p, [cos(giro) * sin(w), cos(w), sin(giro) * sin(w)], L / m)
+      }
+      pts.push([...p, R * mezcla(1, q.punta ?? 0.4, t) * mezcla(0.85, 1.1, (i * 0.37) % 1)])
+      ss.push(L * t)
+    }
+    lista.push({ p: pts, s: ss, nivel: 0 })
+    for (let j = 0; j < (q.ramas ?? 0); j++) {
+      const t = mezcla(q.desde ?? 0.3, 0.97, (j + r() * 0.7) / q.ramas),
+        x = min(m - 0.001, t * m),
+        a = pts[floor(x)],
+        b = pts[floor(x) + 1],
+        o = [0, 1, 2].map((c) => mezcla(a[c], b[c], x % 1)),
+        g = j * DORADO + az,
+        w = (q.lado ?? 50) * RAD,
+        l = sp.alto * (q.largo ?? 0.16) * mezcla(1, 0.45, (t - (q.desde ?? 0.3)) / 0.7) * mezcla(0.8, 1.2, r()),
+        en = (c) => [...suma(suma(o, [cos(g) * sin(w), cos(w), sin(g) * sin(w)], l * c), [0, 1, 0], -(q.pende ?? 0) * l * c * c), mezcla(a[3] * 0.4, 0.003, c)]
+      lista.push({ p: [0, 0.33, 0.66, 1].map(en), s: [0, 0.33, 0.66, 1].map((c) => L * t + l * c), nivel: 1 })
+    }
+  }
+  return { tallos: lista, brotes: brotesDe(lista, sp, r) }
+}
+
 // ---------- Matas: pastos, colas de caballo, flores de campo, cultivos ----------
 function mata(sp, r) {
   const q = sp.mata,
@@ -406,7 +449,7 @@ function leno(sp, r) {
 function florea(E, sp, r) {
   const q = sp.flores,
     sale = []
-  const pon = (p, n, s, k = 1) => sale.push({ p, n: unidad(n), t: q.talla * k * mezcla(0.8, 1.15, r()), s, az: r() })
+  const pon = (p, n, s, k = 1, az = r()) => sale.push({ p, n: unidad(n), t: q.talla * k * mezcla(0.8, 1.15, r()), s, az })
   if (q.flota) {
     // Plantas flotantes: platos sobre el agua.
     for (let i = 0; i < q.n; i++) {
@@ -415,7 +458,7 @@ function florea(E, sp, r) {
       pon([cos(a) * d, (q.sube ?? 0.03) + 0.012 * r(), sin(a) * d], [(r() - 0.5) * 0.12, 1, (r() - 0.5) * 0.12], 0)
     }
   } else if (E.pies) {
-    for (const f of E.pies) if (r() < (q.n ?? 1)) pon(suma(f.p, f.d, f.h * (q.alto ?? 0.97)), suma(suma(f.d, [cos(f.giro), 0, sin(f.giro)], q.lado ?? 0.3), [0, 1, 0], q.arriba ?? 0.2), 0)
+    for (const f of E.pies) if (r() < (q.n ?? 1)) pon(suma(f.p, f.d, f.h * (q.alto ?? 0.97)), suma(suma(f.d, [cos(f.giro), 0, sin(f.giro)], q.lado ?? 0.3), [0, 1, 0], q.arriba ?? 0.2), 0, 1, f.az)
   } else if (E.frondas) {
     const f0 = E.frondas[0]
     for (let i = 0; i < q.n; i++) {
@@ -436,7 +479,7 @@ function florea(E, sp, r) {
 }
 export const esqueleto = (sp, n = 1) => {
   const r = semilla(n * 7919 + (sp.semilla || 1)),
-    E = sp.mata ? mata(sp, r) : sp.copa ? copa(sp, r) : sp.eje ? eje(sp, r) : sp.roseta ? roseta(sp, r) : sp.leno ? leno(sp, r) : { tallos: [], brotes: [] }
+    E = sp.mata ? mata(sp, r) : sp.copa ? copa(sp, r) : sp.eje ? eje(sp, r) : sp.roseta ? roseta(sp, r) : sp.varas ? varas(sp, r) : sp.leno ? leno(sp, r) : { tallos: [], brotes: [] }
   if (sp.flores) florea(E, sp, r)
   return E
 }
@@ -551,15 +594,20 @@ export function follaje(E, sp, lod = 0, n = 1, cualFlor = 0, ramo = 0) {
     vida.push(round(255 * limita(s / fin)), cual, round(r() * 255), 0)
     return base.length / 3 - 1
   }
-  if (E.pies && lod >= (sp.mata.desde || 0))
+  // De lejos bastan menos cartas, pero siempre quedan dos: una planta chica no se borra al alejarse.
+  // Se cuentan por orden y no por azar: en una mata de cinco ramas, 0.62 son cuatro y no a veces dos.
+  const corte = (l, c) => l.map((f) => f.az).sort((a, b) => a - b)[max(Math.min(2, l.length), Math.ceil(c * l.length)) - 1] ?? 0
+  if (E.pies && lod >= (sp.mata.desde || 0)) {
+    // Las matas de pocas ramas conservan todas a media distancia, y cruzadas: así no se ven ralas a unos pasos.
+    const pocas = E.pies.length < 6, tope = lod && corte(E.pies, pocas ? [1, 1, 0.62][lod] : [1, 0.62, 0.36][lod])
     for (const f of E.pies) {
-      // De lejos bastan menos cartas, un poco más anchas.
-      if (lod && f.az > [1, 0.62, 0.36][lod]) continue
-      const giros = lod ? 1 : (sp.mata.cruce ?? 1),
+      // Las que quedan son un poco más anchas.
+      if (lod && f.az > tope) continue
+      const giros = lod ? (E.pies.length < 4 || (pocas && lod < 2) ? 2 : 1) : (sp.mata.cruce ?? 1),
         filas = lod > 1 ? 1 : 2
       for (let g = 0; g < giros; g++) {
         const a = f.giro + (g * PI) / giros,
-          w = (f.w / 2) * [1, 1.25, 1.6][lod]
+          w = (f.w / 2) * (pocas ? [1, 1.1, 1.35] : [1, 1.25, 1.6])[lod]
         let lado = [cos(a), 0, sin(a)]
         lado = unidad(resta(lado, f.d.map((x) => x * punto(lado, f.d))))
         const cara = cruz(lado, f.d)
@@ -573,6 +621,7 @@ export function follaje(E, sp, lod = 0, n = 1, cualFlor = 0, ramo = 0) {
         }
       }
     }
+  }
   if (E.frondas)
     for (const f of E.frondas) {
       if (lod && E.frondas.length > 9 && (f.t * 7.77) % 1 > q.frondas) continue
@@ -605,8 +654,9 @@ export function follaje(E, sp, lod = 0, n = 1, cualFlor = 0, ramo = 0) {
     // Aligerar al azar y agrandar lo que queda conserva la masa de la copa.
     const tope = (F.max ?? 1700) * q.cartas,
       hay = B.length * (F.dobles ?? 1)
+    // «justo»: si de lejos se quedan casi todas sus cartas, casi no crecen, y la copa no se infla al alejarse.
     const prob = min(1, tope / hay),
-      talla = (F.carta ?? 1) * mezcla(1, q.crece, lod ? 1 : 0)
+      talla = (F.carta ?? 1) * (F.justo ? min(q.crece, 1.12 * sqrt(min(1, (F.max ?? 1700) / hay) / prob)) : q.crece)
     for (const b of B)
       for (let i = 0; i < (F.dobles ?? 1); i++) {
         if (r() > prob * (b.fin ? 1.25 : 0.9)) continue
@@ -642,12 +692,15 @@ export function follaje(E, sp, lod = 0, n = 1, cualFlor = 0, ramo = 0) {
       }
     }
   }
+  // La flor de una mata se va junto con su tallo. Las rosetas flotantes son toda la planta: se conservan más.
+  const junta = E.pies || sp.flores?.flota,
+    topeF = lod && E.flores ? corte(E.flores, (sp.flores.flota ? [1, 0.8, 0.5] : E.pies ? (E.pies.length < 6 ? [1, 1, 0.62] : [1, 0.62, 0.36]) : [1, 0.5, 0.22])[lod]) : 1
   for (const f of E.flores || []) {
     // De lejos quedan menos flores y más grandes: la mancha de color se conserva.
     if (lod < (sp.flores.desde || 0)) continue
-    if (lod && f.az > [1, 0.5, 0.22][lod]) continue
+    if (lod && f.az > topeF) continue
     const m = [4, 2, 1][lod],
-      w = (f.t / 2) * [1, 1.35, 1.9][lod],
+      w = (f.t / 2) * (junta ? [1, 1.12, 1.35] : [1, 1.35, 1.9])[lod],
       A = normalA(f.n),
       C = cruz(f.n, A),
       g = f.az * TAU,

@@ -1,4 +1,5 @@
 // La vista de cerca y el laboratorio 3D: jugar con el animal, clima, anatomía y regreso al valle.
+import {groups} from '../src/atlas.js'
 import {sala,assert,delay} from './base.mjs'
 const {p,clic,n,txt,espera,errores,cierra}=await sala('triceratops')
 try{
@@ -14,7 +15,7 @@ try{
  assert.equal(vistos.size,6);await clic('part:0',500);await clic('spin',200);await clic('spin');await clic('in');await clic('out');await clic('reset');await clic('save')
  const quien=await txt('#file h2');await clic('back');await espera(()=>meso.modo==='valle'&&document.querySelector('#ficha h2'));assert.equal(await txt('#ficha h2'),quien)
  console.log('Visor 3D, partes, guardado y regreso al valle OK')
- await clic('catalog');await clic('filter:3');assert.equal(await n('.catalogCard'),1);await clic('dismiss')
+ await clic('catalog');await clic('filter:3');assert.equal(await n('.catalogCard'),groups[3].length);await clic('dismiss')
  await p.goto(p.url().split('#')[0]+'#tyrannosaurus/3d');await p.reload();await espera(()=>window.meso&&document.querySelector('#file h2'));assert.equal(await txt('#file h2'),'Tyrannosaurus rex')
  assert.deepEqual(errores,[]);console.log('Acceso directo al visor OK')
 }finally{await cierra()}

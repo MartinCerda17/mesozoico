@@ -1,6 +1,6 @@
 # Mesozoico: guía para agentes
 
-Tres valles vivos con 15 dinosaurios y 41 plantas. Lee primero el [estándar de desarrollo](https://github.com/MartinCerda17/MartinCerda17.github.io/blob/main/ESTANDAR.md). Si las salas están juntas en tu computadora, es `../MuseoDeMundos/ESTANDAR.md`.
+Cuatro valles vivos con 32 dinosaurios y 64 plantas. Lee primero el [estándar de desarrollo](https://github.com/MartinCerda17/MartinCerda17.github.io/blob/main/ESTANDAR.md). Si las salas están juntas en tu computadora, es `../MuseoDeMundos/ESTANDAR.md`.
 
 ## Reglas que no cambian
 
@@ -19,6 +19,9 @@ Tres valles vivos con 15 dinosaurios y 41 plantas. Lee primero el [estándar de 
 - `src/vivo` (plantas y paisaje) y `src/comun` (música, voz y botón «atrás») son copias de Botánica. Se cambian allá y se reparten con `npm run motor`.
 - `src/animal.js`, `src/manada.js` y `src/sonido.js` son los originales; la portada lleva copia. Después de tocarlos, corre `npm run motor` en Botánica y compila la portada.
 - Lo que se abre encima del valle se cuenta en `capas` y se cierra en `cierra`, en `src/main.js`. De ahí sale lo que hace «atrás».
-- Los modelos se esculpen con los programas de Python de `taller`, en Blender 5.3.
+- Los modelos se esculpen con los programas de Python de `taller`, en Blender 5.3. `node taller/empacar.mjs <carpeta> <id>` los deja a la medida de su ficha y `npm run miniaturas -- <id>` rehace su foto y su silueta. `pruebas/datos.mjs` no deja pasar un animal fuera de escala.
+- Los valles son cuatro porque el Cretácico va en dos etapas. El temprano se agregó después y es el índice 3: el orden en pantalla es `ORDEN`, en `src/atlas.js`.
+- `src/vida.js` son los encuentros: acecho, duelo, juego, llamado, beber y ramonear. Cada uno parte de una pista real, con su fuente en la guía, y dice qué se imagina. Durante la misión y el recorrido no hay.
+- Las plumas se dibujan por capas a partir de `extra.plumas` de cada modelo. En el valle van pocas capas y de cerca todas.
 - Topes: 3.5 MB para entrar a un valle, 120 MB el sitio, 9 ms por cuadro desde arriba y 14 ms a pie.
 - En la consola, `meso` da acceso al valle, la interfaz y el sonido.

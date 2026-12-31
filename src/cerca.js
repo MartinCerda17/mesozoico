@@ -1,8 +1,8 @@
 // Vista de cerca y laboratorio 3D: el animal a unos pasos, para tocarlo, darle de comer y girarlo.
-import {eras,groups,selected} from './atlas.js'
+import {FICHAS} from './fichas.js'
+import {eras,groups,selected,epoca} from './atlas.js'
 import {habitat} from './escena.js'
-import {$,I,btn,icon,ext,mapa,museum,guarda} from './ui.js'
-import pics from './animales.json'
+import {$,I,btn,icon,ext,fila,mapa,museum,guarda} from './ui.js'
 import {Sun,MoonStar,CloudRain,Thermometer,X,ChevronRight,ChevronLeft,ChevronDown,Play,Pause,AudioLines,Rotate3D,ZoomIn,ZoomOut,LocateFixed,Box,Leaf,Beef,ArrowUpRight,ArrowLeft,Bookmark,Clock3,MapPin,Lightbulb,Expand,Footprints,Ruler,Share2,Move3D,MousePointerClick,CloudSun,Globe,Fish,Mountain} from 'lucide'
 const colaSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c7 1 11-2 11-7 0-3 1.500-4.500 3.500-4.500"/><circle cx="19.300" cy="6.200" r="2.200"/><path d="M4 10a13 13 0 0 1 6-6M7.500 13a8 8 0 0 1 3.500-4.500"/></svg>'
 export const datos=a=>`<div class="facts"><span>${I(a.meat?Beef:Leaf,16)}${a.diet}</span><span>${I(Ruler,16)}≈ ${a.length} m</span><span>${I(Footprints,16)}${a.legs} patas</span></div>`
@@ -29,12 +29,12 @@ export function cerca({canvas,motor,audio,nota,vuelve}){
   $('identity').innerHTML=`<div><h1>${d.name}</h1>${datos(d)}</div>${btn('open',I(Box,18)+'Explorar en 3D'+I(ChevronRight,16),'primary')}`
   if(!g.lab)$('dock').innerHTML=`<section class="geo"><div class="dockNote"><span>De cerca</span></div>${btn('valle',I(ArrowLeft,17)+'Volver al valle','chip')}</section><i></i>
   <section class="select"><div class="dockNote"><span>Dinosaurios del ${eras[d.era].name}</span></div>
-  <div class="row">${icon('prev',ChevronLeft,'Anterior')}<div id="strip">${groups[d.era].map(a=>btn('choose:'+a.id,`<img src="${pics[a.id]}" alt=""><small>${a.name.split(' ')[0]}</small>`,'mini',a.name,d===a)).join('')}</div>${icon('next',ChevronRight,'Siguiente')}</div></section>`
-  const s=document.querySelector('.mini[aria-pressed="true"]'),box=$('strip');if(s&&box)box.scrollLeft=s.offsetLeft-box.clientWidth*.5+s.offsetWidth*.5
+  <div class="row">${icon('prev',ChevronLeft,'Anterior')}<div id="strip">${groups[d.era].map(a=>btn('choose:'+a.id,`<img src="animales/${a.id}.webp" alt=""><small>${a.name.split(' ')[0]}</small>`,'mini',a.name,d===a)).join('')}</div>${icon('next',ChevronRight,'Siguiente')}</div></section>`
+  const s=document.querySelector('.mini[aria-pressed="true"]'),box=$('strip');if(s&&box)box.scrollLeft=s.offsetLeft-box.clientWidth*.5+s.offsetWidth*.5;fila(box)
  }
  async function elige(n){
   if(!n)return
-  if(!d||n.era!==d.era&&env.auto){env.temp=[31,26,28][n.era]-(env.night?7:0);env.rain=false;tiempo=0}
+  if(!d||n.era!==d.era&&env.auto){env.temp=[31,26,28,18][n.era]-(env.night?7:0);env.rain=false;tiempo=0}
   d=n;const espera=setTimeout(()=>document.body.classList.add('cargando'),320),p=g.choose(d)
   heading();selection();atmosphereUI();transport();if(g.lab){part=0;g.reset();labUI()}
   await p;clearTimeout(espera);if(n===d)document.body.classList.remove('cargando')
@@ -59,13 +59,13 @@ export function cerca({canvas,motor,audio,nota,vuelve}){
   $('studio').innerHTML=`<div class="labTop">${btn('back',I(ArrowLeft,16)+'Volver','glass back')}<div>${icon('share',Share2,'Copiar enlace')}${icon('save',Bookmark,has(d)?'Quitar de guardados':'Guardar dinosaurio',has(d))}</div></div>
   <div id="hot"></div>
   <div class="labBottom"><div class="tip">${I(Move3D,16)} Arrastra para girar · Acércate con la rueda o pellizcando · Cada cuadro mide 1 m y la silueta, 1.30 m</div><div class="glass pads">${icon('spin',Rotate3D,'Giro automático')}${icon('pause',g.paused?Play:Pause,g.paused?'Reanudar':'Pausar')}${icon('call',AudioLines,'Llamada ilustrativa')}${icon('out',ZoomOut,'Alejar')}${icon('in',ZoomIn,'Acercar')}${icon('reset',LocateFixed,'Centrar modelo')}</div></div>
-  <aside id="file"><div class="between"><div class="eyebrow">${eras[d.era].name} ${d.time}</div><div>${icon('prev',ChevronLeft,'Anterior')}${icon('next',ChevronRight,'Siguiente')}</div></div>
+  <aside id="file"><div class="between"><div class="eyebrow">${epoca(d)}</div><div>${icon('prev',ChevronLeft,'Anterior')}${icon('next',ChevronRight,'Siguiente')}</div></div>
   <h2>${d.name}</h2>${datos(d)}<div class="metas"><div>${I(Clock3,17)}<span>Hace unos<b>${d.age} millones de años</b></span></div><div>${I(MapPin,17)}<span>Hallazgos en<b>${d.place}</b></span></div></div>
   <h3>${d.headline}</h3><p>${d.text}</p><div class="chips">${d.parts.map(([k],i)=>btn('part:'+i,(i+1)+' · '+k,'chip','',i===part)).join('')}</div>
   <p class="explainer">${d.parts[part][1]}</p>
   <div class="idea">${I(Lightbulb)}${d.ask}</div>
   <div class="fileEnd">${btn('match',I(Ruler,17)+'Comparar tamaño','textBtn')}<a href="${mapa(d.id)}">${I(Globe,16)}Ver en el mapamundi</a>${ext('Fuente',d.link)}</div>
-  <small class="disclaimer">Modelo artístico. La edad representa un momento aproximado y la longitud es orientativa. Las proporciones, la piel y las llamadas son interpretaciones.</small></aside>`
+  <small class="disclaimer">Modelo artístico. ${FICHAS[d.id]?.nota?FICHAS[d.id].nota+' ':''} La edad representa un momento aproximado y la longitud es orientativa. Las proporciones, la piel y las llamadas son interpretaciones.</small></aside>`
   marker=$('hot');senala()
  }
  const senala=()=>{marker.innerHTML=btn('part:'+(1-part),'<i>'+(part+1)+'</i>'+d.parts[part][0],'hotLabel','Cambiar detalle anatómico')}

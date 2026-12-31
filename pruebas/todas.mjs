@@ -9,7 +9,7 @@ const corre=n=>new Promise(ok=>{
  for(const c of[h.stdout,h.stderr])c.on('data',d=>s+=d)
  h.on('close',c=>{clearTimeout(alto);c=c===0?0:1;if(c)mal.push(n);console.log((c?'✗ ':'✓ ')+n.padEnd(9)+((Date.now()-t)/1000).toFixed(1).padStart(5)+' s  '+s.trim().split('\n').join('\n'+' '.repeat(20)));ok()})
 })
-const L=pide.length?pide:['tamanos','explora','cerca','salon','sonido','regreso','peso','fluidez'],juntas=L.filter(n=>n!=='fluidez')
+const L=pide.length?pide:['tamanos','explora','vida','cerca','salon','sonido','regreso','datos','peso','fluidez'],juntas=L.filter(n=>n!=='fluidez')
 // De tres en tres: con más ventanas a la vez la tarjeta gráfica se satura y los tiempos mienten.
 await Promise.all([0,1,2].map(async()=>{while(juntas.length)await corre(juntas.shift())}));if(L.includes('fluidez'))await corre('fluidez')
 console.log('\n'+(mal.length?'Fallaron: '+mal.join(', '):'Todas pasaron')+' · '+((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(mal.length?1:0)

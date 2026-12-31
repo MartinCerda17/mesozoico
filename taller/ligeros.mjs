@@ -2,11 +2,12 @@
 // Toma docs/modelos/<id>.js y escribe docs/ligeros/<id>.js con el mismo formato.
 // uso: node taller/ligeros.mjs [id …]
 import fs from 'node:fs'
+import zlib from 'node:zlib'
 import puppeteer from 'puppeteer-core'
+import { list } from '../src/atlas.js'
+import { lee, TIPO as tipo } from './medidas.mjs'
 import { MeshoptSimplifier as S } from 'three/examples/jsm/libs/meshopt_simplifier.module.js'
-const CUERPO = 6800, DIENTES = 800, COLOR = 512, NORMAL = 512, ORM = 256
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('docs/modelos').filter((f) => f.endsWith('.js') && f !== 'entorno.js').map((f) => f.slice(0, -3))
-const tipo = { uint16: Uint16Array, int8: Int8Array, uint8: Uint8Array, uint32: Uint32Array }
 await S.ready
 const nav = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
 fs.mkdirSync('docs/ligeros', { recursive: true })
@@ -29,9 +30,9 @@ function aligera(D, B, [pos, nor, idx, ...resto], meta, error) {
   return [sale, q.length / 3, e]
 }
 async function uno(id) {
-  const txt = fs.readFileSync('docs/modelos/' + id + '.js', 'utf8'), p = JSON.parse(txt.slice(txt.indexOf(',') + 1, txt.lastIndexOf(')')))
-  const bin = new Uint8Array(Buffer.from(p.bin, 'base64')), n = new DataView(bin.buffer).getUint32(0, true), D = JSON.parse(new TextDecoder().decode(bin.subarray(4, 4 + n))), B = {}
-  for (const [k, [o, c, t]] of Object.entries(D.buf)) B[k] = new tipo[t](bin.buffer.slice(4 + n + o, 4 + n + o + c * tipo[t].BYTES_PER_ELEMENT))
+  const { p, D, B } = lee(fs.readFileSync('docs/modelos/' + id + '.js', 'utf8'), zlib), chico = (list.find((x) => x.id === id)?.length ?? 9) < 4
+  // Un animal del tamaño de un perro nunca llena la pantalla del valle: le alcanza con la mitad.
+  const CUERPO = chico ? 4200 : 6800, DIENTES = chico ? 520 : 800, COLOR = chico ? 384 : 512, NORMAL = COLOR, ORM = COLOR / 2
   const [c, tc, ec] = aligera(D, B, ['pos', 'nor', 'idx', 'uv', 'hue', 'pes'], CUERPO, .02), [x, tx] = aligera(D, B, ['xpos', 'xnor', 'xidx', 'xcol', 'xhue'], DIENTES, .05)
   const T = { ...c, ...x }, falta = Object.keys(B).filter((k) => !(k in T))
   if (falta.length) throw new Error(id + ': faltan ' + falta)
