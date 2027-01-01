@@ -1,7 +1,7 @@
 // Cuánto tarda un cuadro completo (cálculo y tarjeta gráfica) en cada vista, con la calidad de computadora y en
 // pantalla normal y retina. 16.6 ms = 60 cuadros por segundo.
 import {sala,aterriza,assert} from './base.mjs'
-const TOPE={llega:11,arriba:9,copas:12,pie:14,animal:13,noche:12},filas=[]
+const TOPE={llega:11,arriba:9,copas:12,pie:14,animal:13,noche:12,cerca:14},filas=[]
 // De uno en uno: medir en paralelo falsearía el resultado.
 for(const scale of[1,2]){
  const {p,cierra}=await sala('cretacico',{w:1440,h:810,scale,q:'?nivel=2'})
@@ -22,6 +22,12 @@ for(const scale of[1,2]){
    })
    assert.deepEqual(await p.evaluate(()=>[meso.V.ritmo.pr>=1,meso.V.ritmo.ligero]),[true,false],'la medición bajó la calidad')
    filas.push([['Triásico','Jurásico','Cretácico','C. temprano'][era]+(scale>1?' retina':''),r])
+  }
+  // De cerca: el bosque de la región camina al lado del animal.
+  for(const id of['tyrannosaurus','stegosaurus']){
+   await p.evaluate(id=>{location.hash='#'+id+'/cerca'},id);await p.waitForFunction(id=>meso.modo==='cerca'&&meso.C.d?.id===id&&meso.C.listo&&document.getElementById('viaje').hidden,{timeout:20000},id);await new Promise(r=>setTimeout(r,900))
+   const r=await p.evaluate(()=>{const C=meso.C,gl=document.getElementById('jungle').getContext('webgl2'),px=new Uint8Array(4),fin=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};for(let i=0;i<14;i++)C.cuadro(.016);fin();const t=performance.now();for(let i=0;i<30;i++)C.cuadro(.016);const c=(performance.now()-t)/30;fin();return {cerca:[(performance.now()-t)/30,c]}})
+   filas.push([id+(scale>1?' ret.':''),r])
   }
  }finally{await cierra()}
 }

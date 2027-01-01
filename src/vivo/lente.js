@@ -16,9 +16,9 @@ export function lente(R){
  gl_FragColor=vec4(clamp(1.-s*.30,0.,1.));}`,{prof:{value:rt.depthTexture},near:cam.near,far:cam.far,tan_:cam.tan,px:{value:new T.Vector2()},radio:{value:.55}})
  const mB=mat('uniform sampler2D a;uniform vec2 px;uniform float corte;vec3 s(float x,float y){vec3 c=min(texture2D(a,v+vec2(x,y)*px).rgb,vec3(24.));return corte>0.?c*smoothstep(corte,corte*2.2,max(c.r,max(c.g,c.b))):c;}void main(){gl_FragColor=vec4(s(0.,0.)*.25+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.))*.0625,1.);}',{a:{value:null},px:{value:new T.Vector2()},corte:{value:0}})
  const mU=mat('uniform sampler2D a,b;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<8;i++){float g=float(i)*.7854;c+=texture2D(a,v+vec2(cos(g),sin(g))*px*1.4).rgb;}gl_FragColor=vec4(texture2D(b,v).rgb+(c/8.)*.85,1.);}',{a:{value:null},b:{value:null},px:{value:new T.Vector2()}})
- const u={tex:{value:rt.texture},prof:{value:rt.depthTexture},near:cam.near,far:cam.far,luzB:{value:up[0].texture},ao:{value:ao.texture},res:{value:new T.Vector2()},foco:{value:14.8},abre:{value:1},noche:clima0(),expo:{value:1},sat:{value:1},frio:{value:0},t:{value:0},onda:{value:new T.Vector4(0,0,0,0)},velo:{value:0},veloC:{value:new T.Color()},papel:{value:0}}
+ const u={tex:{value:rt.texture},prof:{value:rt.depthTexture},near:cam.near,far:cam.far,luzB:{value:up[0].texture},ao:{value:ao.texture},res:{value:new T.Vector2()},foco:{value:14.8},abre:{value:1},noche:clima0(),expo:{value:1},sat:{value:1},frio:{value:0},natural:{value:0},t:{value:0},onda:{value:new T.Vector4(0,0,0,0)},velo:{value:0},veloC:{value:new T.Color()},papel:{value:0}}
  function clima0(){return{value:0}}
- const mF=mat(Z+`uniform sampler2D tex,luzB,ao;uniform vec2 res;uniform float foco,abre,noche,expo,sat,frio,t,velo,papel;uniform vec4 onda;uniform vec3 veloC;
+ const mF=mat(Z+`uniform sampler2D tex,luzB,ao;uniform vec2 res;uniform float foco,abre,noche,expo,sat,frio,natural,t,velo,papel;uniform vec4 onda;uniform vec3 veloC;
  float coc(float z){float d=z-foco;return clamp((abs(d)-1.7)*(d>0.?.16:.85),0.,d>0.?2.6:7.)*abre*res.y/860.;}
  vec3 aces(vec3 c){c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
  // Revelado para láminas sobre papel: respeta los colores y sólo suaviza lo muy brillante.
@@ -32,6 +32,10 @@ export function lente(R){
   c+=texture2D(luzB,p).rgb*mix(.050,.085,noche)*(1.-papel);
   c*=expo;c=papel>.5?lamina(c):aces(c*1.55);
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
+  // El verde de las hojas tira a amarillo, no a esmeralda. El agua y el cielo no cambian.
+  {float ve=natural*smoothstep(0.,.05,c.g-max(c.r,c.b));c.r+=ve*.16*(c.g-c.r);c.b-=ve*.34*max(0.,c.b-c.r*.45);
+  // Una flor muy roja al sol no es neón: pierde algo de rojo y gana un poco de los otros dos.
+  float ro=natural*smoothstep(.12,.6,c.r-max(c.g,c.b));c=mix(c,vec3(c.r*.74,c.g*.8+c.r*.045,c.b*.8+c.r*.035),ro);}
   c=mix(c,c*vec3(.93,1.,1.10),frio);c=mix(c,smoothstep(0.,1.,c),.16);c*=mix(vec3(1.),vec3(1.03,1.0,.955),smoothstep(.2,.9,l)*(1.-noche));
   vec2 vi=(v-.5)*vec2(1.,.9);c*=1.-.40*pow(dot(vi,vi)*1.6,1.35)*(1.-papel);
   c=mix(c,veloC,velo);

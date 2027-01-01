@@ -36,6 +36,9 @@ function copa(sp, r) {
     lob.push({ p, k })
     i++
   }
+  // Un arbusto sin podar no es una bola: unas ramas se adelantan y entre ellas quedan huecos.
+  const fase = sp.semilla || 1,
+    brazos = (a, h) => 0.55 * sin(3 * a + fase + h * 4) + 0.45 * sin(5 * a + fase * 1.7 - h * 7) - 0.25
   const total = c.puntos || 900
   for (let i = 0, t = 0; i < total && t < total * 40; t++) {
     let p
@@ -46,7 +49,7 @@ function copa(sp, r) {
         s = sqrt(1 - y * y),
         q = l.k * pow(mezcla(c.hueco ?? 0.28, 1, r()), 1 / 3)
       p = [l.p[0] + cos(a) * s * q, l.p[1] + y * q * (c.chato ?? 0.72), l.p[2] + sin(a) * s * q]
-      if (p[1] < y0 * 0.96 || p[1] > H || hypot(p[0], p[2]) > radio(p[1]) * 1.06) continue
+      if (p[1] < y0 * 0.96 || p[1] > H || hypot(p[0], p[2]) > radio(p[1]) * (1.06 + (c.rota ? c.rota * brazos(Math.atan2(p[2], p[0]), (p[1] - y0) / alto) : 0))) continue
     } else {
       const y = y0 + r() * alto,
         a = r() * TAU,
@@ -194,7 +197,11 @@ function tallos(N, padre, sp, r) {
       if (j) t.p[j][3] = max(t.p[j][3], t.p[j - 1][3] - (nivel ? 0.1 : 0.16) * (t.s[j] - t.s[j - 1]))
     }
     // Troncos que guardan agua, como el del baobab, son más anchos a media altura.
-    if (!nivel && sp.tronco.panza) for (const p of t.p) p[3] *= 1 + sp.tronco.panza * sin(PI * limita(p[1] / (sp.copa.base * sp.alto)))
+    if (!nivel && sp.tronco.panza) {
+      // La panza se cierra donde el tronco se abre en ramas; si no, queda un escalón.
+      const cima = min(t.p[t.p.length - 1][1], sp.copa.base * sp.alto)
+      for (const p of t.p) p[3] *= 1 + sp.tronco.panza * sin(PI * limita(p[1] / cima))
+    }
     lista.push(t)
   }
   return { tallos: lista, brotes: brotesDe(lista, sp, r) }
@@ -346,6 +353,8 @@ function roseta(sp, r) {
     }
     abre(en(1), [0, 1, 0], q.brazos.largo, sp.tronco.radio * (sp.tronco.punta ?? 0.72), H, q.brazos.veces)
   }
+  // La corona se mete un poco en el tronco: si no, de lejos parece flotar sobre un poste.
+  const mete = q.brazos ? 0 : 0.8 * (sp.tronco?.radio ?? 0)
   for (const [o, dir, talla, s] of cabezas) {
     const n = q.hojas,
       N = normalA(dir),
@@ -357,7 +366,7 @@ function roseta(sp, r) {
         fuera = suma(N.map((c) => c * cos(a)), B, sin(a)),
         L = q.largo * talla * (q.crece ? q.crece(t) : mezcla(0.8, 1, sin(PI * min(1, t + 0.25)))) * mezcla(0.9, 1.08, r()),
         // Las hojas viejas nacen más abajo que las jóvenes.
-        b = suma(suma(o, dir, -(q.corona ?? 0.12) * t * (sp.tronco?.radio ?? 0.1) * 6), fuera, (sp.tronco?.radio ?? 0.03) * 0.6)
+        b = suma(suma(o, dir, -(q.corona ?? 0.12) * t * (sp.tronco?.radio ?? 0.1) * 6 - mete), fuera, (sp.tronco?.radio ?? 0.03) * 0.6)
       frondas.push({ b, fuera: unidad(fuera), dir, inc, L, W: L * q.ancho, arco: (q.arco ?? 1) * mezcla(0.8, 1.2, r()), t, s, seca: q.secas && t > 1 - q.secas })
     }
   }
@@ -486,9 +495,9 @@ export const esqueleto = (sp, n = 1) => {
 
 // ---------- Mallas ----------
 const NIVEL = [
-  { lados: 1, minimo: 0, cartas: 1, crece: 1, cruce: 2, frondas: 1 },
-  { lados: 0.62, minimo: 0.022, cartas: 0.42, crece: 1.5, cruce: 1, frondas: 0.72 },
-  { lados: 0.4, minimo: 0.05, cartas: 0.13, crece: 2.5, cruce: 1, frondas: 0.45 },
+  { lados: 1, minimo: 0, cartas: 1, crece: 1, cruce: 2 },
+  { lados: 0.62, minimo: 0.022, cartas: 0.42, crece: 1.5, cruce: 1 },
+  { lados: 0.4, minimo: 0.05, cartas: 0.13, crece: 2.5, cruce: 1 },
 ]
 export function madera(E, sp, lod = 0) {
   const q = NIVEL[lod],
@@ -623,8 +632,9 @@ export function follaje(E, sp, lod = 0, n = 1, cualFlor = 0, ramo = 0) {
     }
   }
   if (E.frondas)
-    for (const f of E.frondas) {
-      if (lod && E.frondas.length > 9 && (f.t * 7.77) % 1 > q.frondas) continue
+    // De lejos se dibujan menos hojas, pero salteadas: la corona no pierde un lado.
+    for (const [i, f] of E.frondas.entries()) {
+      if (lod && E.frondas.length > 9 && (lod > 1 ? i % 2 : i % 4 === 3)) continue
       const m = (sp.roseta.pasos || [9, 5, 3])[lod],
         gordo = E.frondas.length > 9 ? [1, 1.16, 1.42][lod] : 1,
         az = r(),

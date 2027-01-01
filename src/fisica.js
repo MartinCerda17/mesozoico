@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {altura,roca,matRoca,NIV,LARGO} from './mundo.js'
-import {semilla} from './vivo/luz.js'
+import {semilla,comun} from './vivo/luz.js'
 // Cuerpos rígidos sencillos (esferas con giro) que chocan con el suelo, el agua, entre sí y con el esqueleto del animal.
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),{sin,cos,PI,min,max,random,hypot}=Math
 const NR=36
@@ -21,15 +21,17 @@ function pez(){
  for(const s of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(.052,14,10),new T.MeshStandardMaterial({color:'#0b0b0b',roughness:.1}));e.position.set(.76,.07,s*.115);const a=new T.Mesh(new T.SphereGeometry(.068,14,10),new T.MeshStandardMaterial({color:'#e2c25a',roughness:.2}));a.position.set(.76,.07,s*.095);o.add(a,e)}
  o.scale.setScalar(.95);const w=new T.Group();w.add(o);return w
 }
-function manojo(tx){ // frondas y hojas arrancadas
- const o=new T.Group(),m=new T.MeshStandardMaterial({map:tx.hojas_color,normalMap:tx.hojas_normal,alphaMap:tx.hojas_alfa,alphaTest:.45,side:T.DoubleSide,roughness:.55})
- for(let i=0;i<13;i++){const t=[0,2,6,7,1][i%5],p=[],u=[],ix=[],S=6,a=i*2.4,e=.9-i*.11,L=1.5*(.8+.4*((i*.37)%1));for(let k=0;k<=S;k++){const f=k/S,r=L*(f*cos(e)-.0*f),y=L*(f*sin(e)-.55*f*f);for(const s of[-1,1]){p.push(r,y-.35,s*.25*L*.8);u.push((t%4+(s+1)/2)/4,(1-(t>>2)+f)/2);if(k&&s>0){const q=k*2+1;ix.push(q-3,q-2,q,q-3,q,q-1)}}}
+// Un manojo de ramas de una planta de la región: su dibujo sale de las mismas cartas con que se viste el árbol.
+function manojo({cartas,ancho}){
+ const o=new T.Group(),F=cartas.filas,m=new T.MeshStandardMaterial({map:cartas.color,alphaTest:.4,side:T.DoubleSide,roughness:.55})
+ m.onBeforeCompile=s=>{comun(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','vec4 cH=texture2D(map,vMapUv);diffuseColor=vec4(cH.rgb*cH.rgb*1.25,cH.a);')}
+ for(let i=0;i<13;i++){const p=[],u=[],ix=[],S=6,a=i*2.4,e=.9-i*.11,L=1.5*(.8+.4*((i*.37)%1));for(let k=0;k<=S;k++){const f=k/S,r=L*(f*cos(e)-.0*f),y=L*(f*sin(e)-.55*f*f);for(const s of[-1,1]){p.push(r,y-.35,s*.5*L*ancho);u.push(.004+(s+1)/2*.492,(.01+f*.98)/F);if(k&&s>0){const q=k*2+1;ix.push(q-3,q-2,q,q-3,q,q-1)}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const h=new T.Mesh(g,m);h.rotation.y=a;o.add(h)}
  const w=new T.Group();w.add(o);return w
 }
 export function fisica(tx,particulas,ondas,suena){
  const g=new T.Group(),L=[],mats=[0,1,2].map(i=>{const o=new T.InstancedMesh(roca(i),matRoca(tx,['#cfc9bd','#b7a894','#c4beb2'][i]),NR/3);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.count=0;g.add(o);return o})
- const M=new T.Matrix4(),n=V(),t=V(),r=V(),q=new T.Quaternion(),a=V(),b=V(),c=V(),vc=V(),S=V(),fab={carne,pez,hojas:()=>manojo(tx)},caps=[]
+ const M=new T.Matrix4(),n=V(),t=V(),r=V(),q=new T.Quaternion(),a=V(),b=V(),c=V(),vc=V(),S=V(),fab={carne,pez,hojas:()=>manojo(tx.rama)},caps=[]
  const norm=(x,z)=>{const e=.06;return n.set(altura(x-e,z)-altura(x+e,z),2*e,altura(x,z-e)-altura(x,z+e)).normalize()}
  function suelta(tipo,p,v,R){
   const o={tipo,p:p.clone(),v:v.clone(),w:V(random()*8-4,random()*4-2,random()*8-4),q:new T.Quaternion().setFromEuler(new T.Euler(random()*6,random()*6,random()*6)),r:R,esc:V(1+.25*random(),.78+.2*random(),.9+.25*random()),k:L.length%3,edad:0,quieto:0,mojado:false,come:1}
@@ -37,7 +39,7 @@ export function fisica(tx,particulas,ondas,suena){
   else{const n=L.filter(b=>b.tipo==='roca');if(n.length>=NR-3)quita(n[0]);const cu=[0,0,0];L.forEach(b=>{if(b.tipo==='roca')cu[b.k]++});o.k=cu.indexOf(min(...cu))}
   L.push(o);return o
  }
- function quita(o){const i=L.indexOf(o);if(i>=0)L.splice(i,1);if(o.malla){o.malla.removeFromParent();o.malla.traverse(h=>{h.geometry?.dispose();if(h.material&&!h.material.map)h.material.dispose()})}}
+ function quita(o){const i=L.indexOf(o);if(i>=0)L.splice(i,1);if(o.malla){o.malla.removeFromParent();o.malla.traverse(h=>{h.geometry?.dispose();h.material?.dispose()})}}
  function esqueleto(an,dt,vx){ // posición y velocidad de cada hueso en la escena
   if(caps.an!==an){caps.length=0;caps.an=an;for(const k of an?.capsulas||[])caps.push({k,a:V(),b:V(),a0:V(),b0:V(),va:V(),vb:V(),n:0})}
   if(!an)return
@@ -57,10 +59,10 @@ export function fisica(tx,particulas,ondas,suena){
    const av=o.w.length();if(av>1e-3){q.setFromAxisAngle(t.copy(o.w).divideScalar(av),av*dt);o.q.premultiply(q).normalize()}
    const hs=altura(o.p.x+avance,o.p.z);if(o.p.y-o.r<hs){
     norm(o.p.x+avance,o.p.z);o.p.y=hs+o.r;const vn=o.v.dot(n);if(vn<0){if(vn<-1.4){const f=min(1,-vn*.09)*min(1.6,o.r*4);suena?.(o.tipo==='roca'?'piedra':'cae',f);if(hs>NIV)particulas.polvo(o.p.x,hs,o.p.z,f,o.v)}
-     o.v.addScaledVector(n,-vn*(1+(vn<-1?(o.tipo==='roca'?.32:.20):0)))}
+     o.v.addScaledVector(n,-vn*(1+(vn<-1?(o.tipo==='roca'?.32:.20):0)));if(vn<-1&&o.tipo!=='roca')o.v.multiplyScalar(.3)}
     // fricción: el giro y el avance se igualan hasta rodar
     r.copy(n).multiplyScalar(-o.r);t.crossVectors(o.w,r).add(o.v);t.addScaledVector(n,-t.dot(n));const k=min(1,dt*(o.tipo==='roca'?16:11));o.v.addScaledVector(t,-k*.29);c.crossVectors(r,t).multiplyScalar(-k*.71/(o.r*o.r));o.w.add(c)
-    const fr=Math.exp(-dt*(o.tipo==='roca'?.55:3.2));o.v.multiplyScalar(fr);o.w.multiplyScalar(fr)
+    const fr=Math.exp(-dt*(o.tipo==='roca'?.55:o.tipo!=='pez'||o.edad>.7?11:3.2)) /* la comida no rueda como piedra: cae y se queda */;o.v.multiplyScalar(fr);o.w.multiplyScalar(fr)
    }
   }
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=L[i],y=L[j];n.subVectors(y.p,x.p);const d=n.length(),R=x.r+y.r;if(d<R&&d>1e-4){n.divideScalar(d);const mx=x.r**3,my=y.r**3,s=mx+my;x.p.addScaledVector(n,-(R-d)*my/s);y.p.addScaledVector(n,(R-d)*mx/s);const vr=t.subVectors(y.v,x.v).dot(n);if(vr<0){const J=-(1.35)*vr/(1/mx+1/my);x.v.addScaledVector(n,-J/mx);y.v.addScaledVector(n,J/my);if(vr<-1.6)suena?.('piedra',min(1,-vr*.08))}}}
@@ -85,6 +87,8 @@ export function fisica(tx,particulas,ondas,suena){
   mats.forEach((m,i)=>{m.count=cu[i];m.instanceMatrix.needsUpdate=true})
  },
  empuja(x,z,f){for(const o of L){const d=hypot(o.p.x-x,o.p.z-z);o.v.x+=(o.p.x-x)/max(.3,d)*f*Math.exp(-d*.3);o.v.y+=f*.35*Math.exp(-d*.3)}},
+ // Al cambiar de región, la piedra y las ramas son las de ahí.
+ viste(x){tx=x;for(const o of mats){o.material.map=x.roca.color;o.material.normalMap=x.roca.normal}},
  vacia(){for(const o of [...L])quita(o)}}
 }
 export function particulas(){

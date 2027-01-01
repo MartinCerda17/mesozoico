@@ -84,8 +84,11 @@ async function traviesa(){
  }
  const X='#ficha [data-go=cierra]'
  try{
-  await empieza('empieza',0);await act('mira:stegosaurus');await falta('abrir una ficha',X);await hace.arrastra();await delay(300);await falta('arrastrar junto a la ficha',X)
-  const [m,f]=await p.evaluate(()=>['message','ficha'].map(i=>document.getElementById(i).getBoundingClientRect()).map(r=>[r.bottom,r.top]));assert(m[0]&&m[0]<=f[1],'el aviso no salió o quedó encima de la ficha '+[m,f])
+  await empieza('empieza',0);await act('mira:stegosaurus');await falta('abrir una ficha',X)
+  // El aviso dura poco: se espera desde antes, para que una computadora ocupada no lo pierda.
+  const aviso=p.waitForFunction(()=>{const [m,f]=['message','ficha'].map(i=>document.getElementById(i).getBoundingClientRect());return m.height&&[m.bottom,f.top]},{timeout:9000}).then(q=>q.jsonValue())
+  await hace.arrastra();await delay(300);await falta('arrastrar junto a la ficha',X)
+  const [m,f]=await aviso;assert(m<=f,'el aviso quedó encima de la ficha '+[m,f])
   await toca(X);await delay(900);await act('catalog',600);await falta('abrir el catálogo','#overlay [data-go=dismiss]');await toca('#overlay [data-go=dismiss]');await delay(500)
   await sigue(1);await act('mira:stegosaurus',2600);await toca(X);await delay(2200);await falta('abrir y cerrar una ficha');await hace.acerca(60,15);await delay(700);await falta('juntar los dedos');await hace.acerca(20,60);await p.waitForFunction(()=>meso.G.hecho,{timeout:3000})
   // Después de acercarse a cualquier rincón, el paso de tocar un dinosaurio trae uno a la vista.

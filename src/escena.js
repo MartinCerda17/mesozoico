@@ -2,7 +2,9 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clima,cielo,horizonte} from './vivo/luz.js'
 import {animal} from './animal.js'
-import {materia,bioma,huellas,altura,lluviaMalla,motas,haces,empuje,rafaga,NIV} from './mundo.js'
+import {materia,bioma,huellas,altura,lluviaMalla,motas,haces,empuje,rafaga,NIV,LARGO} from './mundo.js'
+import {plantaDe} from './valle.js'
+import {aire} from './vivo/materia.js'
 import {fisica,particulas} from './fisica.js'
 import {aves} from './aves.js'
 import {estudio} from './estudio.js'
@@ -19,9 +21,7 @@ export function motor(canvas){
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;R.outputColorSpace=T.LinearSRGBColorSpace
  return {R,foto:lente(R)}
 }
-// Las dos etapas del Cretácico comparten paisaje en la vista de cerca.
-const bio=d=>Math.min(2,d.era)
-export function habitat(canvas,{R,foto}){
+export function habitat(canvas,{R,foto},valle){
  const calma=matchMedia('(prefers-reduced-motion: reduce)').matches
  // Mientras se pasea por el valle esta escena duerme: no escucha el lienzo ni cambia su tamaño.
  let duerme=false
@@ -35,9 +35,9 @@ export function habitat(canvas,{R,foto}){
  const lab=estudio(R),labCam=new T.PerspectiveCamera(32,1,.04,140),control=new OrbitControls(labCam,canvas)
  Object.assign(control,{enableDamping:true,enablePan:true,zoomToCursor:true,enabled:false,autoRotateSpeed:1.1,maxPolarAngle:PI*.52})
  let suena=()=>{}
- let tx,fis,mundo,mundoK='',an=null,otro=null,otroX=0,otroF=0,d=null,enLab=false,turno=0,k=1,kl=1,caja=null
+ let fis,mundo,mundoK='',lugar={era:1,seca:0},an=null,visto=null,otro=null,otroX=0,otroF=0,d=null,enLab=false,turno=0,k=1,kl=1,caja=null
  let t=1,fase=.1,avance=0,mov=1,rug=-9,rug0=false,pausa=calma,vel=1,noche=0,agua=0,acerca=1,acercaM=1,az=.2,azM=.2,el=.065,elM=.065,sacude=0,velo=1,veloM=1,comida=null,comeN=0,ocio=16,ultimo=-9,envN=-9,envL=-9,envE=-9,envT=0,rayo=0,trueno=7,screenW=14,ratio=1.6,chico=false,enfoque=null
- const cursor=V(0,1,6),raton=new T.Vector2(),ro=new T.Raycaster(),a=V(),b=V(),c=V(),H=V(),tgt=V(),dirS=V(),q=new T.Quaternion()
+ const cursor=V(0,1,6),raton=new T.Vector2(),ro=new T.Raycaster(),a=V(),b=V(),c=V(),H=V(),tgt=V(),dirS=V(),som=V(),q=new T.Quaternion()
  // ---------- calidad según el equipo ----------
  const rit=ritmo(min(devicePixelRatio||1,innerWidth<780?1.7:1.5),()=>talla())
  function talla(){
@@ -56,30 +56,45 @@ export function habitat(canvas,{R,foto}){
  }
  function coloca(){
   const bb=an.caja,L=bb.max.x-bb.min.x,Z=bb.max.z,largo=L>13?.86:.70
-  k=min(screenW*(chico?.90:largo*(ratio>1.9?.84:1))/L,9.28*(chico?.40:.50)/Z);kl=min(9.8/L,5.9/Z)
-  const e=enLab?kl:k;an.raiz.scale.setScalar(e);an.raiz.rotation.y=0;an.raiz.position.set(-(bb.min.x+bb.max.x)/2*e,0,0)
+  k=min(screenW*(chico?.90:largo*(ratio>1.9?.84:1))/L,9.28*(chico?.35:.47)/Z);kl=min(9.8/L,5.9/Z)
+  const e=enLab?kl:k;an.raiz.scale.setScalar(e);an.raiz.rotation.y=0;an.raiz.position.set(-(bb.min.x+bb.max.x)/2*e-(L>13&&!enLab?screenW*(chico?L>24?.075:.035:.065):0),0,0)
   if(enLab){
    lab.escala(kl,bb);const h=Z*kl,D=max(9.9/(2*tan(16*PI/180)*ratio)*1.24,h/(2*tan(16*PI/180))*1.38,10)
    enfoque=null;control.target.set(0,h*.47,0);control.maxTargetRadius=5;control.cursor.copy(control.target);labCam.position.set(D*.36,h*.55+D*.07,D*.90);control.minDistance=.7;control.maxDistance=D*1.7;control.update()
   }
  }
+ // El lugar donde se hallaron sus fósiles, con las plantas de ahí. Todo lo presta el valle que ya está abierto.
  function paisaje(){
-  const kk=clamp((k/.72)**.6,.66,2.1),id=bio(d)+':'+Math.round(Math.log(kk)*5);if(id===mundoK)return
-  mundoK=id;mundo?.libera();mundo=bioma(tx,bio(d),kk,hu,ondas);S.add(mundo.g);hu.limpia(R);fis.vacia();bov.u.era.value=bio(d);bov.suelo.set(['#8a5a3a','#4d4a30','#51482f'][bio(d)]);par.tono.v=[[.50,.31,.19],[.34,.28,.19],[.36,.29,.20]][bio(d)];envT=0;cie.era(bio(d))
+  const W=valle.mundo,kk=clamp((k/.72)**.6,.66,2.1),q=W.v.regiones.find(r=>r.id===W.v.manadas.find(m=>m.id===d.id).region),id=q.id+':'+Math.round(Math.log(kk)*5);if(id===mundoK&&mundo?.de===W)return
+  // El cielo de un lugar seco es más polvoso.
+  lugar={...q,seca:q.seca||0,era:mix(W.v.cielo??W.era,.35,ss(q.seca||0,.6,.9))}
+  mundoK=id;mundo?.libera();const rama=W.v.flora.filter(e=>!e.en||e.en.includes(q.id)).map(e=>[plantaDe(e.id),W.especies.get(e.id)]).find(([sp,g])=>g?.E.cartas&&(sp.roseta||sp.ramita)),tx=materia(W)
+  tx.rama=rama?{cartas:rama[1].E.cartas,ancho:rama[0].roseta?.ancho??.8}:null
+  if(!fis){fis=fisica(tx,par,onda,(...x)=>suena(...x));S.add(fis.g)}else{fis.vacia();fis.viste(tx)}
+  mundo=bioma(R,W,lugar,kk,hu,ondas,{nivel:valle.nivel});mundo.de=W;S.add(mundo.g);hu.limpia(R)
+  const t=q.tinte;bov.u.era.value=lugar.era;bov.suelo.setRGB(.11*t[0],.085*t[1],.05*t[2]);par.tono.v=[.36*t[0],.28*t[1],.19*t[2]];envT=0;cie.era(min(2,d.era))
  }
+ // Al dormir se devuelve lo prestado: el valle puede cambiar de periodo y soltar sus plantas.
+ function suelta(){turno++;mundo?.libera();mundo=null;mundoK='';fis?.vacia();aire.sacude.value.w=0;aire.viento.value=1;aire.nitido.value=-.9;for(const n of['cieloA','sueloA'])if(luzV)aire[n].value.copy(luzV[n]);if(luzV)aire.lupa.value=luzV.lupa;luzV=null}
+ let luzV=null
+ const pide=()=>{luzV??={cieloA:aire.cieloA.value.clone(),sueloA:aire.sueloA.value.clone(),lupa:aire.lupa.value}}
  function escena(){return enLab?lab.S:S}
  async function choose(next){
   d=next;const mio=++turno
-  try{tx??=await materia();if(!fis){fis=fisica(tx,par,onda,(...x)=>suena(...x));S.add(fis.g)}
+  try{
    const nu=await get(next.id);if(mio!==turno)return
    const cambia=()=>{if(mio!==turno)return
-    an?.raiz.removeFromParent();otro?.raiz.removeFromParent();otro=null;comida=null;comeN=0;an=nu;an.mira(null);an.est.azote=0;coloca();paisaje();escena().add(an.raiz);fase=.1;rug=-9;rug0=false;mov=1;ocio=t+14+random()*8;veloM=0;az=azM=chico?.16:.20;el=elM=.065
+    an?.raiz.removeFromParent();otro?.raiz.removeFromParent();otro=null;comida=null;comeN=0;an=nu;visto=next;an.mira(null);an.est.azote=0;coloca();paisaje();escena().add(an.raiz);fase=.1;rug=-9;rug0=false;mov=1;ocio=t+14+random()*8;veloM=0;az=azM=chico?.16:.20;el=elM=.065
     for(let i=0;i<30;i++)an.mueve(1/40,{fase:.1,mov:pausa?0:1})
     an.raiz.updateMatrixWorld(true)
     const v=vecinos[d.id];if(v)get(v).then(o=>{if(mio!==turno||o===an)return;otro=o;S.add(o.raiz);otroX=screenW*.62;otroF=.3}).catch(()=>{})}
    if(!an||enLab){cambia();velo=an===nu&&enLab?0:1}else{veloM=1;await new Promise(r=>setTimeout(r,calma?0:230));cambia()}
    listo.ok?.()
-  }catch(e){console.warn('No se pudo mostrar',next.id,e);listo.ok?.();if(mio===turno&&!an)suena('fallo')}
+  }catch(e){
+   console.warn('No se pudo mostrar',next.id,e);listo.ok?.();if(mio!==turno)return
+   // Se queda el animal que sí se ve. Si no hay ninguno, quien llama regresa al valle.
+   suena('fallo');const sigue=!!visto&&(enLab||!!mundo);if(sigue){d=visto;veloM=0}return {falla:true,sigue:sigue?visto:null}
+  }
  }
  const listo={};const pListo=new Promise(r=>listo.ok=r)
  function inspect(on){
@@ -99,7 +114,7 @@ export function habitat(canvas,{R,foto}){
   if(!an||enLab||comida)return false
   pausa=false;const tipo=d.id==='spinosaurus'?'pez':d.meat?'carne':'hojas',m=boca(),r=clamp(an.D.cabeza.e*k*(tipo==='hojas'?.34:.28),.11,.40),x=min(m.x+.9+r*2,screenW*.46)
   const p1=V(x,r+.05,.12);let o
-  if(tipo==='pez'){const p0=V(x+1.2,NIV+.1,-5.3);par.agua(p0.x,NIV,p0.z,1.4);onda(p0.x+avance,p0.z,1.3);suena('agua',1);o=lanza(tipo,p1,r,p0)}else o=lanza(tipo,p1,r)
+  if(tipo==='pez'){const p0=V(x+1.2,max(NIV,altura(x+1.2+avance,-5.3))+r+.1,-5.3);par.agua(p0.x,NIV,p0.z,1.4);onda(p0.x+avance,p0.z,1.3);suena('agua',1);o=lanza(tipo,p1,r,p0)}else o=lanza(tipo,p1,r)
   comida={o,t:0,f:0};return tipo
  }
  function rocas(){
@@ -153,17 +168,21 @@ export function habitat(canvas,{R,foto}){
   sol.color.set('#ffe3bd').lerp(b0,calor*.35).lerp(b1,n);const ocaso=1-abs(noche*2-1);sol.color.lerp(b2,ocaso*.6)
   sol.intensity=(mix(7.4,3.3,n)*(1-.80*agua)+fl*3)*(1-.35*ocaso)
   S.environmentIntensity=mix(1.45,3.4,n)*(1+fl*1.6)
-  const kp=clima.copaP.value,m=sol.shadow.camera.matrixWorldInverse.elements;kp.z=(1-agua*.85)*mix([.32,.48,.44][bio(d)],.30,n);kp.w=2.35
+  const kp=clima.copaP.value,m=sol.shadow.camera.matrixWorldInverse.elements;kp.z=(1-agua*.85)*mix(.46,.30,n)*(1-ss(lugar.seca,.3,.9));kp.w=2.35
   const w=kp.w/AN;kp.x=(avance*m[0]*w)%1;kp.y=(avance*m[1]*kp.w/16)%1
-  horizonte(bio(d),noche,agua,S.fog.color);if(calor<.35)S.fog.color.lerp(b3,(.35-calor)*1.1*(1-n))
+  horizonte(lugar.era,noche,agua,S.fog.color);if(calor<.35)S.fog.color.lerp(b3,(.35-calor)*1.1*(1-n))
   const niebla=max(0,.42-calor)*28*(1-n*.4),D=cam.position.length();S.fog.near=D+4-agua*4-niebla*.45;S.fog.far=D+52-agua*20-niebla
-  ray.U.dir.value.copy(dirS);ray.U.col.value.copy(sol.color);ray.U.k.value=(1-agua)*mix(1.25,.35,n)*[.55,1.2,1][bio(d)]
+  ray.U.dir.value.copy(dirS);ray.U.col.value.copy(sol.color);ray.U.k.value=(1-agua)*mix(1.25,.35,n)*(1.15-lugar.seca)
   par.U.luz.value.copy(sol.color).multiplyScalar(sol.intensity*.17).addScalar(.10+.35*(1-n));llu.U.luzc.value.set('#dfeaf2').multiplyScalar(mix(.75,.22,n)+fl)
-  mot.U.k.value=(1-agua)*(bio(d)===0?.7:1);clima.viento.value=.75+agua*1.5
-  foto.u.expo.value=mix(1.34,1.30,n)*(1+agua*.16+fl*.10);foto.u.sat.value=1.04-.10*agua-.12*n;foto.u.frio.value=max(n*.55,agua*.4)+max(0,.3-calor)*.8*(1-n);foto.u.noche.value=n
-  envT-=dt;if(envT<=0&&(abs(envN-noche)>.05||abs(envL-agua)>.06||envE!==bio(d))){envN=noche;envL=agua;envE=bio(d);S.environment=bov.entorno(R);envT=.22}
+  mot.U.k.value=(1-agua)*(1-lugar.seca*mix(.5,.95,n));clima.viento.value=.75+agua*1.5
+  // La luz pareja que reciben las plantas: la que baja del cielo y la que rebota del suelo.
+  {const q=mix(1.15,.95,n)*(1-.25*agua)*(1+fl);aire.cieloA.value.set('#9fc4f2').lerp(b4.set('#cfd6da'),agua*.8).lerp(b4.set('#f3b98d'),ocaso*.35).lerp(b4.set('#4f6fae'),n).multiplyScalar(2.5*q);aire.sueloA.value.set('#8f8656').lerp(b4.set('#3a4a5e'),n).multiplyScalar(1.05*q)}
+  // Un rugido sacude las hojas conforme avanza.
+  const ra=rafaga.value;aire.viento.value=clima.viento.value*1.1;aire.sacude.value.set(ra.x,ra.y,ra.z+1,ra.w>.02?ra.w*.055:0);aire.lupa.value=lugar.seca>.8?1:rit.ligero?1.7:valle.nivel>1?1.05:1.3;aire.nitido.value=-.9*ss(R.getPixelRatio(),1,1.9)
+  foto.u.expo.value=mix(1.34,1.30,n)*(1+agua*.16+fl*.10);foto.u.sat.value=1.04-.10*agua-.12*n;foto.u.frio.value=max(n*.55,agua*.4)+max(0,.3-calor)*.8*(1-n);foto.u.noche.value=n;foto.u.natural.value=1-n*.7
+  envT-=dt;if(envT<=0&&(abs(envN-noche)>.05||abs(envL-agua)>.06||envE!==lugar.era)){envN=noche;envL=agua;envE=lugar.era;S.environment=bov.entorno(R);envT=.22}
  }
- const b0=new T.Color('#ffcd8a'),b1=new T.Color('#9fc4ff'),b2=new T.Color('#ff8a4a'),b3=new T.Color('#c9dbe2'),mv={}
+ const b0=new T.Color('#ffcd8a'),b1=new T.Color('#9fc4ff'),b2=new T.Color('#ff8a4a'),b3=new T.Color('#c9dbe2'),b4=new T.Color(),mv={}
  function vida(dt,h){ // qué está haciendo el animal
   const rr=t-rug,ruge=rr>0&&rr<2.3?ss(rr,.12,.55)*(1-ss(rr,1.55,2.25)):0
   if(rug0&&rr>.30){rug0=false;const p=boca();rafaga.value.set(p.x,p.z,.2,1);suena('rugido',1);cie.asusta();fis?.empuja(p.x,p.z,2.6*clamp(1.6-k*.4,.6,1.4));sacude=max(sacude,calma?0:.055);p.project(enLab?labCam:cam);foto.u.onda.value.set(p.x*.5+.5,p.y*.5+.5,0,calma?0:1)}
@@ -171,7 +190,8 @@ export function habitat(canvas,{R,foto}){
   const f=rafaga.value;f.z+=dt*8.5;f.w*=exp(-dt*1.15);const o=foto.u.onda.value;o.z+=dt*.62;o.w*=exp(-dt*2.6);if(o.w<.01)o.w=0
   let come=0,quiere=ruge>.05||rug0?0:1
   if(comida){const m=boca(),w=comida.o;comida.t+=h
-   if(comida.f===0){if(w.mojado||comida.t>12||w.p.x<m.x-1.2){comida=null}else if(w.p.x-m.x<.35+an.D.cabeza.e*k*.25&&comida.t>.5){comida.f=1;comida.t=0}}
+   // Sale de junto a la cámara, o del río si es un pez: hasta que cae se sabe si quedó atrás o en el agua.
+   if(comida.f===0){if(comida.t>12||comida.t>1.5&&(w.p.x<m.x-1.2||altura(w.p.x+avance,w.p.z)<NIV-.04)){comida=null}else if(w.p.x-m.x<.35+an.D.cabeza.e*k*.25&&abs(w.p.z-m.z)<2.6&&comida.t>.5){comida.f=1;comida.t=0}}
    else if(comida.f===1){quiere=0;come=1;if(comida.t>.9/Math.sqrt(1/max(.6,an.E**.5))+.35){comida.f=2;comida.t=0;suena('mordida',1)}}
    else{quiere=0;const u=comida.t;come=u<.45?1:max(0,.35-.2*(u-.45));w.v.set(0,0,0);w.w.multiplyScalar(.8);w.p.lerp(m,1-exp(-h*(u<.12?10:26)));w.come=max(0,1-max(0,u-.55)/1.5);if(h>0&&random()<.5&&u<1.9)par.migaja(m,d.id==='spinosaurus'?[.7,.75,.75]:d.meat?[.42,.10,.08]:[.17,.27,.06]);if(u>2.1){fis.quita(w);comida=null;an.est.parp=1}}
    if(comida&&comida.f)an.mira({x:clamp(-w.p.z*.3,-.3,.3),y:0})
@@ -183,7 +203,7 @@ export function habitat(canvas,{R,foto}){
  }
  let ultimoMs=0
  function animate(dt,env){
-  if(!an||!d)return
+  if(!an||!d||!mundo&&!enLab)return
   // si el equipo no alcanza, baja resolución antes que fluidez
   rit.cuadro(dt)
   const h=pausa?0:min(dt,.05)*vel,s=1-exp(-dt*(calma?20:1.9));t+=h
@@ -197,7 +217,8 @@ export function habitat(canvas,{R,foto}){
    control.update(dt);foto.u.velo.value=velo;foto.u.veloC.value.set('#0d211c');foto.u.foco.value=labCam.position.distanceTo(control.target);foto.u.expo.value=1;foto.u.sat.value=1.03;foto.u.frio.value=0;foto.u.noche.value=0;foto.u.t.value=t%7
    lab.S.environment??=lab.entorno();foto.pinta(lab.S,labCam,{abre:rit.ligero?0:.28,oclusion:rit.ligero?0:1});return
   }
-  clima.avance.value=avance;bov.u.corre.value=avance
+  // El suelo avanza con las plantas y las pisadas: si no, las patas patinan y las rocas de las dunas quedan en el aire.
+  clima.avance.value=avance;bov.u.corre.value=avance;mundo.piso.position.x=LARGO*Math.round(avance/LARGO)-avance
   // pisadas: polvo, huella, sacudida
   const peso=clamp(largo/12,.12,1.5);let ie=0
   an.pisadas.forEach((p,i)=>{a.copy(p.pos);an.cuerpo.localToWorld(a);empuje[ie++].set(a.x,a.z,.20*an.alto*k+.12,p.peso*.95)
@@ -216,8 +237,9 @@ export function habitat(canvas,{R,foto}){
   cam.updateMatrixWorld()
   luces(env,dt);sol.updateMatrixWorld();sol.target.updateMatrixWorld()
   llu.pon(agua);par.lluvia(agua);const px=R.domElement.height/860;par.U.px.value=px;mot.U.px.value=px*9;mot.U.raton.value.copy(cursor)
+  aire.ojo.value.copy(cam.position);som.set(-dirS.x/dirS.y,0,-dirS.z/dirS.y);mundo.plantas.mueve(cam,avance,som)
   fis.mueve(h,avance,da,an,(p,f)=>{par.polvo(p.x,p.y,p.z,f*.4);if(!calma)sacude=max(sacude,.006*f)},k)
-  par.mueve(h,da);if(h>0&&bio(d)>0&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
+  par.mueve(h,da);if(h>0&&lugar.seca<.3&&random()<h*(.7+agua*3))par.hoja(random()*screenW-screenW*.3,3+random()*3,-3+random()*6,-.4-agua)
   cie.mueve(h,t,da);hu.pinta(R,h,agua)
   foto.u.foco.value=cam.position.distanceTo(tgt);foto.u.velo.value=velo;foto.u.veloC.value.copy(S.fog.color).multiplyScalar(.7);foto.u.t.value=t%7
   foto.pinta(S,cam,{abre:rit.ligero?0:1,oclusion:rit.ligero?0:1})
@@ -227,7 +249,7 @@ export function habitat(canvas,{R,foto}){
  function screen(p){const v=p.project(enLab?labCam:cam);return [(v.x+1)*.5*canvas.clientWidth,(1-v.y)*.5*canvas.clientHeight]}
  control.addEventListener('start',()=>{enfoque=null})
  talla();new ResizeObserver(talla).observe(canvas)
- return {get duerme(){return duerme},set duerme(x){duerme=x;dedos.clear();if(x){control.enabled=false}else{envT=0;talla()}},detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
+ return {get duerme(){return duerme},set duerme(x){duerme=x;dedos.clear();if(x){control.enabled=false;suelta()}else{pide();envT=0;talla()}},detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
  get arrastre(){return arrastre},get paused(){return pausa},pause:v=>pausa=v,gesture,get lab(){return enLab},turn(){return control.autoRotate=!control.autoRotate},zoom,
  reset(){acercaM=1;azM=.2;elM=.065;control.autoRotate=false;if(an)coloca()},rate:v=>vel=v,get motion(){return [fase,t]},get camera(){return labCam.position.toArray()},
  // para revisar tomas

@@ -109,8 +109,9 @@ export function dibujaFruto(M, id, r, { corte = false, fino = 1, rabo = true } =
     partes = []
   if (f.especial) return ESPECIAL[f.especial](M, f, r, corte, fino, partes), partes
   const p = bulto(f),
-    nu = round((f.n ? max(18, f.n * 5) : 22) * fino),
-    nv = round(16 * fino),
+    // Con menos de tres lados no hay cara: la luz saldría inválida y el fruto, negro.
+    nu = max(3, round((f.n ? max(18, f.n * 5) : 22) * fino)),
+    nv = max(2, round(16 * fino)),
     ch = f.chata || 1,
     ancho = f.corte === 'ancho',
     piel = typeof f.piel === 'function' ? f.piel : (u, v) => rampa(f.piel, limita(v * 0.75 + 0.14 * sin(u * TAU * 3) + 0.1))
@@ -178,6 +179,8 @@ export function dibujaFruto(M, id, r, { corte = false, fino = 1, rabo = true } =
     const [, y1] = p(0.999, 0)
     if (f.caliz) for (let i = 0; i < f.caliz; i++) { const a = (i / f.caliz) * TAU; M.con(coloca([0, y1 + 0.02, 0], [cos(a), 0.12, sin(a)], 0, 1), () => lamina(M, { largo: f.w * 0.36, ancho: 0.32, beta: [0.6, 1.3], cae: -0.5, col: ['#4c6b2c', '#7a9a48'], pasos: 4, cara: 2 }, r)) }
     if (f.ahuates && fino > 0.65) for (let i = 0; i < 60 * fino; i++) { const v = 0.1 + 0.8 * r(), a = r() * TAU, [R, y] = p(v, a); M.con(coloca([cos(a) * R, y, sin(a) * R], [cos(a), 0.1, sin(a)], 0, 0.014), () => M.esfera(1, 5, { col: '#d9c48c', dat: opaco })) }
+    // Lana: hebras finas y enredadas que tapan la piel.
+    if (f.lana && fino > 0.65) for (let i = 0; i < f.lana * fino; i++) { let a = r() * TAU, v = 0.02 + 0.96 * r(), g = r() * TAU; const P = []; for (let j = 0; j < 5; j++) { const [R, y] = p(limita(v, 0.01, 0.99), a), k = R + 0.012 + 0.05 * r() * sin(PI * j / 4); P.push([cos(a) * k, y + 0.02 * (r() - 0.5), sin(a) * k, 0.0026]); g += (r() - 0.5) * 2.6; a += cos(g) * 0.13; v += sin(g) * 0.035 } M.tubo(P, 3, { col: r() < 0.6 ? '#ffffff' : '#f3eddd', dat: opaco }) }
     if (f.corona) M.con(coloca([0, 0.47, 0], [0, 1, 0]), () => M.torno(18, 3, (v, a) => [0.36 * sin(v * PI * 0.5) * (0.86 + 0.14 * cos(a * 9)), 0.07 - 0.04 * v], { col: '#9b8f62', dat: opaco }))
     if (rabo && f.rabo !== 0) { const g = f.rabo || 0.022, l = f.colgante || 0.18; M.tubo([[0, y1 - 0.02, 0, g * 1.25], [0.01, y1 + l * 0.5, 0, g], [0.02, y1 + l, 0, g * 1.1]], 6, { col: '#6f7a40', dat: lena }) }
   }
@@ -185,7 +188,7 @@ export function dibujaFruto(M, id, r, { corte = false, fino = 1, rabo = true } =
 }
 // Frutos que no salen de girar un perfil.
 const bola = (M, p, k, col, dat = opaco, dir = [0, 1, 0], n = 8) => M.con(coloca(p, dir, 0, k), () => M.esfera(1, n, { col, dat }))
-const ESPECIAL = {
+export const ESPECIAL = {
   // Cono: escamas en espiral. Vistas de frente forman hileras de Fibonacci.
   globo(M, f, r, corte, fino, partes) {
     const n = round(f.n * (fino < 0.6 ? 0.6 : 1)), h = f.alto / 2, [a0, b0, c0] = f.forma.map((x) => x * sqrt(f.n / n))

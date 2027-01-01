@@ -46,7 +46,7 @@ ${RUIDO}
 void main(){float h=texture2D(alturas,vP.xz/lado+.5).r,e=vP.y-h;if(e<.02)discard;
  // Se junta en lo bajo y sobre el agua; donde el terreno sube, se deshace sin dejar filo.
  float hondo=smoothstep(.02,1.9,e),n=fb(vP.xz*.034+vec2(tiempo*.020,-tiempo*.012)+y0*7.),m=smoothstep(.30,.74,n);
- float d=distance(ojo,vP),a=hondo*m*smoothstep(1.5,16.,d)*(1.-smoothstep(120.,260.,d));
+ float d=distance(ojo,vP),a=hondo*m*smoothstep(26.,62.,d)*(1.-smoothstep(120.,260.,d))*smoothstep(.05,.24,abs(vP.y-ojo.y)/d); // de cerca o de canto cortaría en seco lo que atraviesa
  gl_FragColor=vec4(tono,a*fuerza*.42);}`,
     })
     const o = new Mesh(new PlaneGeometry(T.lado * 0.8, T.lado * 0.8).rotateX(-PI / 2), m)

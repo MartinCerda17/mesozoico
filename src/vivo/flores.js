@@ -40,8 +40,8 @@ export const FLORES = {
   jacaranda: {
     pie: { largo: 0.25, grueso: 0.02, col: '#7d6a5c' },
     sepalos: { n: 5, largo: 0.09, ancho: 0.6, beta: [0.6, 1], col: ['#5d3f6b', '#7a568c'], abre: 14, radio: 0.05, sube: -0.03 },
-    tubo: { largo: 0.62, radio: 0.05, boca: 0.21, curva: 1.5, pinta: (u, v) => rampa(['#6b47b4', '#7a5cc6', '#6f57c4'], v) },
-    petalos: { n: 5, largo: 0.27, ancho: 0.95, beta: [0.7, 0.6], abre: 66, radio: 0.2, sube: 0.6, cae: 0.55, onda: 0.09, pinta: pinta({ base: '#6a50c0', punta: '#8b73da', veta: 0.1 }) },
+    tubo: { largo: 0.62, radio: 0.05, boca: 0.21, curva: 1.5, pinta: (u, v) => rampa(['#7d63b0', '#8f7cc2', '#8674bd'], v) },
+    petalos: { n: 5, largo: 0.27, ancho: 0.95, beta: [0.7, 0.6], abre: 66, radio: 0.2, sube: 0.6, cae: 0.55, onda: 0.09, pinta: pinta({ base: '#8472bd', punta: '#a99ad8', veta: 0.1 }) },
     estambres: { n: 4, largo: 0.5, abre: 7, sube: 0.12, col: '#efe9ff', antera: { largo: 0.07, col: '#f3e6b8' } },
     pistilo: { sube: 0.05, largo: 0.55, col: '#e9dcf5', estigma: { talla: 0.018 } },
   },
@@ -383,7 +383,7 @@ export const FLORES = {
   zanahoria: { especial: 'umbela', rayos: 24, flores: 19 },
 }
 // Formas que no siguen la simetría de los verticilos.
-const ESPECIAL = {
+export const ESPECIAL = {
   // Muchas flores en un eje que cuelga. Sin pétalos: el viento no necesita anuncios.
   amento(M, r, abre, f) {
     const s = f.sube ? 1 : -1, y0 = f.sube ? -0.4 : 0.5, x0 = -0.2, eje = (t) => [x0 + 0.05 * sin(t * 3), y0 + s * f.largo * t, 0.04 * sin(t * 2.2)]

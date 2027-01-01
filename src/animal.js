@@ -238,9 +238,11 @@ export async function animal(id,{aniso=8}={}){
  const rc=resorte(colas.length),rn=resorte(cuellos.length)
  const est={t:0,giro:0,mira:null,mx:0,my:0,parp:0,sigue:2,abre:0,azote:0,ta:0,jig:0,vj:0,golpes:[]}
  const quieto=D.extra.cuello0||0
+ // Con pocos cuadros por segundo el paso es largo y un resorte duro se dispara: se reparte en pasos cortos.
  function resortes(a,dt,k,am,meta){
+  const n=Math.ceil(dt*am*2.5)||1;dt/=n;const M=a.map((_,i)=>meta(i));for(let j=0;j<n;j++)
   for(let i=0;i<a.length;i++){
-   const r=a[i],q=a[i-1],[ty,tp]=meta(i),kk=k*(1-.45*i/a.length)
+   const r=a[i],q=a[i-1],[ty,tp]=M[i],kk=k*(1-.45*i/a.length)
    r.vy+=((ty-r.y)*kk+(q?(q.y-r.y)*kk*.35:0)-r.vy*am)*dt;r.vp+=((tp-r.p)*kk+(q?(q.p-r.p)*kk*.25:0)-r.vp*am)*dt
    r.y+=r.vy*dt;r.p+=r.vp*dt
   }

@@ -306,9 +306,9 @@ export const ANTIGUAS = {
   // ---------- Cretácico ----------
   weichselia: {
     alto: 3.4, semilla: 73, rigidez: 0.015,
-    tronco: { alto: 1.9, radio: 0.17, punta: 0.85, curva: 0.06, raiz: { sube: 1.6, fuera: 0.9, lobulos: 5, filo: 2 } },
+    tronco: { alto: 1.9, radio: 0.17, punta: 0.5, curva: 0.06, raiz: { sube: 1.6, fuera: 0.9, lobulos: 5, filo: 2 } },
     corteza: { tipo: 'fibrosa', col: ['#2f241a', '#6f5a43', '#87725a'], celdas: 5, talla: 0.5 },
-    roseta: { hojas: 13, angulo: [38, 92], largo: 2.3, ancho: 0.5, arco: 0.55, pliegue: 0.1, corona: 0.08, vence: 0.3, angosta: 0.6, secas: 0.08 },
+    roseta: { hojas: 17, angulo: [26, 92], largo: 2.3, ancho: 0.5, arco: 0.55, pliegue: 0.1, corona: 0.05, vence: 0.3, angosta: 0.6, secas: 0.08 },
     hoja: { tipo: 'fronda', largo: 1, ancho: 0.5, pinnas: 22, folio: { n: 13 }, abre: 66, col: ['#34502a', '#72863f'], nervio: '#6b5530' },
   },
   metasequoia: {
@@ -406,17 +406,17 @@ export const ANTIGUAS = {
   velvichia: {
     alto: 0.6, ancha: 3.6, semilla: 58, rigidez: 0.006,
     cuerpo(M, r, l) {
-      const fino = [1, 0.6, 0.4][l] ?? 0.4, n = 11
+      const fino = [1, 0.75, 0.5][l] ?? 0.5, n = [17, 13, 9][l] ?? 9
       // Corona leñosa, corta y hundida al centro.
       M.torno(round(22 * fino), 7, (v, a) => { const q = [0.16, 0.25, 0.29, 0.27, 0.2, 0.1, 0.05, 0.01][round(v * 7)]; return [q * (1 + 0.1 * cos(a * 2) + 0.03 * sin(a * 7)), [-0.06, 0.03, 0.12, 0.2, 0.21, 0.15, 0.12, 0.11][round(v * 7)]] }, { col: (u, v) => rampa(['#4a3b2c', '#836c52', '#a48d70', '#6d5843'], limita(v + 0.12 * sin(u * 40))), dat: [CLASE.seco, 0, 0.15, 0.5] })
       // Dos hojas nada más: el viento las rasga en tiras que se secan por la punta.
       for (const lado of [0, 1])
         for (let i = 0; i < n; i++) {
-          const a = lado * PI + mezcla(-1.25, 1.25, (i + 0.5) / n) + (r() - 0.5) * 0.12, L = mezcla(0.95, 1.7, r()) * (1 - 0.18 * abs(i / n - 0.5)), w = mezcla(0.055, 0.1, r()), f = r() * TAU, alza = mezcla(0.16, 0.4, r()), dobla = (r() - 0.5) * 0.9, az = r()
+          const a = lado * PI + mezcla(-1.25, 1.25, (i + 0.5) / n) + (r() - 0.5) * 0.12, L = mezcla(0.95, 1.7, r()) * (1 - 0.18 * abs(i / n - 0.5)), w = mezcla(0.032, 0.066, r()) * [1, 1.15, 1.5][l], f = r() * TAU, alza = mezcla(0.1, 0.3, r()), dobla = (r() - 0.5) * 1.5, az = r()
           M.parche(l ? 1 : 2, round(18 * fino), (u, v) => {
             const g = a + dobla * v * v, d = 0.2 + v * L, y = 0.19 + alza * sin(PI * min(1, v * 1.35)) * (1 - 0.5 * v) - 0.19 * suave(0.3, 0.8, v) + 0.045 * sin(v * 11 + f) * v + (v > 0.86 ? (v - 0.86) * 0.5 : 0), x = (u - 0.5) * 2 * w * (1 - 0.55 * pow(v, 5))
             return [cos(g) * d - sin(g) * x, max(0.012, y) + 0.018 * (1 - abs(u * 2 - 1)), sin(g) * d + cos(g) * x]
-          }, { dat: [CLASE.paralela, 0.25, 0.4, az], uv: (u, v) => [v, u], col: (u, v) => rampa(['#6f8a4e', '#5d7c48', '#7f9a5c', '#a59c62', '#94704a', '#6b5034'], limita(pow(v, 1.5) * 0.95 + (az - 0.5) * 0.16)) })
+          }, { dat: [CLASE.paralela, 0.25, 0.4, az], uv: (u, v) => [v, u], col: (u, v) => rampa(['#4f6a3c', '#48643a', '#5b7546', '#7d7848', '#7c5c3c', '#58422c'], limita(pow(v, 1.5) * 0.95 + (az - 0.5) * 0.22 + 0.05 * sin(u * 26))) })
         }
     },
     hoja: { col: ['#5b7a48', '#97ab6c'] },
@@ -512,8 +512,8 @@ export const ANTIGUAS = {
     hoja: {},
   },
   // ---------- Piedras y madera caída ----------
-  roca: { alto: 1.2, semilla: 91, rigidez: 0, roca: { talla: 1, chata: 0.66 }, corteza: { tipo: 'lisa', col: ['#4d473d', '#8a8273', '#a69e8d'], celdas: 5, talla: 1, liquen: 0.7 } },
-  arenisca: { alto: 1.2, semilla: 93, rigidez: 0, roca: { talla: 1, chata: 0.55 }, corteza: { tipo: 'lisa', col: ['#6b4c38', '#a67c5d', '#c09a78'], celdas: 3, talla: 1, liquen: 0.2 } },
+  roca: { alto: 1.2, semilla: 91, rigidez: 0, roca: { talla: 1, chata: 0.66 }, corteza: { tipo: 'lisa', col: ['#38342d', '#6c665a', '#8a8272'], celdas: 7, talla: 0.7, liquen: 0.85 } },
+  arenisca: { alto: 1.2, semilla: 93, rigidez: 0, roca: { talla: 1, chata: 0.55 }, corteza: { tipo: 'lisa', col: ['#553a2a', '#8f664a', '#ac8362'], celdas: 6, talla: 0.7, liquen: 0.2 } },
   leno: { alto: 1.4, semilla: 95, rigidez: 0, tronco: { radio: 0.45 }, leno: { largo: 9, radio: 0.44, ramas: 5 }, corteza: { tipo: 'fibrosa', col: ['#3a2f25', '#857461', '#9c8d77'], celdas: 6, talla: 1, liquen: 0.45 } },
 }
 for (const k in LEJOS) if (ANTIGUAS[k]) ANTIGUAS[k].lejos = LEJOS[k]

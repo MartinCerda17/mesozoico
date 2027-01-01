@@ -6,11 +6,11 @@ import {$,I,btn,icon,ext,fila,mapa,museum,guarda} from './ui.js'
 import {Sun,MoonStar,CloudRain,Thermometer,X,ChevronRight,ChevronLeft,ChevronDown,Play,Pause,AudioLines,Rotate3D,ZoomIn,ZoomOut,LocateFixed,Box,Leaf,Beef,ArrowUpRight,ArrowLeft,Bookmark,Clock3,MapPin,Lightbulb,Expand,Footprints,Ruler,Share2,Move3D,MousePointerClick,CloudSun,Globe,Fish,Mountain} from 'lucide'
 const colaSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c7 1 11-2 11-7 0-3 1.500-4.500 3.500-4.500"/><circle cx="19.300" cy="6.200" r="2.200"/><path d="M4 10a13 13 0 0 1 6-6M7.500 13a8 8 0 0 1 3.500-4.500"/></svg>'
 export const datos=a=>`<div class="facts"><span>${I(a.meat?Beef:Leaf,16)}${a.diet}</span><span>${I(Ruler,16)}≈ ${a.length} m</span><span>${I(Footprints,16)}${a.legs} patas</span></div>`
-export function cerca({canvas,motor,audio,nota,vuelve,alElegir=()=>{}}){
- const env={temp:26,night:false,rain:false,auto:true},g=habitat(canvas,motor)
+export function cerca({canvas,motor,valle,audio,nota,vuelve,alElegir=()=>{}}){
+ const env={temp:26,night:false,rain:false,auto:true},g=habitat(canvas,motor,valle)
  let d=null,part=0,rate=1,tiempo=0,marker=null,tic=0,saved=guarda.lee('meso-coleccion',[]).filter(selected)
  const has=x=>saved.includes(x.id)
- g.oye((que,f)=>{if(que==='rugido')audio.call(d);else if(que==='fallo')nota('No se pudo cargar este animal. Revisa tu conexión.');else audio.evento(que,f)})
+ g.oye((que,f)=>{if(que==='rugido')audio.call(d);else if(que==='fallo')nota('No se pudo cargar este animal. Revisa tu conexión.',4200,true);else audio.evento(que,f)})
  function heading(){
   document.documentElement.style.setProperty('--era',eras[d.era].color)
   $('heading').innerHTML=`<div class="eyebrow"><i></i><span>Hace ${d.age} millones de años</span></div>${btn('valle',I(ArrowLeft,17)+'Volver al valle','glass back')}<a class="site" href="${mapa(d.id)}" title="Ver en el mapamundi dónde se hallaron sus fósiles">${I(Globe,15)}Fósiles en ${d.place}${I(ArrowUpRight,14)}</a>`
@@ -37,7 +37,10 @@ export function cerca({canvas,motor,audio,nota,vuelve,alElegir=()=>{}}){
   if(!d||n.era!==d.era&&env.auto){env.temp=[31,26,28,18][n.era]-(env.night?7:0);env.rain=false;tiempo=0}
   d=n;alElegir(n);const espera=setTimeout(()=>document.body.classList.add('cargando'),320),p=g.choose(d)
   heading();selection();atmosphereUI();transport();if(g.lab){part=0;g.reset();labUI()}
-  await p;clearTimeout(espera);if(n===d)document.body.classList.remove('cargando')
+  const r=await p;clearTimeout(espera);if(n!==d)return
+  document.body.classList.remove('cargando');if(!r?.falla)return
+  if(!r.sigue)return vuelve()
+  d=r.sigue;alElegir(d,true);heading();selection();if(g.lab){part=0;labUI()}
  }
  const paso=k=>{const s=groups[d.era];elige(s[(s.indexOf(d)+k+s.length)%s.length])}
  const cierraClima=()=>{$('pop').hidden=true}
@@ -134,6 +137,6 @@ export function cerca({canvas,motor,audio,nota,vuelve,alElegir=()=>{}}){
   }
   if((tic+=dt)>.22){tic=0;audio.update(!g.lab&&env.rain,env.night,g.motion[1])}
  }
- return {elige,inspecciona,act,cuadro,cierraClima,suelta,get d(){return d},get lab(){return g.lab},get listo(){return !!g.motion[1]},guardados:()=>saved,
+ return {elige,inspecciona,act,cuadro,cierraClima,suelta,get d(){return d},get lab(){return g.lab},get listo(){return !!g.motion[1]},get taller(){return g.taller},guardados:()=>saved,
   duerme(x){g.duerme=x;if(x){suelta();cierraClima();document.body.classList.remove('rain')}}}
 }

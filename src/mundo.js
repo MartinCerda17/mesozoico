@@ -1,19 +1,16 @@
 import * as T from 'three'
 import {clima,comun,semilla} from './vivo/luz.js'
-import {traer,textura} from './animal.js'
+import {rincon} from './rincon.js'
 // Paisaje sin fin: todo se repite cada LARGO unidades y se recorre con clima.avance.
 export const LARGO=88
 const {sin,cos,abs,PI,min,max,sqrt,exp,floor}=Math,TAU=PI*2
 const ss=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 const mod=(x,l)=>((x%l)+l)%l
 export const empuje=Array.from({length:8},()=>new T.Vector4(0,-99,1,0)),rafaga={value:new T.Vector4(0,0,0,0)}
-let texturas
-export async function materia(){
- if(texturas)return texturas
- const p=await traer('entorno'),o={}
- await Promise.all(Object.keys(p).map(async k=>{const t=await textura(p[k],k.endsWith('color'),8);t.wrapS=t.wrapT=/barro|hojarasca|roca|corteza/.test(k)?T.RepeatWrapping:T.ClampToEdgeWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;o[k]=t}))
- return texturas=o
-}
+// El escenario usa lo mismo que el valle: sus suelos, su piedra y sus plantas. Guardan la raíz del color, así que al leerlos se elevan al cuadrado.
+export const materia=W=>({hojarasca:W.suelos[0],barro:W.suelos[2],roca:(W.especies.get('roca')||W.especies.get('arenisca')).E.piel})
+// Lo que cambia del terreno según la región: si pasa un río, y qué tan altas son las dunas del fondo.
+export const franja={rio:1,duna:0}
 // ruido periódico en x
 const ond=[[3,.31,.2,.5],[5,-.53,1.7,.34],[9,.83,4.1,.22],[14,-1.3,.9,.14],[23,1.9,2.7,.08],[37,2.9,5.1,.045]]
 const ruido=(x,z,s=0)=>{let v=0;for(const [k,f,p,a] of ond)v+=a*sin(k*x*TAU/LARGO+z*f+p+s*1.7+1.3*sin(z*f*.6+k+s));return v}
@@ -22,117 +19,13 @@ export function altura(x,z){
  const senda=ss(1.15,3.1,abs(z+.05))
  let y=senda*(.10+o*.22)+fino*.35
  const orilla=-4.7+.55*sin(x*TAU*4/LARGO+1)+.35*sin(x*TAU*9/LARGO)
- y=y*(1-ss(orilla+.9,orilla-.5,z))+ -.62*ss(orilla+.7,orilla-1.6,z)
+ y=y*(1-franja.rio*ss(orilla+.9,orilla-.5,z))-.62*franja.rio*ss(orilla+.7,orilla-1.6,z)
  const lejos=ss(-9.6,-12.4,z+.7*sin(x*TAU*3/LARGO));y=y*(1-lejos)+lejos*(.22+.5*(o+.2)+.05*max(0,-z-12))
+ if(franja.duna&&z<-7)y+=franja.duna*ss(-7,-27,z)*(3.1+1.9*sin(x*TAU*2/LARGO+z*.11)+1.1*sin(x*TAU*3/LARGO-z*.07+2))
  if(z>3.4)y+=(z-3.4)*.02+.10*o
  return y
 }
 const NIV=-.235 // nivel del agua
-const glPlanta=`
-attribute vec4 a0,a1,a2;uniform float avance,tiempo,viento;uniform vec4 empuje[8];uniform vec4 rafaga;varying vec4 vTinte;varying float vT;
-vec3 gN;vec2 gU;
-vec3 planta(vec3 pos,vec2 q){
- float t=q.y,s=q.x-.5,L=a1.x;float wx=mod(a0.x-avance+${(LARGO/2).toFixed(1)},${LARGO.toFixed(1)})-${(LARGO/2).toFixed(1)};
- vec2 base=vec2(wx,a0.z);float on=length(base-rafaga.xy)-rafaga.z;float gol=exp(-on*on*.35)*rafaga.w;
- float f=a2.w*6.28,w=(sin(tiempo*1.1+f+wx*.35)+.5*sin(tiempo*2.7+f*3.+wx*.8))*(.5+.5*sin(tiempo*.31+wx*.11))*viento+gol*sin(tiempo*17.+f)*1.6;
- float yaw=a0.w+w*.045,e0=a1.y+w*.030-gol*.35,c=a1.z+w*.10*(.4+t)+gol*.5;c=abs(c)<.02?.02:c;
- float al=e0-c*t,r=(sin(e0)-sin(al))/c*L,h=(cos(al)-cos(e0))/c*L;
- vec3 d=vec3(cos(yaw),0.,sin(yaw)),la=vec3(-sin(yaw),0.,cos(yaw)),n=normalize(-d*sin(al)+vec3(0.,cos(al),0.));
- vec3 p=vec3(wx,a0.y,a0.z)+d*r+vec3(0.,h,0.)+la*s*.5*L*a1.w+n*abs(s)*.13*L;
- for(int i=0;i<8;i++){vec4 e=empuje[i];vec2 v=p.xz-e.xy;float k=exp(-dot(v,v)/(e.z*e.z))*e.w*t;p.xz+=normalize(v+vec2(1e-3))*k*e.z*.75;p.y=mix(p.y,min(p.y,a0.y+.10+.12*L*t),min(1.,k*.85));}
- gN=normalize(n-la*s*.55);return p;}
-vec2 cuadro(vec2 q){float i=floor(a3i+.5);return vec2((mod(i,4.)+q.x)/4.,(1.-floor(i/4.)+q.y)/2.);}
-`
-function parche(m,U,sombra=false){
- m.onBeforeCompile=s=>{
-  comun(s);Object.assign(s.uniforms,{avance:clima.avance,tiempo:clima.tiempo,viento:clima.viento,empuje:{value:empuje},rafaga})
-  s.vertexShader='attribute float a3i;\n'+glPlanta+s.vertexShader
-   .replace('#include <uv_vertex>',`#include <uv_vertex>
-   gU=cuadro(uv);
-   #ifdef USE_MAP
-    vMapUv=gU;
-   #endif
-   #ifdef USE_NORMALMAP
-    vNormalMapUv=gU;
-   #endif
-   #ifdef USE_ALPHAMAP
-    vAlphaMapUv=gU;
-   #endif
-   vec3 pPl=planta(position,uv);vTinte=vec4(a2.rgb,a2.w);vT=uv.y;`)
-   .replace('#include <beginnormal_vertex>','vec3 objectNormal=gN;')
-   .replace('#include <begin_vertex>','vec3 transformed=pPl;')
-  if(!sombra)s.fragmentShader='varying vec4 vTinte;varying float vT;\n'+s.fragmentShader
-   .replace('#include <alphamap_fragment>',`float al_=texture2D(alphaMap,vAlphaMapUv).g;vec2 tx=vAlphaMapUv*2048.;float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));al_*=1.+max(0.,lod-1.)*.10;diffuseColor.a=clamp((al_-.46)/max(fwidth(al_)*1.1,.10)+.5,0.,1.);`)
-   .replace('#include <color_fragment>',`#include <color_fragment>
-   float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(lum),diffuseColor.rgb,.80)*vTinte.rgb*(.40+.72*smoothstep(-.05,.65,vT));`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.62,.28,humedad);')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-   #if NUM_DIR_LIGHTS > 0
-   {vec3 ld=directionalLights[0].direction;float atras=saturate(-dot(normal,ld));float hacia=pow(saturate(dot(-geometryViewDir,ld)),3.);
-    float so=1.;
-    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-     so=canopia(vDirectionalShadowCoord[0].xyz);
-    #endif
-    reflectedLight.directDiffuse+=directionalLights[0].color*so*diffuseColor.rgb*vec3(1.05,1.15,.45)*(atras*.55+hacia*.9)*RECIPROCAL_PI*vT;}
-   #endif`)
-   .replace('void main() {','uniform float humedad;\nvoid main() {')
-  if(!sombra)s.uniforms.humedad=clima.humedad
- }
- return m
-}
-class Plantas{
- constructor(){this.d=[]}
- fronda(x,y,z,yaw,L,e0,c,ancho,tile,col,f){this.d.push([x,y,z,yaw,L,e0,c,ancho,col.r,col.g,col.b,f,tile])}
- malla(tx,sombra){
-  const n=this.d.length,g=new T.InstancedBufferGeometry(),S=7,p=[],uv=[],ix=[]
-  for(let i=0;i<=S;i++)for(let j=0;j<3;j++){p.push(0,0,0);uv.push(j/2,i/S);if(i&&j){const k=i*3+j;ix.push(k-4,k-3,k,k-4,k,k-1)}}
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((v,i)=>i%3===1?1:0),3));g.setIndex(ix)
-  const A=[0,1,2].map(()=>new Float32Array(n*4)),a3=new Float32Array(n);this.d.forEach((v,i)=>{for(let k=0;k<12;k++)A[k>>2][i*4+k%4]=v[k];a3[i]=v[12]})
-  A.forEach((a,i)=>g.setAttribute('a'+i,new T.InstancedBufferAttribute(a,4)));g.setAttribute('a3i',new T.InstancedBufferAttribute(a3,1));g.instanceCount=n
-  const m=parche(new T.MeshStandardMaterial({map:tx.hojas_color,normalMap:tx.hojas_normal,alphaMap:tx.hojas_alfa,side:T.DoubleSide,alphaTest:.12,alphaToCoverage:true,normalScale:new T.Vector2(.9,.9)}))
-  const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true
-  if(sombra){o.castShadow=true;o.customDepthMaterial=parche(new T.MeshDepthMaterial({alphaMap:tx.hojas_alfa,alphaTest:.45,side:T.DoubleSide}),0,true)}
-  return o
- }
-}
-const NIDO=`float nx=mod(a0.x-avance+${(LARGO/2).toFixed(1)},${LARGO.toFixed(1)})-${(LARGO/2).toFixed(1)};`
-function arboles(lista,tx){ // árboles completos pintados con luz propia, siempre de frente a la cámara
- const n=lista.length,g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setIndex([0,1,2,0,2,3])
- const a=new Float32Array(n*4),b=new Float32Array(n*4);lista.sort((p,q)=>q[2]-p[2]).forEach((v,i)=>{a.set(v.slice(0,4),i*4);b.set(v.slice(4,8),i*4)})
- g.setAttribute('a0',new T.InstancedBufferAttribute(a,4));g.setAttribute('a1',new T.InstancedBufferAttribute(b,4));g.instanceCount=n
- const m=new T.MeshStandardMaterial({map:tx.arboles_color,normalMap:tx.arboles_normal,alphaMap:tx.arboles_alfa,alphaTest:.5,alphaToCoverage:true,roughness:.85,side:T.DoubleSide})
- m.onBeforeCompile=s=>{comun(s);Object.assign(s.uniforms,{avance:clima.avance,tiempo:clima.tiempo,viento:clima.viento})
-  s.vertexShader='attribute vec4 a0,a1;uniform float avance,tiempo,viento;varying vec2 vI;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-  vec2 q=uv;if(a1.y>.5)q.x=1.-q.x;q=vec2((a1.x+.004+q.x*.992)/5.,.002+q.y*.996);vMapUv=vNormalMapUv=vAlphaMapUv=q;vI=vec2(a1.z,uv.y);${NIDO}
-  vec3 b=vec3(nx,a0.y,a0.z),al=normalize(vec3(cameraPosition.x-b.x,0.,cameraPosition.z-b.z)),de=vec3(al.z,0.,-al.x);`)
-  .replace('#include <beginnormal_vertex>','vec3 objectNormal=al;')
-  .replace('#include <begin_vertex>','float w=sin(tiempo*.9+a0.x)*.5+.3*sin(tiempo*2.1+a0.x*2.);vec3 transformed=b+de*(position.x*.75*a0.w+w*.012*a0.w*uv.y*uv.y*viento)+vec3(0.,position.y*a0.w,0.);')
-  s.fragmentShader='varying vec2 vI;\n'+s.fragmentShader.replace('#include <alphamap_fragment>',`float al_=texture2D(alphaMap,vAlphaMapUv).g;vec2 tx=vAlphaMapUv*vec2(3840.,1024.);float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));al_*=1.+lod*.28;diffuseColor.a=clamp((al_-.40)/max(fwidth(al_),.0001)+.5,0.,1.);`)
-  .replace('#include <color_fragment>','#include <color_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(vec3(lum),diffuseColor.rgb,.74)*vI.x*(.5+.5*smoothstep(.0,.45,vI.y));')
-  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-  {vec3 ld=directionalLights[0].direction;reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.,1.05,.5)*pow(saturate(dot(-geometryViewDir,ld)),2.)*.22;}`)}
- const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=false;return o
-}
-function troncos(lista,tx,sombra=true){
- const S=18,N=14,p=[],u=[],ix=[]
- for(let i=0;i<=N;i++)for(let j=0;j<=S;j++){p.push(j/S,i/N,0);u.push(j/S,i/N);if(i&&j){const k=i*(S+1)+j;ix.push(k-S-2,k-S-1,k,k-S-2,k,k-1)}}
- const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('normal',new T.Float32BufferAttribute(p,3));g.setIndex(ix)
- const n=lista.length,a=new Float32Array(n*4),b=new Float32Array(n*4);lista.forEach((v,i)=>{a.set(v.slice(0,4),i*4);b.set(v.slice(4,8),i*4)})
- g.setAttribute('a0',new T.InstancedBufferAttribute(a,4));g.setAttribute('a1',new T.InstancedBufferAttribute(b,4));g.instanceCount=n
- const pt=m=>{m.onBeforeCompile=s=>{comun(s);s.uniforms.avance=clima.avance;s.uniforms.humedad=clima.humedad
-  s.vertexShader='attribute vec4 a0,a1;uniform float avance;varying vec2 vM;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-  float an=uv.x*6.2832,h=uv.y,R=a1.x;${NIDO}
-  float raiz=exp(-h*a0.w/R*.42);float lob=.5+.5*sin(an*5.+a1.z*9.);float rr=R*(1.-.42*h)+R*raiz*(.35+.85*lob*lob)+R*.07*sin(an*3.+h*7.+a1.z*7.);
-  vec3 eje=vec3(nx+a1.y*a0.w*h*h+R*.35*sin(h*4.+a1.z*5.),a0.y-.12+h*a0.w,a0.z+R*.3*sin(h*5.+a1.z*3.));vec3 nn=vec3(cos(an),0.,sin(an));vM=vec2(h*a0.w,raiz);
-  #ifdef USE_NORMALMAP
-   vMapUv=vNormalMapUv=vec2(uv.x*max(2.,floor(R*9.)),h*a0.w*max(2.,floor(R*9.))/(6.2832*R)*.62);
-  #endif`).replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(nn+vec3(0.,raiz*.6,0.));').replace('#include <begin_vertex>','vec3 transformed=eje+nn*rr;')
-  s.fragmentShader='varying vec2 vM;uniform float humedad;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.40,1.,smoothstep(-.1,.7,vM.x));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.065,.018)*(.6+2.*diffuseColor.g),smoothstep(.9,.0,vM.x)*.55);diffuseColor.rgb*=1.-.4*humedad;')}
-  return m}
- const o=new T.Mesh(g,pt(new T.MeshStandardMaterial({map:tx.corteza_color,normalMap:tx.corteza_normal,roughness:.93,normalScale:new T.Vector2(1.3,1.3)})));o.frustumCulled=false;o.receiveShadow=true
- if(sombra){o.castShadow=true;o.customDepthMaterial=pt(new T.MeshDepthMaterial({side:T.DoubleSide}))}
- return o
-}
 // piedra con forma irregular; textura proyectada desde tres lados
 const geoRoca=new Map()
 export function roca(k=0){
@@ -144,24 +37,17 @@ export function roca(k=0){
  const m=new Map(),n=q.attributes.normal,key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(z=>z.toFixed(3)).join();for(let i=0;i<p.count;i++){const c=key(i),a=m.get(c)||new T.Vector3();a.add(v.fromBufferAttribute(n,i));m.set(c,a)}for(let i=0;i<p.count;i++){v.copy(m.get(key(i))).normalize();n.setXYZ(i,v.x,v.y,v.z)}
  return q
 }
-export function matRoca(tx,tinte='#ffffff',anda=false){
- const m=new T.MeshStandardMaterial({map:tx.roca_color,normalMap:tx.roca_normal,color:tinte,roughness:.88})
- m.customProgramCacheKey=()=>'roca'+anda
- m.onBeforeCompile=s=>{comun(s);s.uniforms.avance=clima.avance;s.uniforms.humedad=clima.humedad
-  s.vertexShader=(anda?'attribute vec4 a0,a1;uniform float avance;':'')+'varying vec3 vO,vNo;varying float vY;\n'+s.vertexShader
-  if(anda)s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>',`float ca=cos(a1.z),sa=sin(a1.z);mat3 gi=mat3(ca,0.,-sa,0.,1.,0.,sa,0.,ca);vec3 objectNormal=normalize(gi*(normal/vec3(a1.x,a1.y,a1.w)));${NIDO}`).replace('#include <begin_vertex>','vec3 lo=gi*(position*vec3(a1.x,a1.y,a1.w));vO=(position*vec3(a1.x,a1.y,a1.w))*.9+a0.xyz*.13;vNo=normal;vY=lo.y/max(a1.y,.01);vec3 transformed=vec3(nx,a0.y,a0.z)+lo;')
-  else s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position*.42;vNo=normal;vY=1.;')
+export function matRoca(tx,tinte='#ffffff'){
+ const m=new T.MeshStandardMaterial({map:tx.roca.color,normalMap:tx.roca.normal,color:tinte,roughness:.88})
+ m.onBeforeCompile=s=>{comun(s);s.uniforms.humedad=clima.humedad
+  s.vertexShader='varying vec3 vO,vNo;varying float vY;\n'+s.vertexShader
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position*.42;vNo=normal;vY=1.;')
   s.fragmentShader='varying vec3 vO,vNo;varying float vY;uniform float humedad;\n'+s.fragmentShader
-  .replace('#include <map_fragment>','vec3 pw=pow(abs(vNo),vec3(5.));pw/=pw.x+pw.y+pw.z;diffuseColor.rgb*=texture2D(map,vO.zy).rgb*pw.x+texture2D(map,vO.xz).rgb*pw.y+texture2D(map,vO.xy).rgb*pw.z;diffuseColor.rgb*=mix(.35,1.,smoothstep(-.5,.5,vY))*(1.-.42*humedad);')
+  .replace('#include <map_fragment>','vec3 pw=pow(abs(vNo),vec3(5.));pw/=pw.x+pw.y+pw.z;vec3 pi_=texture2D(map,vO.zy).rgb*pw.x+texture2D(map,vO.xz).rgb*pw.y+texture2D(map,vO.xy).rgb*pw.z;diffuseColor.rgb*=pi_*pi_*1.5;diffuseColor.rgb*=mix(.35,1.,smoothstep(-.5,.5,vY))*(1.-.42*humedad);')
   .replace('#include <normal_fragment_maps>',`vec3 tn=(texture2D(normalMap,vO.zy).xyz*pw.x+texture2D(normalMap,vO.xz).xyz*pw.y+texture2D(normalMap,vO.xy).xyz*pw.z)*2.-1.;
   vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);normal=normalize(normal+normalize(dx)*tn.x*.65+normalize(dy)*tn.y*.65);`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.88,.34,humedad);')}
  return m
-}
-function piedras(lista,tx,k,tinte){
- const g=new T.InstancedBufferGeometry(),b=roca(k);g.setAttribute('position',b.attributes.position);g.setAttribute('normal',b.attributes.normal);g.setAttribute('uv',b.attributes.uv);if(b.index)g.setIndex(b.index)
- const n=lista.length,a=new Float32Array(n*4),c=new Float32Array(n*4);lista.forEach((v,i)=>{a.set(v.slice(0,4),i*4);c.set(v.slice(4,8),i*4)});g.setAttribute('a0',new T.InstancedBufferAttribute(a,4));g.setAttribute('a1',new T.InstancedBufferAttribute(c,4));g.instanceCount=n
- const o=new T.Mesh(g,matRoca(tx,tinte,true));o.frustumCulled=false;o.receiveShadow=true;return o
 }
 // ---------- huellas: el suelo recuerda cada pisada ----------
 export function huellas(){
@@ -180,33 +66,38 @@ export function huellas(){
   R.setRenderTarget(p);R.autoClear=true},
  limpia(R){const p=R.getRenderTarget();R.setRenderTarget(rt);R.setClearColor(0,1);R.clear();R.setRenderTarget(p)}}
 }
-function suelo(tx,era,hu,ondas){
+function suelo(tx,hu,{tinte,seca=0}){
  const nx=260,nz=120,g=new T.PlaneGeometry(1,1,nx,nz),p=g.attributes.position,c=new Float32Array(p.count*4),uv=g.attributes.uv
  for(let i=0;i<p.count;i++){
   const u=uv.getX(i),v=uv.getY(i),x=(u-.5)*LARGO,z=v<.42?12-(v/.42)*15:-3-((v-.42)/.58)**1.35*37,y=altura(x,z);p.setXYZ(i,x,y,z)
-  const n=ruido(x,z*1.3,5)*.55,hoj=ss(.9,2.4,abs(z+.05)+n*1.5)*(1-ss(-3.2,-4.6,z+n*.5))+ss(-11,-13,z),moj=ss(NIV+.30,NIV-.02,y),ro=ss(.35,.62,n+.10*(z<-10))
-  c.set([era===0?hoj*.42:hoj,moj,ro*.0,.5+n],i*4)
+  const n=ruido(x,z*1.3,5)*.55,hoj=ss(.9,2.4,abs(z+.05)+n*1.5)*(1-franja.rio*ss(-3.2,-4.6,z+n*.5))+franja.rio*ss(-11,-13,z),moj=ss(NIV+.30,NIV-.02,y)
+  c.set([hoj*(1-seca),moj,0,.5+n],i*4)
  }
  g.setAttribute('mez',new T.BufferAttribute(c,4));g.computeVertexNormals()
- const m=new T.MeshStandardMaterial({map:tx.barro_color,normalMap:tx.barro_normal,roughness:.95,normalScale:new T.Vector2(1.1,1.1)}),TL=LARGO/36
- const tinta=[['#d79a66','#c08a52'],['#a0927c','#a9b088'],['#aa9880','#b0ab86']][era]
- m.onBeforeCompile=s=>{comun(s);Object.assign(s.uniforms,{hojC:{value:tx.hojarasca_color},hojN:{value:tx.hojarasca_normal},huella:{value:hu.tex},humedad:clima.humedad,tiempo:clima.tiempo,avance:clima.avance,cA:{value:new T.Color(tinta[0])},cB:{value:new T.Color(tinta[1])}})
+ const m=new T.MeshStandardMaterial({map:tx.barro.color,normalMap:tx.barro.normal,roughness:.95,normalScale:new T.Vector2(1.1,1.1)}),TL=LARGO/24
+ m.onBeforeCompile=s=>{comun(s);Object.assign(s.uniforms,{hojC:{value:tx.hojarasca.color},hojN:{value:tx.hojarasca.normal},huella:{value:hu.tex},humedad:clima.humedad,tiempo:clima.tiempo,avance:clima.avance,tinteS:{value:new T.Vector3(...tinte)},secaS:{value:seca}})
   s.vertexShader='attribute vec4 mez;varying vec4 vZ;varying vec3 vW;varying vec2 vG;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvZ=mez;vG=position.xz;vW=(modelMatrix*vec4(position,1.)).xyz;')
-  s.fragmentShader=`varying vec4 vZ;varying vec3 vW;varying vec2 vG;uniform sampler2D hojC,hojN,huella;uniform float humedad,tiempo,avance;uniform vec3 cA,cB;float charco,kH;vec2 u1,u2,u3;
+  s.fragmentShader=`varying vec4 vZ;varying vec3 vW;varying vec2 vG;uniform sampler2D hojC,hojN,huella;uniform float humedad,tiempo,avance,secaS;uniform vec3 tinteS;float charco,kH;vec2 u1,u2,u3;
   float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  float rz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
   vec2 gotas(vec2 p){vec2 n=vec2(0.);for(int k=0;k<2;k++){vec2 i=floor(p),f=fract(p)-.5;float r=h1(i+float(k)*7.);float t=fract(tiempo*1.4+r);vec2 c=(vec2(h1(i+3.1),h1(i+9.2))-.5)*.5;vec2 d=f-c;float l=length(d);n+=d/max(l,.001)*sin((l-t*.5)*52.)*smoothstep(.09,.0,abs(l-t*.42))*(1.-t);p=p*1.31+4.7;}return n;}
+  vec3 lee(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb;return c*c;}
+  vec3 relieve(sampler2D t,vec2 u){vec2 n=texture2D(t,u).xy*2.-1.;return vec3(n,sqrt(max(.1,1.-dot(n,n))));}
   `+s.fragmentShader.replace('#include <map_fragment>',`
-  u1=vG/${TL.toFixed(5)};u2=vG.yx/${(LARGO/29).toFixed(5)}+.37;u3=vG/${(LARGO/4).toFixed(5)};
-  vec3 gr=texture2D(map,u3).rgb;float gn=texture2D(map,vG.yx/${(LARGO/9).toFixed(5)}).g;float me=smoothstep(.35,.65,gn*1.6+gr.r*.9-.35);
-  vec3 ba=mix(texture2D(map,u1).rgb,texture2D(map,u2).rgb,me)*cA*1.55;vec3 ho=mix(texture2D(hojC,u1*.83).rgb,texture2D(hojC,u2).rgb,me)*cB*1.9;
-  float al=dot(ho,vec3(.33));kH=smoothstep(.42,.60,vZ.x+(al-.10)*1.4+(gn-.3)*.55);
-  vec3 co=mix(ba,ho,kH);co*=.72+.85*gr.g+.25*vZ.w;
+  u1=vG/${TL.toFixed(5)};u2=vG.yx/${(LARGO/19).toFixed(5)}+.37;u3=vG/${(LARGO/4).toFixed(5)};
+  vec3 gr=texture2D(map,u3).rgb;float gn=texture2D(map,vG.yx/${(LARGO/9).toFixed(5)}).g;float me=smoothstep(.35,.65,gn*1.1+gr.r*.7-.35);
+  vec3 ba=mix(lee(map,u1),lee(map,u2),me)*1.55;vec3 ho=mix(lee(hojC,u1*.83),lee(hojC,u2),me)*1.75;
+  float al=dot(ho,vec3(.33));kH=smoothstep(.42,.60,vZ.x+(al-.10)*1.4+(gn-.45)*.55);
+  // En los lugares secos manda la arena: un solo color, ondas del viento y piedritas.
+  float ond=0.;if(secaS>.02){vec2 wa=vec2(vW.x+avance,vW.z);float q=rz(wa*.35)+.5*rz(wa*.9+7.);ond=sin((wa.x*.5+wa.y*1.1)*8.5+q*7.);vec3 me9=textureLod(map,u1,8.).rgb;me9*=me9;vec3 ar=me9*vec3(3.1,2.85,2.5)*mix(.84,1.12,smoothstep(.3,1.1,q))*(1.+.07*ond*smoothstep(.9,1.9,abs(vW.z)));ba=mix(ba,ar,smoothstep(.15,.85,secaS)*(.80+.20*gn));}
+  vec3 co=mix(ba,ho,kH)*tinteS;co*=.80+.55*gr.g+.20*vZ.w;
   vec4 pi_=vec4(0.);vec2 uh=vec2((vW.x+avance)/${hu.AN.toFixed(1)},(vW.z+${(hu.AL/2).toFixed(1)})/${hu.AL.toFixed(1)});if(uh.y>0.&&uh.y<1.)pi_=texture2D(huella,uh);
   co*=1.-.50*pi_.r;co*=1.+.18*pi_.g;
-  charco=smoothstep(.50,.72,(1.-gn*1.9)*.62+pi_.r*.45+vZ.w*.25)*humedad*(1.-kH*.8);float mo=max(vZ.y,humedad*.85);
+  charco=smoothstep(.50,.72,(1.-gn*1.5)*.62+pi_.r*.45+vZ.w*.25)*humedad*(1.-kH*.8);float mo=max(vZ.y,humedad*.85);
   co*=mix(1.,.42,mo);co=mix(co,co*.5,charco);diffuseColor.rgb*=co;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.96,.46,mo),.035,charco);')
-  .replace('#include <normal_fragment_maps>',`vec3 n1=mix(mix(texture2D(normalMap,u1).xyz,texture2D(normalMap,u2).yxz,me),mix(texture2D(hojN,u1*.83).xyz,texture2D(hojN,u2).yxz,me),kH)*2.-1.;
+  .replace('#include <normal_fragment_maps>',`vec3 n1=mix(mix(relieve(normalMap,u1),relieve(normalMap,u2).yxz,me),mix(relieve(hojN,u1*.83),relieve(hojN,u2).yxz,me),kH);
+  n1.xy+=vec2(.5,1.1)*ond*.10*smoothstep(.3,.9,secaS)*smoothstep(.9,1.9,abs(vW.z));
   if(uh.y>.01&&uh.y<.99){vec2 e=vec2(1.5/2048.,1.5/512.);float a=pi_.r*.9-pi_.g*.5;vec2 qx=texture2D(huella,uh+vec2(e.x,0.)).rg,qy=texture2D(huella,uh+vec2(0.,e.y)).rg;n1.xy+=vec2(qx.r*.9-qx.g*.5-a,-(qy.r*.9-qy.g*.5-a))*vec2(1.,-1.)*3.4;}
   n1.xy*=1.-.96*charco;if(humedad>.05)n1.xy+=gotas(vG*2.4)*humedad*(.10+.45*charco);
   vec3 gx=normalize((viewMatrix*vec4(1.,0.,0.,0.)).xyz),gz=normalize((viewMatrix*vec4(0.,0.,-1.,0.)).xyz);normal=normalize(gx*n1.x*1.1+gz*n1.y*1.1+normal*max(n1.z,.25));`)}
@@ -265,43 +156,13 @@ function haces(){ // rayos de sol entre las copas
  fragmentShader:'varying vec2 q;varying float s;uniform vec3 col;uniform float k,tiempo;void main(){float x=abs(q.x*2.-1.);float a=exp(-x*x*3.2)*(1.-smoothstep(.85,1.,x))*smoothstep(0.,.16,q.y)*(1.-smoothstep(.45,1.,q.y));gl_FragColor=vec4(col*a*s*k*.085*(.8+.2*sin(q.y*23.-tiempo*.4+s*9.)),1.);}'})
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;return {malla:o,U}
 }
-const C=h=>new T.Color(h)
-export function bioma(tx,era,k,hu,ondas){
- // k: unidades por metro ya comprimidas, para que un animal chico se vea entre plantas enormes
- const r=semilla(400+era*31),de=(a,b)=>a+(b-a)*r(),g=new T.Group(),cerca=new Plantas(),lejos=new Plantas(),tr=[],ar=[],pi=[[],[],[]]
- const tono=(h,v=.28)=>C(h).multiplyScalar(1+(r()-.5)*2*v),seco=era===0
- g.add(suelo(tx,era,hu,ondas))
- const agua=rio(era,ondas);g.add(agua)
- const verdes=seco?['#e6d68f','#d9c98a','#c9d08a']:['#ffffff','#e9f7d0','#d3efc6','#fff3bf'],pon=(P,...a)=>P.fronda(...a)
- function helecho(P,x,z,R,tile=0,n=11,y0){const y=y0??altura(x,z)-.02,f=r();for(let i=0;i<n;i++){const q=i/n;pon(P,x+de(-.03,.03),y,z+de(-.03,.03),i*2.4+de(-.3,.3),R*de(.78,1.15),1.38-q*.72+de(-.1,.1),1.35+q*.55+de(-.2,.3),de(.8,1.05),tile,tono(verdes[floor(r()*verdes.length)]),fr(f,i))}}
- const fr=(f,i)=>(f+i*.137)%1
- function cicada(P,x,z,R){const y=altura(x,z),h=R*de(.18,.55);tr.push([x,y,z,h*1.15,R*.115,0,r(),0]);for(let i=0;i<20;i++){const q=i/20;pon(P,x,y+h*.98,z,i*2.4+de(-.15,.15),R*de(.85,1.1),1.45-q*1.25,.55+q*.75,.85,2,tono(verdes[i%verdes.length],.2),r())}}
- function arborescente(P,x,z,H,R,y0){const y=y0??altura(x,z),le=de(-.05,.05);tr.push([x,y,z,H,H*.034+.03,le,r(),0]);for(let i=0;i<24;i++){const q=i/24;pon(P,x+le*H,y+H*.97-.1,z,i*2.4,R*de(.88,1.12),1.30-q*1.25,1.15+q*.55,.95,0,tono(verdes[i%verdes.length],.2),r())}}
- function cola(P,x,z,R,n=7){for(let i=0;i<n;i++){const X=x+de(-.35,.35)*R,Z=z+de(-.3,.3)*R;pon(P,X,altura(X,Z)-.03,Z,r()*6.3,R*de(.6,1.15),1.5,de(-.12,.22),.62,3,tono(seco?'#d8d79a':'#e9f7c8'),r())}}
- function mata(P,x,z,R,tile,n=12){const y=altura(x,z);for(let i=0;i<n;i++)pon(P,x+de(-.12,.12)*R,y+de(-.05,.12)*R,z+de(-.12,.12)*R,i*2.4+de(-.4,.4),R*de(.6,1.1),de(.35,1.4),de(.15,.7),de(.95,1.2),tile,tono(tile===6?'#f2f0c0':'#ffffff',.22),r())}
- const X=()=>de(0,LARGO)
- // orillas de la senda
- const nS=seco?150:330
- for(let i=0;i<nS;i++){const lado=r()<.52?-1:1,z=lado<0?-de(1.55,4.1):de(1.75,5.6),x=X(),R=de(.34,.95)*k*(abs(z)<2.1?.55:1);if(z>4.2&&R>1.0)continue;const q=r()
-  if(seco)q<.45?helecho(cerca,x,z,R*.8,1,8):q<.62?cicada(cerca,x,z,R*1.1):q<.8?cola(cerca,x,z,R*1.3,4):mata(cerca,x,z,R*.8,4,8)
-  else q<.55?helecho(cerca,x,z,R,r()<.7?0:1,10):q<.68?cicada(cerca,x,z,R*1.15):q<.80?helecho(cerca,x,z,R*1.1,1,13):era===2?mata(cerca,x,z,R*1.05,r()<.62?7:6,13):q<.93?cola(cerca,x,z,R*1.3,5):mata(cerca,x,z,R,6,10)}
- // brotes bajos sobre el suelo
- for(let i=0;i<(seco?160:620);i++){const z=(r()<.5?-1:1)*de(1.05,3.4),x=X(),R=de(.08,.24)*min(1.5,k);helecho(cerca,x,z,R,r()<.6?0:1,5)}
- // carrizal de la orilla
- for(let i=0;i<(seco?46:90);i++)cola(cerca,X(),de(-5.6,-4.1),de(.8,1.7)*min(1.5,k),6)
- // otra orilla: bosque
- for(let i=0;i<(seco?70:210);i++){const x=X(),z=de(-15.5,-11.1),R=de(.8,1.9)*min(1.6,max(.8,k));r()<.72?helecho(lejos,x,z,R,r()<.6?0:1,9):era===2?mata(lejos,x,z,R*1.2,r()<.7?7:6,10):cicada(lejos,x,z,R)}
- for(let i=0;i<(seco?7:20);i++)arborescente(lejos,X(),de(-16,-11.6),de(2.6,5.2)*min(1.4,max(.85,k)),de(1.6,2.6)*min(1.4,max(.85,k)))
- const H=[[4,.62],[0,.45],[0,.34]][era]
- const n1=seco?70:150
- for(let i=0;i<n1;i++){const z=-de(13,40),q=r();let t=seco?(q<.62?4:q<.86?0:2):era===1?(q<.42?0:q<.80?1:q<.93?2:3):(q<.26?0:q<.46?1:q<.66?2:3);const al=[de(8,14),de(9,15),de(4.4,7),de(6,10),de(6,11)][t]*min(1.35,max(.72,k));const x=X();ar.push([x,altura(x,max(z,-39))-.12,z,al,t,r()<.5?1:0,de(.75,1.25)*(seco&&t!==2?1.5:1),0])}
- for(let i=0;i<(seco?1:3);i++){const x=(i+.5+de(-.2,.2))*LARGO/3;arborescente(cerca,x,de(-3.7,-3.1),de(2.6,3.6)*min(1.5,k**.5),de(1.8,2.3)*min(1.5,k**.5))}
- // troncos grandes a los lados: enmarcan y dan escala
- const nT=seco?5:11;for(let i=0;i<nT;i++){const x=(i+.5+de(-.32,.32))*LARGO/nT,z=r()<.72?de(-4.0,-2.75):-de(11.6,13),R=de(.20,.40)*min(1.7,max(.7,k**.7));tr.push([x,altura(x,z),z,de(11,14),R,de(-.012,.012),r(),0]);if(r()<.6)helecho(cerca,x+R*1.6,z+.2,de(.6,.9)*k**.6,0,9)}
- // piedras
- for(let i=0;i<(seco?170:120);i++){const orilla=r()<.35,z=orilla?de(-5.4,-4.2):(r()<.5?-1:1)*de(1.3,4.6),x=X(),R=de(.04,.17)*(r()<.14?2.6:1)*(seco?1.25:1)*min(1.4,max(.8,k));pi[i%3].push([x,altura(x,z)-R*.12,z,0,R*de(.9,1.4),R*de(.55,.9),r()*6.3,R*de(.8,1.2)])}
- pi.forEach((l,i)=>g.add(piedras(l,tx,i,seco?'#d9a07c':'#c9c6bb')))
- g.add(cerca.malla(tx,true),lejos.malla(tx,false),arboles(ar,tx),troncos(tr,tx))
- return {g,agua,n:cerca.d.length+lejos.d.length,libera(){g.traverse(o=>{if(o.isMesh){if(![...geoRoca.values()].includes(o.geometry))o.geometry.dispose();o.material.dispose();o.customDepthMaterial?.dispose()}});g.removeFromParent()}}
+// El paisaje de una región, a lo largo de la senda. k: unidades por metro ya comprimidas, para que un animal chico se vea entre plantas enormes.
+export function bioma(R,W,lugar,k,hu,ondas,op){
+ const seca=lugar.seca||0,g=new T.Group(),era=Math.min(2,W.era)
+ // Entre las dunas no pasaba un río: el agua se queda bajo la arena.
+ franja.rio=seca>.8?0:1;franja.duna=seca>.8?1:0
+ const piso=suelo(materia(W),hu,lugar),agua=rio(era,ondas);g.add(piso,agua);agua.visible=!!franja.rio
+ const P=rincon(g,R,W,lugar,k,op)
+ return {g,piso,agua,plantas:P,lugar:lugar.id,libera(){P.libera();for(const o of[piso.children[0],agua]){o.geometry.dispose();o.material.dispose()}g.removeFromParent()}}
 }
 export {lluviaMalla,motas,haces,NIV}

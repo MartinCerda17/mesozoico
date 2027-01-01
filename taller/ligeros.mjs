@@ -7,7 +7,7 @@ import puppeteer from 'puppeteer-core'
 import { list } from '../src/atlas.js'
 import { lee, TIPO as tipo } from './medidas.mjs'
 import { MeshoptSimplifier as S } from 'three/examples/jsm/libs/meshopt_simplifier.module.js'
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('docs/modelos').filter((f) => f.endsWith('.js') && f !== 'entorno.js').map((f) => f.slice(0, -3))
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('docs/modelos').filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3))
 await S.ready
 const nav = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
 fs.mkdirSync('docs/ligeros', { recursive: true })

@@ -202,13 +202,20 @@ export function terreno(R, w, { malla = 256, mapa = 512, suelos }) {
       const x = ((i + 0.5) / K - 0.5) * L,
         z = ((j + 0.5) / K - 0.5) * L,
         a = [1, 1, 1]
-      let s = 1
+      let s = 1,
+        seca = 0
       for (const q of w.tintes || []) {
-        const p = 1.6 * (1 - suave(q.r * 0.6, q.r * 1.5, hypot(x - q.x, z - q.z) + (f(x * 0.03, z * 0.03, 3) - 0.45) * q.r * 0.9))
+        // Las laderas que están detrás de una región son de su misma roca.
+        const lejos = hypot(q.x, q.z) || 1,
+          t = (x * q.x + z * q.z) / lejos,
+          d = q.seca && t > lejos ? min(hypot(x - q.x, z - q.z), abs(x * q.z - z * q.x) / lejos) : hypot(x - q.x, z - q.z),
+          p = 1.6 * (1 - suave(q.r * 0.6, q.r * 1.5, d + (f(x * 0.03, z * 0.03, 3) - 0.45) * q.r * 0.9))
         s += p
+        // El cuarto canal dice qué tan seco es el lugar: ahí casi no hay musgo ni alfombra de helechos.
+        seca = max(seca, (p / 1.6) * (q.seca || 0))
         for (let k = 0; k < 3; k++) a[k] += p * q.c[k]
       }
-      ti.set([...a.map((v) => limita((v / s) * 127.5, 0, 255)), 255], (j * K + i) * 4)
+      ti.set([...a.map((v) => limita((v / s) * 127.5, 0, 255)), limita(seca) * 255], (j * K + i) * 4)
     }
   const tt = new DataTexture(ti, K, K, RGBAFormat, UnsignedByteType)
   tt.minFilter = tt.magFilter = LinearFilter
@@ -270,6 +277,10 @@ export function terreno(R, w, { malla = 256, mapa = 512, suelos }) {
     sombraT: { value: w.sotobosque ?? 1 },
     regionT: { value: tt },
     verdorT: { value: new Vector4(...(w.verdor || [0.05, 0.075, 0.025, 0])) },
+    cespedT: { value: new Color(...(w.cesped?.sube || [1, 1, 1])) },
+    cespedC: { value: new Color(...(w.cesped?.col || [0.05, 0.09, 0.02])) },
+    pradoT: { value: w.cesped?.prado ?? 0 },
+    bosqueT2: { value: new Color(...(w.cesped?.hojarasca || [1, 1, 1])) },
     // Aro de luz alrededor de lo elegido: x, z, radio y fuerza.
     marca: { value: new Vector4(0, 0, 1, 0) },
     marcaC: { value: new Color('#ffd185') },
@@ -290,7 +301,7 @@ export function terreno(R, w, { malla = 256, mapa = 512, suelos }) {
       [
         '#include <common>',
         `#include <common>
-${F_AMBIENTE}${RUIDO}uniform vec3 ojo;uniform float lupa;uniform sampler2D mapaT,bosqueT,claroT,pisadoT,rocaT,bosqueTN,claroTN,pisadoTN,rocaTN;uniform sampler2D regionT,mataT${dib ? ',dibT' : ''};uniform vec2 rangoM;uniform float ladoT,sombraT;uniform vec4 escala,marca;uniform vec3 tinteT,marcaC;uniform vec4 verdorT;varying vec3 vMu,vNo;
+${F_AMBIENTE}${RUIDO}uniform vec3 ojo;uniform float lupa;uniform sampler2D mapaT,bosqueT,claroT,pisadoT,rocaT,bosqueTN,claroTN,pisadoTN,rocaTN;uniform sampler2D regionT,mataT${dib ? ',dibT' : ''};uniform vec2 rangoM;uniform float ladoT,sombraT;uniform vec4 escala,marca;uniform vec3 tinteT,marcaC;uniform vec4 verdorT;uniform vec3 cespedT,cespedC,bosqueT2;uniform float pradoT;varying vec3 vMu,vNo;
 // Dos lecturas a distinta escala y giro: el tapete no se nota repetido desde el aire.
 void lee(sampler2D c,sampler2D n,vec2 p,float e,float k,float lejos,out vec3 a,out vec3 r){vec2 u=p/e,w=mat2(.8,.6,-.6,.8)*p/(e*2.7)+.37;vec4 x=texture2D(c,u),y=texture2D(c,w);float q=mix(k,.62,lejos);a=mix(x.rgb*x.rgb,y.rgb*y.rgb,q);r=vec3(mix(texture2D(n,u).xy,texture2D(n,w).xy,q)*2.-1.,mix(dot(x.rgb,vec3(.33)),dot(y.rgb,vec3(.33)),q));}`,
       ],
@@ -299,17 +310,24 @@ void lee(sampler2D c,sampler2D n,vec2 p,float e,float k,float lejos,out vec3 a,o
         `vec2 pT=vMu.xz;vec4 mT=texture2D(mapaT,pT/ladoT+.5);float dT=length(vViewPosition),lj=smoothstep(14.,70.,dT),nT=ru(pT*.21),nG=fb(pT*.035+3.),k1=smoothstep(.3,.7,ru(pT*.13+9.));
  vec3 a0,a1,a2,a3,r0,r1,r2,r3;lee(bosqueT,bosqueTN,pT,escala.x,k1,lj,a0,r0);lee(claroT,claroTN,pT,escala.y,k1,lj,a1,r1);lee(pisadoT,pisadoTN,pT,escala.z,k1,lj,a2,r2);lee(rocaT,rocaTN,pT,escala.w,k1,lj,a3,r3);
  // La mezcla respeta el relieve de cada tapete: las piedras asoman antes que la tierra.
- float cl=smoothstep(.28,.62,mT.b+(nG-.47)*1.1+(r1.z-r0.z)*.35),pi=smoothstep(.34,.80,mT.g*(.30+1.05*smoothstep(.30,.66,fb(pT*.16+31.)))+(r2.z-.4)*.45)*mix(.5,.26,lj),ro=smoothstep(.35,.65,mT.a+(r3.z-.4)*.6),hu=mT.r;
- ${dib ? `vec3 dj=texture2D(dibT,pT/ladoT+.5).rgb;float bo=(ru(pT*2.3)-.5)*mix(.34,.12,lj);cl=smoothstep(.36,.64,dj.g+bo+(r1.z-r0.z)*.2);pi=smoothstep(.40,.60,dj.r+bo*.5);ro=smoothstep(.36,.64,dj.b+bo*.7);` : ''}
+ float cl=smoothstep(.28,.62,mT.b+(nG-.47)*1.1+(r1.z-r0.z)*.35),pi=smoothstep(.34,.80,mT.g*(.30+1.05*smoothstep(.30,.66,fb(pT*.16+31.)))+(r2.z-.4)*.45)*mix(.5,.26,lj),ro=smoothstep(.35,.65,mT.a+(r3.z-.4)*.6),hu=mT.r,sqT=0.;
+ ${dib ? '' : '// Los desiertos muestran su arena: casi sin musgo ni hojarasca. Sus piedritas siguen a la vista.\n {sqT=texture2D(regionT,pT/ladoT+.5).a;cl*=1.-.85*sqT;pi=max(pi,sqT*(.72+.28*k1));if(sqT>.02){vec3 mA=textureLod(pisadoT,pT*.01,9.).rgb;mA*=mA;float oA=fb(pT*.05+70.),on=sin((pT.x*.55+pT.y*.84)*9.+fb(pT*.22)*16.);vec3 ar=mA*vec3(1.75,1.62,1.45)*mix(.88,1.10,smoothstep(.25,.75,oA))*(.94+.12*ru(pT*3.))*(1.+on*.07*(1.-smoothstep(12.,60.,dT)));{vec2 uA=pT/escala.z*1.7+.13,uB=mat2(.8,.6,-.6,.8)*pT/escala.z*.9;vec3 wL=vec3(.33);float f1=dot(texture2D(pisadoT,uA).rgb,wL)/max(dot(textureLod(pisadoT,uA,5.5).rgb,wL),.05),f2=dot(texture2D(pisadoT,uB).rgb,wL)/max(dot(textureLod(pisadoT,uB,5.5).rgb,wL),.05);float fA=clamp(f1*f2,.45,1.7);ar*=mix(1.,fA*fA,.9);float pG=ru(pT*9.)*ru(pT*23.+5.);ar*=1.-.42*smoothstep(.52,.66,pG)*(1.-lj)+.10*smoothstep(.3,.1,pG);}float qA=sqT*(.62+.3*smoothstep(.35,.6,oA));a2=mix(a2,ar,qA);r2.xy=mix(r2.xy,vec2(.55,.84)*cos((pT.x*.55+pT.y*.84)*9.+fb(pT*.22)*16.)*.22*(1.-lj),qA);}}'}${dib ? `vec3 dj=texture2D(dibT,pT/ladoT+.5).rgb;float bo=(ru(pT*2.3)-.5)*mix(.34,.12,lj);cl=smoothstep(.36,.64,dj.g+bo+(r1.z-r0.z)*.2);pi=smoothstep(.40,.60,dj.r+bo*.5);ro=smoothstep(.36,.64,dj.b+bo*.7);float ce=(1.-cl)*(1.-pi)*(1.-ro),bp=smoothstep(.10,.42,dj.r+bo*.35)*(1.-pi);` : ''}
  float gv=smoothstep(.55,.95,hu+(r3.z-.4)*.5+(nT-.5)*.35);
  vec3 aT=mix(a0,a1,cl),rT=mix(r0,r1,cl);aT=mix(aT,a2,pi);rT=mix(rT,r2,pi);aT=mix(aT,a3*mix(.85,.42,gv),max(ro,gv*.85));rT=mix(rT,r3,max(ro,gv*.85));
- ${dib ? 'aT*=mix(.90,1.12,smoothstep(.22,.74,nG))*mix(.95,1.05,nT)*(1.+.055*(1.-cl)*(1.-pi)*(1.-ro)*smoothstep(-.25,.25,sin(pT.x*.78+pT.y*.46)));' : 'aT*=mix(.74,1.30,smoothstep(.22,.74,nG))*mix(.88,1.12,nT);'}float gT=dot(aT,vec3(.3,.6,.1));aT=mix(vec3(gT),aT,.78);aT=mix(aT,aT*vec3(1.10,.98,.80),smoothstep(.4,.8,fb(pT*.013+20.))*.6);aT*=tinteT*texture2D(regionT,pT/ladoT+.5).rgb*2.;
+ ${dib ? `// El césped se aclara hasta igualar a las briznas que crecen encima; la grava se asienta y su orilla es de tierra.
+ aT=mix(aT,mix(aT*cespedT,cespedC*(.55+rT.z*1.5),.55),ce);aT*=mix(vec3(1.),bosqueT2,cl*(1.-pi)*(1.-ro));aT=mix(aT,a3*1.15,bp*.75);aT*=mix(1.,mix(.58,.86,smoothstep(.50,.80,dj.r)),pi);
+ {// Flores silvestres en manchones: de lejos son motas de color, no manchas.
+  float pr=smoothstep(.46,.66,fb(pT*.055+40.)),e1=ru(pT*2.1+7.),e2=ru(pT*.9+19.);vec3 cP=mix(vec3(.50,.40,.07),mix(vec3(.55,.54,.47),vec3(.40,.22,.42),step(.62,ru(pT*.06+11.))),step(.48,ru(pT*.045+3.)));aT=mix(aT,cP,ce*pr*smoothstep(.55,.95,e1*.65+e2*.35)*.34*lj*pradoT);}
+ ` : ''}${dib ? 'aT*=mix(.90,1.12,smoothstep(.22,.74,nG))*mix(.95,1.05,nT)*(1.+.055*(1.-cl)*(1.-pi)*(1.-ro)*smoothstep(-.25,.25,sin(pT.x*.78+pT.y*.46))*(1.-smoothstep(50.,120.,dT)));' : 'aT*=mix(.74,1.30,smoothstep(.22,.74,nG))*mix(.88,1.12,nT);'}float gT=dot(aT,vec3(.3,.6,.1));aT=mix(vec3(gT),aT,.78);aT=mix(aT,aT*vec3(1.10,.98,.80),smoothstep(.4,.8,fb(pT*.013+20.))*.6);aT*=tinteT*texture2D(regionT,pT/ladoT+.5).rgb*2.;
  float mj=smoothstep(.30,.95,hu);aT*=mix(1.,.46,mj);
  vec4 ma=texture2D(mataT,pT/ladoT+.5);float lM=smoothstep(rangoM.x,rangoM.y,distance(vMu,ojo)*lupa),nM=ru(pT*1.9+ru(pT*.7)*1.4),nM2=ru(pT*4.7+5.);
  // Musgos y brotes que tapizan la tierra húmeda.
- {float vd=smoothstep(.40,.66,fb(pT*.075+11.)+(nM-.5)*.22)*verdorT.w*(1.-pi)*(1.-gv)*(1.-cl);aT=mix(aT,aT*.30+verdorT.rgb*mix(.55,1.25,nM*.5+nM2*.5),vd);}
+ {float vd=smoothstep(.40,.66,fb(pT*.075+11.)+(nM-.5)*.22)*verdorT.w*(1.-.9*sqT)*(1.-pi)*(1.-gv)*(1.-cl);aT=mix(aT,aT*.30+verdorT.rgb*mix(.55,1.25,nM*.5+nM2*.5)*mix(.35,1.75,smoothstep(.12,.62,rT.z)),vd);}
  // Bajo cada mata hay penumbra; de lejos la mata misma es color y volumen del suelo.
- aT*=1.-.42*ma.a*(1.-lM);float cM=lM*smoothstep(.18,.72,ma.a*1.15+(nM*.6+nM2*.4-.5)*.75);{vec3 vM=ma.rgb*ma.rgb;vM=mix(vec3(dot(vM,vec3(.3,.6,.1))),vM,.70);aT=mix(aT,vM*mix(.20,.66,nM*.55+nM2*.45),cM*.9);}
+ aT*=1.-.42*ma.a*(1.-lM);float cM=lM*smoothstep(.18,.72,ma.a*1.15+(nM*.6+nM2*.4-.5)*.75);{vec3 vM=ma.rgb*ma.rgb;vM=mix(vec3(dot(vM,vec3(.3,.6,.1))),vM,.70);aT=mix(aT,vM*mix(.20,.66,nM*.55+nM2*.45)*mix(.55,1.6,smoothstep(.12,.62,rT.z)),cM*.9);}
+ ${dib ? '' : `// Laderas secas: capas de roca de colores que siguen la altura, como en los cañones.
+ {float la=smoothstep(.10,.34,1.-vNo.y/length(vNo))*smoothstep(.15,.55,sqT);if(la>.01){float yE=vMu.y*.62+fb(pT*.045)*2.6,e1=ru(vec2(yE,7.)),e2=ru(vec2(yE*3.1,19.)),e3=ru(vec2(yE*.37,41.)),gE=dot(aT,vec3(.3,.6,.1));
+  vec3 cE=mix(vec3(1.22,.80,.60),vec3(1.16,1.04,.86),smoothstep(.35,.65,e1));cE=mix(cE,vec3(1.02,.66,.54),smoothstep(.62,.8,e3));aT=mix(aT,mix(gE,.17,.55)*cE*mix(.72,1.25,e2)*mix(.86,1.12,ru(pT*.9)),la*.86);}}`}
  diffuseColor.rgb=aT;`,
       ],
       ['#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 nW=normalize(vNo);nW=normalize(nW+vec3(rT.x,0.,-rT.y)*mix(.95,.4,lj)+vec3(nM-.5,0.,nM2-.5)*cM*1.1);vec3 normal=normalize((viewMatrix*vec4(nW,0.)).xyz);'],

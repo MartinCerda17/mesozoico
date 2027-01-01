@@ -19,12 +19,14 @@ const huella='<svg width="40" height="42" viewBox="0 0 46 46" fill="currentColor
 const RUTA=['triasico','jurasico','cretacico','cretacico-temprano'],pedido=()=>location.hash.slice(1).split('/')
 let modo='valle',V,M,C,G,mot,aviso=0
 const estado={d:selected(pedido()[0]==='meridiano'?pedido()[2]:pedido()[0])||selected('stegosaurus'),get era(){return modo==='valle'?M.era:C.d.era}}
-function nota(t,ms=2700){const m=$('message');m.hidden=false;m.textContent=t;clearTimeout(aviso);aviso=setTimeout(()=>m.hidden=true,ms)}
+// Un aviso de falla no se tapa con otro hasta que se pudo leer.
+let firme=0
+function nota(t,ms=2700,falla){const m=$('message'),ya=performance.now();if(!falla&&ya<firme)return;firme=falla?ya+ms:0;m.hidden=false;m.textContent=t;clearTimeout(aviso);aviso=setTimeout(()=>m.hidden=true,ms)}
 // ---------- dirección y botón «atrás» ----------
 // Lo que se ve tiene su dirección, y cada cosa abierta encima del valle es una capa que «atrás» quita.
 const VENTANA={catalog:'catalogo',plantas:'plantas',compare:'comparar',class:'clase',how:'fuentes'}
 const capas=()=>(G?.capas||0)+(S?.abierto?1:0)+(modo==='cerca'?1:0)+(M?.ficha||M?.reto||M?.tour?1:0)+(modo==='valle'&&V?.cam.modo==='pie'?1:0)
-let yendo=0,lugar='' // la región que alguien pidió, mientras siga en ella
+let yendo=0,pase=0,lugar='' // la región que alguien pidió, mientras siga en ella
 const donde=()=>VENTANA[S?.abierto]||(modo==='cerca'?C.d.id+(C.lab?'/3d':'/cerca'):M?.ficha?(M.ficha.tipo==='dino'?'':'planta/')+M.ficha.id:RUTA[M?.era??1]+(lugar&&M.zona.id===lugar?'/'+lugar:''))
 const marca=regreso({
  capas,encima:()=>G?.capas||0,sube:()=>G.abre(),donde,ve:()=>sitio(),ocupada:()=>yendo>0||entrando,
@@ -92,9 +94,9 @@ let entrando=false
 async function acerca(id,lab=false){
  if(entrando)return;entrando=true;const d=selected(id);estado.d=d;M.para()
  V.velo=1;await new Promise(r=>setTimeout(r,calma?0:320))
- C??=cerca({canvas,motor:mot,audio,nota,vuelve(){vuelve()},alElegir(x){estado.d=x}})
+ C??=cerca({canvas,motor:mot,valle:V,audio,nota,vuelve(){vuelve()},alElegir(x,regresa){estado.d=x;if(regresa)marca()}})
  pon('cerca');body.classList.remove('conFicha')
- await C.elige(d);if(lab)C.inspecciona(true)
+ await C.elige(d);if(lab&&modo==='cerca')C.inspecciona(true)
  $('viaje').hidden=true;entrando=false;marca()
 }
 async function vuelve(){
@@ -118,7 +120,7 @@ async function ve(id,vuela=true){
 }
 // Abre lo que pide la dirección: un periodo, un animal, una planta o una sección.
 async function sitio(){
- const [pide,como]=pedido(),p=pide==='planta'?FLORA[como]:null,d=selected(pide),i=RUTA.indexOf(pide),ventana=Object.keys(VENTANA).find(k=>VENTANA[k]===pide)
+ const [pide,como]=pedido(),p=pide==='planta'?FLORA[como]:null,d=selected(pide),i=RUTA.indexOf(pide),ventana=Object.keys(VENTANA).find(k=>VENTANA[k]===pide),mio=++pase
  yendo++
  try{
   if(pide==='guia'){if(!V.mundo)await abre(M.era);if(pedido()[0]!==pide)return;history.replaceState(history.state,'','#'+donde());G.abre();return}
@@ -127,6 +129,8 @@ async function sitio(){
   // El periodo que se pide puede ser otro: primero se sale de la vista de cerca.
   if(modo==='cerca'&&!(d&&como))sale()
   await abre(p?p.era:d?d.era:i<0?V.mundo?M.era:1:i)
+  // Si mientras cargaba se pidió otra dirección, esta ya no manda.
+  if(mio!==pase)return
   if(d&&como)await acerca(d.id,como==='3d')
   else if(p||d)await ve((p||d).id)
   else if(ventana)S.act(ventana)
@@ -151,7 +155,7 @@ function hace(cmd){
  case 'hide':limpia();break
  case 'visita':S.dismiss();ve(key);break
  case 'verPlanta':S.dismiss();ve(key);break
- case 'estudia':S.dismiss();acerca(key,true);break
+ case 'estudia':S.dismiss();abre(selected(key).era).then(()=>acerca(key,true)).catch(e=>{console.warn(e);nota('No se pudo cargar este animal. Revisa tu conexión.',4200,true)});break
  case 'zona':{const z=VALLES[estado.era].regiones.find(r=>r.id===key);S.dismiss();if(modo!=='valle')vuelve();M.para();M.cierra(false);V.cam.vuela({x:z.x,z:z.z,d:70},3);lugar=key;break}
  case 'era':S.dismiss();abre(+key);break
  case 'mira':M.elige({tipo:'dino',id:key});break
@@ -302,6 +306,8 @@ function boot(){
  M=mirador({V,lienzo:canvas,nota,avisa:deValle,escucha:audio.boton,ocupado:()=>!!G&&(G.capas>0||G.invitando)})
  S=salon({estado:()=>estado,guardados:()=>C?.guardados()||[],alAbrir(){G?.noInvita();M.para();cabeza();marca()},alCerrar(){cabeza();last=performance.now();marca()}})
  $('app').insertAdjacentHTML('beforeend','<button id="return" hidden class="glass back" data-go="hide">'+I(ArrowLeft,16)+'Ver controles</button>')
+ // Si el equipo reinicia la tarjeta de video, lo que se pintó en ella se pierde. La dirección guarda el lugar: se vuelve a cargar.
+ canvas.addEventListener('webglcontextrestored',()=>location.reload())
  preparaGuia();cabeza();V.mide();new ResizeObserver(()=>{if(modo==='valle'){V.mide();M.encuadra()}}).observe(canvas)
  const directo=pedido()[0];sitio().then(visible).then(()=>{setTimeout(audio.saluda,700,'saludo','mesozoico');if(!directo)G.invita(7200)}).catch(e=>{console.error(e);$('viaje').innerHTML='<strong>Mesozoico</strong><p>No se pudo preparar el valle. Revisa tu conexión y vuelve a abrir la página.</p>'+ext('Volver al museo',museum)})
  requestAnimationFrame(loop)

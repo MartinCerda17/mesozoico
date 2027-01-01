@@ -1,10 +1,13 @@
-import { Color, DoubleSide, FrontSide, MeshDepthMaterial, MeshLambertMaterial, MeshPhysicalMaterial, RGBADepthPacking, Vector2, Vector3, Vector4 } from 'three'
+import { Color, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshDepthMaterial, MeshLambertMaterial, MeshPhysicalMaterial, RGBADepthPacking, RedFormat, RepeatWrapping, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three'
+import { semilla } from './base.js'
 import { RUIDO, TEJIDO } from './horno.js'
 
 // Materiales vivos: follaje, madera y tejidos cercanos. Comparten reloj, viento y posición del ojo.
 export const aire = {
   tiempo: { value: 0 },
   viento: { value: 1 },
+  // Qué tan fina se lee la textura de las hojas. De lado y caminando conviene menos, para que los foliolos no centelleen.
+  nitido: { value: -0.9 },
   sacude: { value: new Vector4(0, 0, 1, 0) }, // x, z, radio y fuerza: el árbol del que come un animal
   ojo: { value: new Vector3() },
   // Luz ambiente en dos colores: la que baja del cielo y la que rebota del suelo.
@@ -14,11 +17,26 @@ export const aire = {
   muestras: { value: 1 },
   // Mayor que uno: el bosque cuenta como si estuviera más lejos y se dibuja con menos detalle.
   lupa: { value: 1 },
+  granoT: { value: null },
 }
 let comun = () => {}
 // Cada página puede sumar sus propios uniformes de luz (por ejemplo, la sombra de las copas).
 export const alCompilar = (f) => (comun = f)
 
+// Grano de hojas: cuando una hoja mide menos que un pixel, su promedio parece pincelada de acuarela. Este ruido va pegado
+// a la rama y cambia de octava con la distancia, así la copa conserva hojas sueltas, huecos y sombra entre ellas.
+// Cada nivel de la textura trae su propio ruido, con todo su contraste: una sola lectura da la octava correcta.
+export const GRANO = `
+uniform sampler2D granoT;
+float grano(vec2 q){return texture2D(granoT,q/512.,1.35).r;}
+`
+function ruidoPorOctavas(n = 512) {
+  const r = semilla(77), m = []
+  for (let w = n; w >= 1; w >>= 1) m.push({ width: w, height: w, data: Uint8Array.from({ length: w * w }, () => (w < 4 ? 128 : 255 * r())) })
+  const t = new DataTexture(m[0].data, n, n, RedFormat, UnsignedByteType)
+  Object.assign(t, { mipmaps: m, generateMipmaps: false, wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, needsUpdate: true })
+  return t
+}
 const TRAMA = `
 float trama(vec2 p){p=floor(p);return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `
@@ -49,7 +67,7 @@ vec3 mece(vec3 p,vec3 o,float hoja,float az){float h=clamp(p.y/porte.x,0.,1.2),f
 `
 // Se leen al compilar: así cada página puede enlazar su propio reloj.
 const u = (extra) => extra
-const comunes = ['tiempo', 'viento', 'sacude', 'ojo', 'cieloA', 'sueloA', 'muestras', 'lupa']
+const comunes = ['nitido', 'tiempo', 'viento', 'sacude', 'ojo', 'cieloA', 'sueloA', 'muestras', 'lupa', 'granoT']
 export const F_AMBIENTE = `uniform vec3 cieloA,sueloA;
 vec3 ambiente(vec3 n){float y=dot(n,viewMatrix[1].xyz)*.5+.5;return mix(sueloA,cieloA,y*y*(3.-2.*y));}
 `
@@ -57,6 +75,7 @@ vec3 ambiente(vec3 n){float y=dot(n,viewMatrix[1].xyz)*.5+.5;return mix(sueloA,c
 export function parcha(m, clave, uniforms, vert, frag) {
   m.onBeforeCompile = (s) => {
     comun(s)
+    aire.granoT.value ??= ruidoPorOctavas()
     for (const k of comunes) s.uniforms[k] = aire[k]
     Object.assign(s.uniforms, uniforms)
     for (const [a, b] of vert) {
@@ -129,11 +148,11 @@ export function follaje({ cartas, tam, porte, columnas = 2, filas = 1, tramo = [
     ...(tinte || {}),
   })
   const m = new MeshLambertMaterial({ side: DoubleSide, alphaToCoverage: true })
-  const corte = `${F_AMBIENTE}uniform sampler2D atlas,atlasN;uniform vec4 temporada;uniform vec3 tinteA,tinteB,pasa;uniform float relieveC;varying vec2 vHoja;varying vec4 vDato;
+  const corte = `${F_AMBIENTE}uniform float nitido;uniform sampler2D atlas,atlasN;uniform vec4 temporada;uniform vec3 tinteA,tinteB,pasa;uniform float relieveC;varying vec2 vHoja;varying vec4 vDato;
 ${F_TRAMO}
 // El promedio de los mapas pequeños adelgaza las hojas; se compensa según qué tan lejos se ve.
-float cubre(vec2 q){vec2 t=vec2(textureSize(atlas,0)),a=dFdx(q)*t,b=dFdy(q)*t;return 1.+max(0.,.5*log2(max(dot(a,a),dot(b,b))))*${plana ? '.34' : '.12'};}
-`
+float nivelH(vec2 q){vec2 t=vec2(textureSize(atlas,0)),a=dFdx(q)*t,b=dFdy(q)*t;return .5*log2(max(max(dot(a,a),dot(b,b)),1e-8));}
+${GRANO}`
   parcha(
     m,
     'follaje' + (plana ? 1 : 0) + clave,
@@ -146,18 +165,18 @@ float cubre(vec2 q){vec2 t=vec2(textureSize(atlas,0)),a=dFdx(q)*t,b=dFdy(q)*t;re
       ['#include <common>', '#include <common>\n' + corte],
       [
         '#include <map_fragment>',
-        `cortaTramo();vec4 cA=texture2D(atlas,vHoja,-.9);float aA=cA.a*cubre(vHoja);aA=(aA-.5)/max(fwidth(aA),.0001)+.5;if(aA<.02)discard;${plana ? '' : 'vec3 gC=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(vDato.w<.9)aA=min(aA,1.)*smoothstep(.09,.27,abs(dot(normalize(gC),normalize(vViewPosition))));if(aA<.04)discard;'}diffuseColor.a=clamp(aA,0.,1.)*velo;
+        `cortaTramo();vec4 cA=texture2D(atlas,vHoja,nitido);float nvH=nivelH(vHoja),aA=cA.a*(1.+max(0.,nvH)*${plana ? '.34' : '.12'}),gnF=smoothstep(.3,1.7,nvH)*step(vDato.w,.5)*${plana ? '.35' : '1.'},gnH=.5;if(gnF>.01){gnH=grano(vHoja*vec2(textureSize(atlas,0))+floor(vDato.y*211.)*7.);aA+=(gnH-.52)*.85*gnF*step(.05,cA.a);}aA=(aA-.5)/max(fwidth(aA),.0001)+.5;if(aA<.02)discard;${plana ? '' : 'vec3 gC=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(vDato.w<.9)aA=min(aA,1.)*smoothstep(.09,.27,abs(dot(normalize(gC),normalize(vViewPosition))));if(aA<.04)discard;'}diffuseColor.a=clamp(aA,0.,1.)*velo;
  // La muestra nítida se compara con el promedio de su rama: así cada hoja se separa de la de atrás.
- vec3 alb=cA.rgb/max(cA.a,.02);alb*=alb;vec4 cM=texture2D(atlas,vHoja,3.);vec3 mM=cM.rgb/max(cM.a,.02);alb=max(alb*.4,mix(mM*mM,alb,1.65));float esFlor=step(.5,vDato.w),lumH=dot(alb,vec3(.3,.6,.1));
+ vec3 alb=cA.rgb/max(cA.a,.02);alb*=alb;vec4 cM=texture2D(atlas,vHoja,3.);vec3 mM=cM.rgb/max(cM.a,.02);alb=max(alb*.4,mix(mM*mM,alb,1.65));alb*=mix(1.,mix(.42,1.55,smoothstep(.18,.82,gnH)),gnF*.85);float esFlor=step(.5,vDato.w),lumH=dot(alb,vec3(.3,.6,.1));
  vec3 oto=mix(tinteA,tinteB,fract(vDato.y*3.1+vInd.x*2.3))*(.45+lumH*4.2);alb=mix(alb,oto,clamp(temporada.z*1.5-fract(vDato.y*5.7+vInd.x)*.5,0.,1.)*(1.-esFlor));
  alb*=mix(.93,1.07,fract(vDato.y*8.3))*mix(vec3(.93,.98,.90),vec3(1.09,1.03,1.02),vInd.x);// El verde real es más apagado de lo que uno recuerda.
- float grH=dot(alb,vec3(.3,.6,.1));alb=mix(mix(vec3(grH),alb,.80)*vec3(1.05,.95,.92),alb,esFlor);diffuseColor.rgb=alb;`,
+ float grH=dot(alb,vec3(.3,.6,.1));alb=mix(mix(vec3(grH),alb,.80)*vec3(1.05,.95,.92),mix(vec3(grH),alb,.92)/(1.+grH*1.15),esFlor);diffuseColor.rgb=alb;`,
       ],
       ['#include <normal_fragment_begin>', plana ? 'float faceDirection=gl_FrontFacing?1.:-1.;vec3 normal=normalize(vNormal)*faceDirection;' : 'float faceDirection=1.;vec3 normal=normalize(vNormal);'],
-      ['#include <normal_fragment_maps>', 'vec4 nA=texture2D(atlasN,vHoja,-.9);nA/=max(cA.a,.02);vec2 nCarta=nA.xy*2.-1.;float trH=nA.z,brH=nA.w;' + RELIEVE_CARTA],
+      ['#include <normal_fragment_maps>', 'vec4 nA=texture2D(atlasN,vHoja,nitido);nA/=max(cA.a,.02);vec2 nCarta=nA.xy*2.-1.;float trH=nA.z,brH=nA.w;' + RELIEVE_CARTA],
       [
         '#include <lights_fragment_begin>',
-        '#include <lights_fragment_begin>\n' + LUZ_HOJA + 'float luzH=vDato.x*vDato.x;reflectedLight.directDiffuse*=mix(.45,1.,luzH);irradiance+=ambiente(normal)*mix(.40,1.,luzH)+(diffuseColor.rgb*3.+vec3(.02,.05,.0))*directionalLights[0].color*.085*(1.3-luzH);',
+        '#include <lights_fragment_begin>\n' + LUZ_HOJA + 'float luzH=vDato.x*vDato.x;reflectedLight.directDiffuse*=mix(.45,1.,luzH)*mix(1.,.74,esFlor);vec3 rbH=mix(diffuseColor.rgb*3.+vec3(.02,.05,.0),vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.5+diffuseColor.rgb*.6,esFlor);vec3 amH=ambiente(normal);amH=mix(amH,vec3(dot(amH,vec3(.3,.6,.1)))*vec3(1.04,1.,1.02)*.88,esFlor*.8);irradiance+=amH*mix(.40,1.,luzH)+rbH*directionalLights[0].color*.085*(1.3-luzH);',
       ],
     ],
   )
@@ -189,7 +208,7 @@ export function madera({ corteza, porte, tramo = [0, 0, 1e9, 1e9], crece, conEje
     crece: crece || { value: 1 },
     liquen: { value: liquen },
   })
-  const V = `attribute vec4 vida;${conEje ? 'attribute vec3 eje;' : ''}uniform float crece;varying vec2 vPiel;varying vec4 vMad;varying vec3 vMundo;
+  const V = `attribute vec4 vida;${conEje ? 'attribute vec3 eje;' : ''}uniform float crece;varying vec2 vPiel;varying vec4 vMad;varying vec3 vMundo;varying float vAlto;
 ${V_TRAMO}${VIENTO}`
   const fin = `
 #ifdef USE_INSTANCING
@@ -199,8 +218,8 @@ ${V_TRAMO}${VIENTO}`
 #endif
  vec3 transformed=position;
  ${conEje ? 'float cr=crece*ind.y,nace=smoothstep(vida.x-.02,vida.x+.30,cr*1.32)*(.3+.7*cr);transformed=mix(eje,position,nace);' : ''}
- transformed+=mece(transformed,oIns,0.,0.);mideTramo(oIns,eIns);midePegada(oIns,-1.,0.);vTramo.z=max(ind.w,1.-smoothstep(.2,1.7,(position.y+length(position.xz)*.7)*eIns));// Del árbol que se aparta queda el pie del tronco, para saber que ahí está.
- vPiel=uv;vMad=vida;${conEje ? 'vMad.y=nace;' : ''}vMundo=(modelMatrix*vec4(transformed,1.)).xyz;
+ transformed+=mece(transformed,oIns,0.,0.);mideTramo(oIns,eIns);midePegada(oIns,-1.,0.);vTramo.z=max(ind.w,1.-smoothstep(.1,1.5,(position.y+length(position.xz)*.5)*eIns));// Del árbol que se aparta queda el pie del tronco, para saber que ahí está.
+ vPiel=uv;vMad=vida;${conEje ? 'vMad.y=nace;' : ''}vMundo=(modelMatrix*vec4(transformed,1.)).xyz;vAlto=position.y*eIns;
 `
   const m = parcha(
     new MeshLambertMaterial({ side: FrontSide, alphaToCoverage: true }),
@@ -211,10 +230,12 @@ ${V_TRAMO}${VIENTO}`
       ['#include <begin_vertex>', fin],
     ],
     [
-      ['#include <common>', '#include <common>\n' + F_AMBIENTE + 'uniform sampler2D pielC,pielN;uniform float liquen;varying vec2 vPiel;varying vec4 vMad;varying vec3 vMundo;' + F_TRAMO + RUIDO],
+      ['#include <common>', '#include <common>\n' + F_AMBIENTE + 'uniform sampler2D pielC,pielN;uniform float liquen;varying vec2 vPiel;varying vec4 vMad;varying vec3 vMundo;varying float vAlto;' + F_TRAMO + RUIDO],
       [
         '#include <map_fragment>',
         `${conEje ? 'if(vMad.y<.004)discard;' : ''}cortaTramo();vec4 cA=texture2D(pielC,vPiel);vec3 alb=cA.rgb*cA.rgb;float aoM=cA.a;alb*=mix(.82,1.12,vInd.x);
+ // La corteza envejece: manchas grandes, escurrimientos de lluvia y tierra salpicada al pie.
+ {float gr=fb(vMundo.xz*.55+vMundo.y*vec2(.21,.17)),es=ru(vec2(atan(vMundo.x*3.1,vMundo.z*3.1)*9.+vMundo.x*2.3,vMundo.y*.35+vMundo.z*2.1));alb*=mix(.62,1.16,smoothstep(.25,.68,gr))*mix(.80,1.05,es);alb=mix(alb,alb*vec3(.62,.60,.46),(1.-smoothstep(.0,.9,vAlto))*.75);}
  float lq=smoothstep(.55,.75,ru(vMundo.xz*1.7+vMundo.y*vec2(1.3,.9)))*liquen;alb=mix(alb,vec3(.115,.150,.060)*(.6+cA.a),lq*.7);diffuseColor=vec4(alb,velo);`,
       ],
       ['#include <normal_fragment_maps>', 'vec4 nA=texture2D(pielN,vPiel);vec2 nCarta=nA.xy*2.-1.;float relieveC=.95;vec2 vHoja=vPiel;' + RELIEVE_CARTA],

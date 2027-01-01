@@ -1,5 +1,5 @@
 import { Frustum, Matrix4, Ray, Sphere, Vector3 } from 'three'
-import { cos, floor, hypot, max, min, sin } from './base.js'
+import { cos, floor, hypot, max, min, sin, sqrt } from './base.js'
 import { limpiaMesa } from './horno.js'
 import { repite } from './planta.js'
 import { lejanos, retrato } from './lejano.js'
@@ -12,13 +12,14 @@ const PV = new Matrix4(),
 export function bosque(S, R, { px = 128 } = {}) {
   const grupos = []
   // lista: [{ x, y, z, giro, talla, azar, v }]
-  function siembra(E, lista, { lejos = true, alcance = 1e9, sombra = true, celda = 36, foto = 1, ligera = false } = {}) {
+  // presta: un grupo de otro bosque con la misma especie. Se usan sus texturas y retratos, y siguen siendo suyos.
+  function siembra(E, lista, { lejos = true, alcance = 1e9, sombra = true, celda = 36, foto = 1, ligera = false, presta = null, fino = 1 } = {}) {
     // Se ordenan por cuadros del terreno: así se descarta de golpe todo un cuadro que no se ve.
     const clave = (q) => floor(q.x / celda) * 4096 + floor(q.z / celda)
     lista = [...lista].sort((a, b) => clave(a) - clave(b))
     const V = 1 + max(...E.partes.map((p) => p.v)),
       n = lista.length,
-      g = { E, n, V, alcance, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), c: new Float32Array(n), s: new Float32Array(n), t: new Float32Array(n), a: new Float32Array(n), v: new Uint8Array(n), nivel: new Uint8Array(n), crece: new Float32Array(n).fill(1), ve: new Float32Array(n).fill(1), radio: 1, alto: E.sp.alto, sale: [], lista }
+      g = { E, n, V, alcance, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), c: new Float32Array(n), s: new Float32Array(n), t: new Float32Array(n), a: new Float32Array(n), v: new Uint8Array(n), nivel: new Uint8Array(n), crece: new Float32Array(n).fill(1), ve: new Float32Array(n).fill(1), radio: 1, alto: E.sp.alto, sale: [], lista, presta }
     lista.forEach((q, i) => {
       g.x[i] = q.x
       g.y[i] = q.y
@@ -48,7 +49,7 @@ export function bosque(S, R, { px = 128 } = {}) {
       const T = E.tramos[2]
       g.retratos = []
       for (let v = 0; v < V; v++) {
-        const r = retrato(R, E, { px: Math.max(32, Math.round((px * foto) / 16) * 16), variante: v }),
+        const r = presta?.retratos?.[v] || retrato(R, E, { px: Math.max(32, Math.round((px * foto) / 16) * 16), variante: v }),
           o = lejanos(E, r, max(1, cuenta[v]), [T[2], T[3], 0, 0])
         g.retratos.push(r)
         o.renderOrder = 3
@@ -78,6 +79,12 @@ export function bosque(S, R, { px = 128 } = {}) {
         k.tramo = [0, 0, k.tramo[2], k.tramo[3]]
         for (const o of k.mallas) o.customDepthMaterial.uniforms.tramo.value.set(...k.tramo)
       }
+    }
+    // fino: las que quedan junto a quien mira guardan su detalle hasta más lejos.
+    if (fino !== 1) for (const k of g.sale) {
+      const mas = (t) => t.map((x) => (x < 1e7 ? x * fino : x))
+      k.tramo = mas(k.tramo)
+      for (const o of k.mallas) for (const m of [o.material, o.customDepthMaterial]) if (m?.uniforms?.tramo) m.uniforms.tramo.value.fromArray(mas(m.uniforms.tramo.value.toArray()))
     }
     // Radio de la copa para descartar lo que no se ve.
     const p = E.partes[0]
@@ -111,7 +118,7 @@ export function bosque(S, R, { px = 128 } = {}) {
     return g
   }
   let visibles = 0
-  function pon(g, k, i) {
+  function pon(g, k, i, dx = 0) {
     const j = k.n++,
       m = k.mat.array,
       o = j * 16
@@ -120,7 +127,7 @@ export function bosque(S, R, { px = 128 } = {}) {
     m[o + 2] = -g.s[i]
     m[o + 5] = g.t[i]
     m[o + 8] = g.s[i]
-    m[o + 12] = g.x[i]
+    m[o + 12] = g.x[i] + dx
     m[o + 13] = g.y[i]
     m[o + 14] = g.z[i]
     m[o + 15] = 1
@@ -165,16 +172,17 @@ export function bosque(S, R, { px = 128 } = {}) {
         sx = sombra ? sombra.x * g.alto : 0,
         sz = sombra ? sombra.z * g.alto : 0
       const largoS = hypot(sx, sz)
-      for (const q of g.celdas) q.d = hypot(q.x - ox, q.y - oy, q.z - oz) - q.r
+      for (const q of g.celdas) q.d = hypot(q.x + (q.dx || 0) - ox, q.y - oy, q.z - oz) - q.r
       g.celdas.sort((a, b) => a.d - b.d)
       for (const q of g.celdas) {
        if (q.d * lupa > g.alcance) break
-       B.center.set(q.x + sx * 0.5, q.y, q.z + sz * 0.5)
+       const dx = q.dx || 0
+       B.center.set(q.x + dx + sx * 0.5, q.y, q.z + sz * 0.5)
        B.radius = q.r + largoS * 0.5
        if (!F.intersectsSphere(B)) continue
        for (let i = q.ini; i < q.fin; i++) {
         const t = g.t[i],
-          x = g.x[i],
+          x = g.x[i] + dx,
           y = g.y[i],
           z = g.z[i],
           d = hypot(x - ox, y - oy, z - oz)
@@ -187,10 +195,12 @@ export function bosque(S, R, { px = 128 } = {}) {
           let ve = 1
           if (foco && foco.r > 0 && !(foco.g === g && foco.i === i)) {
             const cy = y + g.alto * t * 0.62,
-              u = max(0, min(0.97, ((x - ox) * fx + (cy - oy) * fy + (z - oz) * fz) / ff)),
+              u0 = ((x - ox) * fx + (cy - oy) * fy + (z - oz) * fz) / ff,
+              u = max(0, min(0.97, u0)),
               l = hypot(x - ox - fx * u, (cy - oy - fy * u) * 0.8, z - oz - fz * u)
             // Un poco de histéresis: nada parpadea en la orilla.
-            ve = l < foco.r + g.radio * t * (g.ve[i] < 0.5 ? 0.72 : 0.62) ? 0 : 1
+            // Lo que está junto a lo que se mira, o detrás, se queda: solo estorba lo que va por delante.
+            ve = l < foco.r + g.radio * t * (g.ve[i] < 0.5 ? 0.72 : 0.62) && u0 * sqrt(ff) < sqrt(ff) - g.radio * t * (g.ve[i] < 0.5 ? 0.25 : 0.4) ? 0 : 1
           }
           const q = g.ve[i]
           // A paso parejo: se funde en poco más de medio segundo y no deja una cola de puntos.
@@ -199,13 +209,17 @@ export function bosque(S, R, { px = 128 } = {}) {
         const e = (d * lupa) / t
         for (const k of g.sale) {
           if (k.v !== g.v[i] || e < k.tramo[0] || e > k.tramo[3]) continue
-          pon(g, k, i)
+          pon(g, k, i, dx)
         }
        }
       }
       sube(g)
     }
     return visibles
+  }
+  // Un paisaje sin fin: la siembra mide `largo` y se recorre; lo que sale por un lado entra por el otro.
+  function corre(avance, largo) {
+    for (const g of grupos) for (const q of g.celdas) q.dx = largo * floor((avance - q.x) / largo + 0.5) - avance
   }
   // Todas las plantas en su versión más ligera, para la sombra general del terreno.
   function todas() {
@@ -299,6 +313,7 @@ export function bosque(S, R, { px = 128 } = {}) {
           o.dispose()
           if (k.l === 3) (o.material.dispose(), o.customDepthMaterial?.dispose())
         }
+      if (g.presta) continue
       g.retratos?.forEach((r) => r.libera())
       g.E.libera()
     }
@@ -312,6 +327,7 @@ export function bosque(S, R, { px = 128 } = {}) {
     libera,
     siembra,
     reparte,
+    corre,
     todas,
     vuelve,
     get visibles() {

@@ -84,7 +84,7 @@ export const SUELOS = {
     hondo: [-0.006, 0.012],
     dibuja(M) {
       const r = semilla(op.semilla || 41)
-      esparce(M, r, op.piedras ?? 420, (x, y) => piedra(M, r, x, y, mezcla(0.004, 0.018, pow(r(), 3)) * METRO * 2.4, op.piedra || ['#5d5142', '#93856f']))
+      esparce(M, r, op.piedras ?? 620, (x, y) => piedra(M, r, x, y, mezcla(0.004, 0.034, pow(r(), 4)) * METRO * 2.4, op.piedra || ['#5d5142', '#93856f']))
       esparce(M, r, op.varas ?? 70, (x, y, a) => {
         const l = mezcla(0.03, 0.14, r()) * METRO * 2
         M.tubo([[x, y, 0.002, 0.0012], [x + cos(a) * l, y + sin(a) * l, 0.003, 0.0007]], 4, { col: '#5b4a36', dat: [CLASE.tallo, 0, 0.3, r()] })

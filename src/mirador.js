@@ -266,7 +266,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  let llegando=null
  const abre=(n,o)=>abriendo===n?llegando:llegando=arma(n,o)
  async function arma(n,{progreso,en}={}){
-  abriendo=n;if(reto)mision();para();cierra(false);era=n;hora='dia';zona=en||null;solapa='dinos';$('rotulos').innerHTML='';rotulos=[]
+  abriendo=n;escena(null);if(reto)mision();para();cierra(false);era=n;hora='dia';zona=en||null;solapa='dinos';$('rotulos').innerHTML='';rotulos=[]
   document.documentElement.style.setProperty('--era',eras[n].color);document.body.classList.remove('night');donde();muelle();mando()
   await V.abre(n,progreso);if(era!==n)return
   abriendo=false;zona=en||V.region();donde();marcaTiempo();etiqueta();mando();encuadra()

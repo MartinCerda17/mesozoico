@@ -22,7 +22,7 @@ export function reparte(T, receta, { sem = 1, mitad = T.lado * 0.47, libre = () 
       z0 = e.zona
     const planta = (x, z, talla) => {
       const y = T.altura(x, z)
-      l.push({ x, y: y - (e.hunde ?? 0.04), z, giro: r() * TAU, talla, azar: r(), v: floor(r() * 8), zona: e.zona?.id })
+      l.push({ x, y: y - (e.hunde ?? 0.04) * (e.sesgo ? talla : 1), z, giro: r() * TAU, talla, azar: r(), v: floor(r() * 8), zona: e.zona?.id })
     }
     for (const f of e.fijos || []) {
       planta(f[0], f[1], f[2] || 1)
@@ -55,7 +55,7 @@ export function reparte(T, receta, { sem = 1, mitad = T.lado * 0.47, libre = () 
       if (T.pendiente(x, z) > (e.pendiente ?? 0.75)) continue
       if (e.radio && cerca(x, z, e.radio)) continue
       if (!libre(x, z, e)) continue
-      planta(x, z, e.talla ? e.talla[0] + (e.talla[1] - e.talla[0]) * r() : 0.78 + 0.42 * r())
+      planta(x, z, e.talla ? e.talla[0] + (e.talla[1] - e.talla[0]) * r() ** (e.sesgo || 1) : 0.78 + 0.42 * r())
       if (e.radio) {
         const k = clave(x, z)
         C.has(k) || C.set(k, [])

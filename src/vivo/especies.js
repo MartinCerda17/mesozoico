@@ -39,8 +39,8 @@ export const ESPECIES = {
     corteza: { tipo: 'fibrosa', col: ['#33241b', '#7a5b45', '#978472'], celdas: 9, talla: 1.5, liquen: 0.4 },
     copa: { perfil: 'domo', radio: 11, base: 0.2, lobulos: 18, chato: 0.8, puntos: 1900, finura: 46, horqueta: { n: 6, desde: 0.72, abre: 42 }, sube: 0.2 },
     hoja: { tipo: 'agujas', filas: true, largo: 0.12, ancho: 0.34, n: 26, abre: 62, grueso: 0.028, col: ['#3a6326', '#7ba043'], peciolo: 0 },
-    ramita: { hojas: 120, talla: 0.2, laterales: 9, sub: 3, madera: '#6b4c36', angulo: 46 },
-    follaje: { carta: 1.7, cada: 0.5, madera: 0.2, max: 2700, cuelga: 0.5, sube: -0.35 },
+    ramita: { hojas: 130, talla: 0.17, laterales: 10, sub: 3, madera: '#6b4c36', angulo: 42 },
+    follaje: { carta: 1.36, cada: 0.27, madera: 0.1, max: 5200, cuelga: 0.6, sube: -0.5 },
     caduca: true, otono: ['#a8652b', '#7f4420'],
   },
   jacaranda: {

@@ -5,3 +5,4 @@ pruebas/*.jpg
 pruebas/postal.mjs
 pruebas/planeta.mjs
 __pycache__/
+pruebas/marcha/

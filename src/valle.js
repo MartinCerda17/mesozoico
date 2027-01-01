@@ -14,6 +14,7 @@ import {dia} from './vivo/dia.js'
 import {terreno} from './vivo/terreno.js'
 import {suelo} from './vivo/suelo.js'
 import {agua} from './vivo/agua.js'
+import {cesped} from './vivo/cesped.js'
 import {noche} from './vivo/noche.js'
 import {reparte} from './vivo/reparto.js'
 import {paseo} from './vivo/camara.js'
@@ -36,12 +37,27 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
  const q=CALIDAD[nivel],S=new T.Scene(),D=dia(S,R,{sombra:q.sombra})
  let W=null,noc=0,tranquilo=false,turno=0,t=0,sel=null,pausa=false,hora=null,velo=1,veloM=1,marca=0,anillo=null,atento=null
  const suelta={altura:(x,z)=>W?W.G.altura(x,z):0}
- const cam=paseo(lienzo,suelta,{limite:150,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?W.troncos.get((x>>3)*4096+(z>>3))||[]:[]})
+ // A pie, los animales también ocupan su lugar: sin esto, una cola podía pasar por dentro de la cámara.
+ // Solo cuenta lo que queda a la altura de los ojos o más abajo; entre las patas de un saurópodo sí se cabe.
+ const ca=new T.Vector3,cb=new T.Vector3
+ function cuerpos(x,z){
+  const ojos=max(0,W.G.altura(x,z))+2,sal=[]
+  for(const M of W.M)for(const q of M.ind){
+   if(hypot(q.x-x,q.z-z)>q.L+3)continue
+   q.an.raiz.updateMatrixWorld(true)
+   for(const u of q.an.capsulas){
+    ca.setFromMatrixPosition(u.a.matrixWorld);if(u.b)cb.setFromMatrixPosition(u.b.matrixWorld);else cb.copy(u.punta).applyMatrix4(u.a.matrixWorld)
+    const r=u.r*q.k,n=Math.ceil(ca.distanceTo(cb)/.4)+1;for(let i=0;i<=n;i++){const y=ca.y+(cb.y-ca.y)*i/n;if(y-r<ojos)sal.push({x:ca.x+(cb.x-ca.x)*i/n,z:ca.z+(cb.z-ca.z)*i/n,r:r+.4})}
+   }
+  }
+  return sal
+ }
+ const cam=paseo(lienzo,suelta,{limite:150,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?[...(W.troncos.get((x>>3)*4096+(z>>3))||[]),...cuerpos(x,z)]:[]})
  const F=new T.Frustum(),PV=new T.Matrix4(),E=new T.Sphere(),som=new T.Vector3(),cen=new T.Vector3(),v3=new T.Vector3()
  const ve=(x,y,z,r)=>{E.center.set(x,y,z);E.radius=r;return F.intersectsSphere(E)}
  function cierra(){
   if(!W)return
-  W.noche.libera();W.vida.libera();W.M.forEach(m=>m.libera());W.B.libera();S.remove(W.G.malla,W.A);W.G.libera();W.A.userData.libera();W.suelos.forEach(x=>x.libera());W=null
+  W.noche.libera();W.C.forEach(x=>x.libera());W.vida.libera();W.M.forEach(m=>m.libera());W.B.libera();S.remove(W.G.malla,W.A);W.G.libera();W.A.userData.libera();W.suelos.forEach(x=>x.libera());W=null
  }
  // Construye un valle por pasos cortos: la página nunca se queda congelada.
  async function abre(era,progreso=()=>{}){
@@ -55,8 +71,14 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    for(const m of v.manadas)traeLuego(m.id)
    for(const [n,o] of v.suelos){N.suelos.push(suelo(R,n,o,q.suelo));await da()}
    hora=v.hora;D.pon({hora,azimut:v.azimut,era:v.cielo??era,agua:0,dorado:0,relleno:1.2,luna:LUNA});noc=clima.noche.value;S.fog.near=v.neblina[0];S.fog.far=v.neblina[1]
-   N.G=terreno(R,{lado:LADO,semilla:v.semilla,ondula:v.ondula,borde:44,vega:26,rios:v.rios,lagos:v.lagos,claros:v.claros,verdor:v.verdor,tintes:v.regiones.map(z=>({x:z.x,z:z.z,r:z.r,c:z.tinte})),veredas:senderos(v)},{suelos:N.suelos,malla:nivel?256:192,mapa:512})
-   S.add(N.G.malla);N.A=agua(N.G,D);S.add(N.A);N.noche=noche(S,N.G,{luciernagas:v.luciernagas?[180,380,680][nivel]:0,neblina:nivel?2:1});await da()
+   N.G=terreno(R,{lado:LADO,semilla:v.semilla,ondula:v.ondula,borde:44,vega:26,rios:v.rios,lagos:v.lagos,claros:v.claros,verdor:v.verdor,tintes:v.regiones.map(z=>({x:z.x,z:z.z,r:z.r,c:z.tinte,seca:z.seca})),veredas:senderos(v)},{suelos:N.suelos,malla:nivel?256:192,mapa:512})
+   S.add(N.G.malla);N.A=agua(N.G,D);S.add(N.A);N.noche=noche(S,N.G,{luciernagas:v.luciernagas?[180,380,680][nivel]:0,neblina:nivel?2:1});
+   // El suelo verde de entonces: helechos bajos, licopodios y musgo. Todavía no había praderas de pasto.
+   {const c=[.3,.6,1][nivel],H=v.tapiz||{},comun={pie:['#2c3a18','#3a4b20'],punta:['#55803a','#86a04a'],seco:['#7d6238','#9a7d49'],...H};
+    N.C=[cesped(S,N.G,{ancho:30,n:9000*c,forma:'fronda',hojas:5,tramos:7,radio:.12,hoja:.0044,talla:[.10,.34],ralo:.25,comba:1.1,semilla:21,...comun}),
+     cesped(S,N.G,{ancho:96,n:21000*c,forma:'fronda',hojas:4,tramos:4,radio:.24,hoja:.0058,talla:[.16,.46],ralo:.2,comba:1.1,dentro:[9,13],grueso:.0008,semilla:23,...comun}),
+     cesped(S,N.G,{ancho:20,n:11500*c,hojas:12,tramos:2,radio:.1,hoja:.0062,talla:[.025,.07],ralo:.5,comba:.9,semilla:25,...comun,punta:['#6d8a3a','#93a04c']})]}
+   await da()
    nitidez.lejos=nivel>1?clamp(devicePixelRatio||1,1,1.5):1
    N.B=bosque(S,R,{px:q.retrato})
    const receta=v.flora.map(e=>({...e,n:round(e.n*(e.bajo?q.hierba:q.arbol))}))
@@ -84,7 +106,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    aire.ojo.value.copy(cam.C.position);prepara(.016);await R.compileAsync(S,cam.C);if(mio!==turno)throw 'otro'
    progreso(1);veloM=0;velo=1;avisa('listo',era)
   }catch(e){
-   if(W!==N){N.noche?.libera();N.M.forEach(m=>m.libera());N.B?.libera();for(const o of[N.G?.malla,N.A])if(o)S.remove(o);N.G?.libera();N.A?.userData.libera();N.suelos.forEach(x=>x.libera())}
+   if(W!==N){N.noche?.libera();N.C?.forEach(x=>x.libera());N.M.forEach(m=>m.libera());N.B?.libera();for(const o of[N.G?.malla,N.A])if(o)S.remove(o);N.G?.libera();N.A?.userData.libera();N.suelos.forEach(x=>x.libera())}
    if(e!=='otro')throw e
   }
  }
@@ -103,6 +125,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   // Al entrar entre los árboles, las copas entre la cámara y el lugar que se mira también se abren.
   else if(!pie&&a.d<86*holga())foco={x:a.x,y:max(0,W.G.altura(a.x,a.z))+1.4,z:a.z,r:clamp(a.d/holga()*.17,2.2,9),dt}
   W.B.reparte(C,som,foco)
+  v3.set(0,0,-1).applyQuaternion(C.quaternion);for(const c of W.C)c.sigue(C.position,v3,pie?null:a,pie?1:1-ss(a.d,c.hasta*.7,c.hasta))
   if(pie){v3.set(0,0,-1).applyQuaternion(C.quaternion);cen.set(C.position.x+v3.x*22,0,C.position.z+v3.z*22);D.sigue(cen,34)}
   else{cen.set(a.x,0,a.z);D.sigue(cen,clamp(a.d*.82,18,150))}
  }
@@ -132,7 +155,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   m.w=marca*(.42+.06*sin(t*1.1))*(cam.modo==='pie'?0:ss(cam.actual.d,r0*1.9,r0*1.9+30))
   const a=cam.actual,u=foto.u,n=clima.noche.value,cerca=cam.modo==='pie'?0:1-ss(a.d,14,42)
   u.foco.value=sel?hypot(cam.C.position.x-(z?.x||0),cam.C.position.y-(z?.y||0),cam.C.position.z-(z?.z||0)):a.d;u.velo.value=velo;u.veloC.value.set('#0c1c19');u.t.value=t%7;u.onda.value.w=0
-  u.expo.value=mix(1.2,2.35,n)+D.e.dorado*.22;u.sat.value=1.02;u.frio.value=n*.5;u.noche.value=n;foto.mAO.uniforms.radio.value=.8
+  u.expo.value=mix(1.2,2.35,n)+D.e.dorado*.22;u.sat.value=1.02;u.natural.value=1-n*.7;u.frio.value=n*.5;u.noche.value=n;foto.mAO.uniforms.radio.value=.8
   foto.pinta(S,cam.C,{abre:sel&&nivel&&!rit.ligero?cerca*.30:0,oclusion:!rit.ligero&&(nivel||a.d<60)?1:0})
   return true
  }
