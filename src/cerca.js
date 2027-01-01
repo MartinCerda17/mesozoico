@@ -6,7 +6,7 @@ import {$,I,btn,icon,ext,fila,mapa,museum,guarda} from './ui.js'
 import {Sun,MoonStar,CloudRain,Thermometer,X,ChevronRight,ChevronLeft,ChevronDown,Play,Pause,AudioLines,Rotate3D,ZoomIn,ZoomOut,LocateFixed,Box,Leaf,Beef,ArrowUpRight,ArrowLeft,Bookmark,Clock3,MapPin,Lightbulb,Expand,Footprints,Ruler,Share2,Move3D,MousePointerClick,CloudSun,Globe,Fish,Mountain} from 'lucide'
 const colaSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c7 1 11-2 11-7 0-3 1.500-4.500 3.500-4.500"/><circle cx="19.300" cy="6.200" r="2.200"/><path d="M4 10a13 13 0 0 1 6-6M7.500 13a8 8 0 0 1 3.500-4.500"/></svg>'
 export const datos=a=>`<div class="facts"><span>${I(a.meat?Beef:Leaf,16)}${a.diet}</span><span>${I(Ruler,16)}≈ ${a.length} m</span><span>${I(Footprints,16)}${a.legs} patas</span></div>`
-export function cerca({canvas,motor,audio,nota,vuelve}){
+export function cerca({canvas,motor,audio,nota,vuelve,alElegir=()=>{}}){
  const env={temp:26,night:false,rain:false,auto:true},g=habitat(canvas,motor)
  let d=null,part=0,rate=1,tiempo=0,marker=null,tic=0,saved=guarda.lee('meso-coleccion',[]).filter(selected)
  const has=x=>saved.includes(x.id)
@@ -35,7 +35,7 @@ export function cerca({canvas,motor,audio,nota,vuelve}){
  async function elige(n){
   if(!n)return
   if(!d||n.era!==d.era&&env.auto){env.temp=[31,26,28,18][n.era]-(env.night?7:0);env.rain=false;tiempo=0}
-  d=n;const espera=setTimeout(()=>document.body.classList.add('cargando'),320),p=g.choose(d)
+  d=n;alElegir(n);const espera=setTimeout(()=>document.body.classList.add('cargando'),320),p=g.choose(d)
   heading();selection();atmosphereUI();transport();if(g.lab){part=0;g.reset();labUI()}
   await p;clearTimeout(espera);if(n===d)document.body.classList.remove('cargando')
  }

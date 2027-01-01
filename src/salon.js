@@ -1,11 +1,11 @@
-// Ventanas del museo: catálogos, periodos, comparador, modo clase y guía.
+// Ventanas del museo: catálogos, periodos, comparador, modo clase y fuentes.
 import PERFILES from './perfiles.json'
 import {eras,list,groups,selected,ORDEN} from './atlas.js'
 import {FLORA,floraDe} from './flora.js'
 import {VALLES} from './valles.js'
 import {$,I,btn,icon,ext,guarda,museum} from './ui.js'
 import {datos} from './cerca.js'
-import {X,ChevronRight,Bookmark,Search,Lightbulb,Ruler,Check,Star,Eye,Box,Shuffle,RefreshCw,Compass,MapPin,Trees} from 'lucide'
+import {CircleQuestionMark,X,ChevronRight,Bookmark,Search,Lightbulb,Ruler,Check,Star,Eye,Box,Shuffle,RefreshCw,Compass,MapPin,Trees} from 'lucide'
 const img=o=>o.length?`<img src="animales/${o.id}.webp" alt="">`:`<img src="plantas/${o.modelo}.webp" alt="" loading="lazy" decoding="async">`
 const fmt=n=>n.toLocaleString('es-MX',{maximumFractionDigits:1})
 // [quién sale en la foto, pregunta, opciones, correcta, explicación]
@@ -31,6 +31,7 @@ const PREGUNTAS=[
 export function salon({estado,guardados,alAbrir,alCerrar}){
  let modal='',filter=-1,filtroP=-1,quiz=0,score=0,elegida,answered=false,lesson='reto',ronda=[],comparison=[3,9],desfile=false,lastFocus
  const rondaNueva=()=>{ronda=PREGUNTAS.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]);quiz=score=0;answered=false};rondaNueva()
+ const cuantas=n=>n+(n===1?' planta':' plantas')
  const has=a=>guardados().includes(a.id),dino=()=>estado().d
  function show(id,title,html,small=false){
   if(!modal)lastFocus=document.activeElement
@@ -56,7 +57,7 @@ export function salon({estado,guardados,alAbrir,alCerrar}){
   const n=estado().era,e=eras[n],v=VALLES[n]
   show('home',e.name,`<article><div class="eyebrow">Hace ${e.bounds} millones de años</div><p>${e.intro}</p><h3>Lugares de este valle</h3>
   <p class="sub">Cada zona representa un sitio y un momento reales. Al cruzar de una a otra cambian los millones de años.</p>
-  ${v.regiones.map(r=>btn('zona:'+r.id,I(MapPin,18)+'<div><strong>'+r.nombre+'</strong><small>'+r.pais+' · hace '+r.edad+' millones de años</small><small>'+v.manadas.filter(m=>m.region===r.id).map(m=>selected(m.id).name).join(', ')+' · '+floraDe(n).filter(p=>p.en.includes(r.id)).length+' plantas</small></div>'+I(ChevronRight,17),'speciesLine zona')).join('')}
+  ${v.regiones.map(r=>btn('zona:'+r.id,I(MapPin,18)+'<div><strong>'+r.nombre+'</strong><small>'+r.pais+' · hace '+r.edad+' millones de años</small><small>'+v.manadas.filter(m=>m.region===r.id).map(m=>selected(m.id).name).join(', ')+' · '+cuantas(floraDe(n).filter(p=>p.en.includes(r.id)).length)+'</small></div>'+I(ChevronRight,17),'speciesLine zona')).join('')}
   <div class="idea">${I(Lightbulb)}${e.question}</div></article>`,true)
  }
  // Siluetas de costado, todas con los mismos metros por pixel: lo que se ve grande era grande.
@@ -93,20 +94,17 @@ export function salon({estado,guardados,alAbrir,alCerrar}){
   show('class','Modo clase',tabs+c);if(answered)document.querySelector('[data-go="advance"]')?.focus()
  }
  function guide(){
-  show('how','Guía de campo',`<article>
+  show('how','Fuentes',`<article>
   <h3>Cuatro valles, 186 millones de años</h3>
-  <p>Cada etapa es un valle vivo que se mira desde arriba. Arrastra para moverte, acércate con la rueda o con dos dedos y toca lo que te llame la atención: un animal, un árbol o la mata más chica. Con el botón de los pasos bajas a caminar entre los árboles.</p>
-  <p>El valle no es un lugar único. Está dividido en regiones, y cada una representa un sitio y un momento reales. Por eso cambia el número de millones de años cuando cruzas de una a otra, y por eso verás juntos solo a los animales que sí convivieron.</p>
-  <p>Lo que encuentras se anota en tu cuaderno de campo. Con <b>Misión</b> buscas animales y plantas por sus pistas, y con <b>Recorrido</b> te llevamos con cada manada.</p>
-  <p>Desde la ficha de un dinosaurio puedes <b>verlo de cerca</b> para darle de comer, pedirle un coletazo o soltar rocas, y abrirlo <b>en 3D</b> para girarlo y revisar cada parte.</p>
-  <p>Con la rueda de flechas giras el mapa y levantas la mirada; en pantalla táctil, gira con dos dedos. De noche, el telescopio te lleva a ver el cielo.</p>
-  <p>De vez en cuando dos animales se encuentran: un aviso te lleva a verlos. Beben, comen de los árboles, se llaman, juegan, miden fuerzas y se defienden.</p>
-  <p>Teclado: flechas o W A S D para moverte, Q y E para girar, R y F para subir o bajar la mirada, + y − para acercarte, espacio para pausar y Escape para volver.</p>
+  <p>Cada valle no es un lugar único. Está dividido en regiones, y cada una representa un sitio y un momento reales. Por eso cambia el número de millones de años cuando cruzas de una a otra, y por eso verás juntos solo a los animales que sí convivieron.</p>
+  <p>Lo que encuentras se anota en tu cuaderno de campo. Con <b>Misión</b> buscas animales y plantas por sus pistas y, en pantallas anchas, <b>Recorrido</b> te lleva con cada manada.</p>
+  <p>Desde <b>Verlo de cerca</b> puedes abrir a cada dinosaurio <b>en 3D</b>, para girarlo y revisar sus partes. En el valle, de noche, el telescopio te lleva a ver el cielo. Con teclado, la barra espaciadora pausa.</p>
+  ${btn('guia',I(CircleQuestionMark,16)+'Cómo se usa la sala','chip')}
   <h3>Para el salón</h3>
   <p><b>Modo clase</b> tiene preguntas para proyectar, una guía de observación y una búsqueda para todo el grupo. En <b>Comparar</b> mides dos dinosaurios de épocas diferentes.</p>
   <h3>Qué sabemos y qué imaginamos</h3>
   <p>De casi todas las plantas quedan partes sueltas: una hoja, un tronco, un cono. La ficha de cada una separa lo que se encontró de lo que se dedujo. Donde nadie ha calculado la altura, lo decimos.</p>
-  <p>Las longitudes y edades de los animales son estimaciones redondeadas. Los colores, las voces, la marcha y el comportamiento son interpretaciones. Los encuentros entre animales también: parten de pistas reales, como mordidas que sanaron, pero nadie los vio. El cielo es una recreación, porque las estrellas de entonces estaban en otro lugar.</p>
+  <p>Las longitudes y edades de los animales son estimaciones redondeadas. Los colores, las voces, la marcha y el comportamiento son interpretaciones. Los encuentros entre animales también: parten de pistas reales, como mordidas que sanaron, pero nadie los vio. De vez en cuando un aviso te lleva a verlos: beben, comen de los árboles, se llaman, juegan, miden fuerzas y se defienden. El cielo es una recreación, porque las estrellas de entonces estaban en otro lugar.</p>
   <h3>Para seguir investigando</h3>
   <div class="refs">${ext('Fichas · Natural History Museum','https://www.nhm.ac.uk/discover/dino-directory.html')}${ext('Los tres periodos · NHM','https://www.nhm.ac.uk/discover/when-did-dinosaurs-live.html')}${ext('Escala geológica · ICS','https://stratigraphy.org/ICSchart/ChronostratChart2024-12.pdf')}${ext('Base de datos de fósiles · PBDB','https://paleobiodb.org/')}${ext('Formación Morrison · NPS','https://www.nps.gov/dino/learn/nature/morrison-formation.htm')}</div>
   <h3>De dónde salen los encuentros y la noche</h3>

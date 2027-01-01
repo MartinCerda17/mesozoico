@@ -4,16 +4,18 @@
 //   capas()    cuántas cosas hay abiertas, una encima de otra
 //   cierra(n)  cierra las de arriba hasta dejar n
 //   ve(d)      abre una dirección que alguien escribió o recuperó con «adelante»
+//   encima()   cuántas de esas capas son de la guía, que va siempre hasta arriba: aunque se haya cerrado lo que se traía al llegar, «atrás» sale primero de ella
+//   sube()     vuelve a abrir la guía, si se llegó a su lugar con «adelante»
 //   ocupada()  cierto mientras se cambia de vista: no se anota lo de en medio, solo a dónde se llegó
 // Devuelve la función que la sala llama cada vez que cambia lo que se ve. Se puede llamar de más: si nada cambió, no hace nada.
-export function regreso({ donde, capas, cierra, ve, ocupada = () => false }) {
+export function regreso({ donde, capas, cierra, ve, sube = () => {}, encima = () => 0, ocupada = () => false }) {
   const lee = () => location.hash.slice(1)
   // hay: las capas que ya están en el historial. piso: las que había al entrar; más abajo está la página anterior.
   let { sala: hay = -1, piso = -1 } = history.state || {}, espera = 0, turno = 0, puesta = lee()
   function anota(como) {
-    const d = donde(), s = history.state
-    if (como === 'replaceState' && d === lee() && s?.sala === hay && s.piso === piso) return (puesta = d, true)
-    try { history[como]({ sala: hay, piso }, '', d ? '#' + d : location.pathname + location.search) } catch { return false }
+    const d = donde(), s = history.state, guia = hay > capas() - encima()
+    if (como === 'replaceState' && d === lee() && s?.sala === hay && s.piso === piso && !!s.guia === guia) return (puesta = d, true)
+    try { history[como]({ sala: hay, piso, guia }, '', d ? '#' + d : location.pathname + location.search) } catch { return false }
     puesta = lee()
     return true
   }
@@ -28,6 +30,8 @@ export function regreso({ donde, capas, cierra, ve, ocupada = () => false }) {
     // Algo se cerró con su propio botón: el historial retrocede lo mismo, sin salirse de la sala.
     if (n < hay && hay > piso) { espera = performance.now(); history.go(Math.max(n, piso) - hay); return }
     if (n < hay) hay = piso = n
+    const base = n - encima()
+    if (piso > base) { hay = piso = base; anota('replaceState') }
     while (hay < n) { hay++; if (!anota('pushState')) { hay--; break } }
     anota('replaceState')
   }
@@ -42,7 +46,7 @@ export function regreso({ donde, capas, cierra, ve, ocupada = () => false }) {
     if (propio) return concilia()
     puesta = lee()
     if (hay < antes) cierra(hay)
-    else ve(puesta)
+    else { ve(puesta); if (s.guia && !encima()) sube() }
     marca()
   })
   addEventListener('hashchange', () => {

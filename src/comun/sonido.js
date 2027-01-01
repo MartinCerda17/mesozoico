@@ -35,8 +35,8 @@ export function sonido({ tema = 'museo', lista = {}, ruta, dato, clase, latencia
   function bienvenida(e) {
     if (!saludo || !on || document.hidden || V.habla === saludo.id) return
     const { id, sala } = saludo
-    // Quien ya pidió una historia o va de salida no la necesita.
-    if (V.habla || e?.target?.closest?.('[data-habla], a[href]:not([href^="#"])')) { saludo = null; return apunta(sala) }
+    // Quien ya pidió una historia, empezó el recorrido o va de salida no la necesita.
+    if (V.habla || e?.target?.closest?.('[data-habla], [data-guia]:not([data-guia=no]), a[href]:not([href^="#"])')) { saludo = null; return apunta(sala) }
     V.cuenta(id, () => { saludo = null; sola = id; apunta(sala); if (!tocado) { tocado = true; ajusta() } }).then(() => { if (sola === id) sola = null })
   }
   function primerToque(e) { bienvenida(e); if (tocado && (!on || ctx?.state === 'running')) return; tocado = true; ajusta() }

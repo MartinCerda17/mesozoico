@@ -209,7 +209,7 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     const k = TECLA[e.key.length === 1 ? e.key.toLowerCase() : e.key]
     if (!k || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.type === 'keyup') return void teclas.delete(k)
-    if (!vivo || e.target.closest?.('input,textarea,select,[contenteditable],[role=dialog]')) return
+    if (!vivo || e.target.closest?.('input,textarea,select,[contenteditable],[role=dialog]:not(.guiaT)')) return
     teclas.add(k)
     e.preventDefault()
   }

@@ -11,7 +11,7 @@ import {Sun,Sunset,MoonStar,Plus,Minus,Map as Mapa,Footprints,Play,Pause,Expand,
 const HORAS=[['dia',Sun,'De día'],['tarde',Sunset,'Atardecer'],['noche',MoonStar,'De noche']],HORA={tarde:16.6,noche:21.5}
 const num=n=>n.toLocaleString('es-MX',{maximumFractionDigits:1})
 const foto=o=>o.length?`<img src="animales/${o.id}.webp" alt="">`:`<img src="plantas/${o.modelo}.webp" alt="" loading="lazy" decoding="async">`
-export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
+export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  let era=1,zona=null,solapa='dinos',ficha=null,hora='dia',reto=null,tour=0,abriendo=false,rotulos=[],tic=0,tocoAlgo=false,alta=false
  const cuaderno=guarda.lee('meso-cuaderno',{dinos:[],plantas:[]})
  const vistos=k=>cuaderno[k]||[],angosto=()=>innerWidth<=760||innerWidth/innerHeight<9/11
@@ -50,8 +50,8 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  function centra(){const s=document.querySelector('.mini[aria-pressed="true"]'),b=$('strip');if(s)b.scrollTo({left:s.offsetLeft-b.clientWidth*.5+s.offsetWidth*.5,behavior:calma?'auto':'smooth'})}
  // ---------- mandos de cámara ----------
  function mando(){
-  const pie=V.cam.modo==='pie',cen=V.cam.cenital
-  $('mando').innerHTML=`<div role="group" aria-label="Acercamiento">${icon('mas',Plus,'Acercar')}${icon('menos',Minus,'Alejar')}</div><div role="group" aria-label="Punto de vista">${icon('cenital',Mapa,'Vista desde arriba',cen)}${icon('pie',Footprints,'Caminar por el bosque',pie)}${icon('girar',Rotate3d,'Girar al arrastrar',V.cam.gira)}${icon('cielo',Telescope,'Mirar al cielo')}</div><div role="group" aria-label="Hora del día">${HORAS.map(([k,ic,t])=>icon('hora:'+k,ic,t,hora===k)).join('')}</div><div role="group" aria-label="Escena">${icon('pausa',V.pausa?Play:Pause,V.pausa?'Reanudar':'Pausar')}${icon('hide',Expand,'Ocultar controles')}</div>`
+  const pie=V.cam.modo==='pie',cen=V.cam.cenital,ahora=HORAS.find(h=>h[0]===hora)
+  $('mando').innerHTML=`<div role="group" aria-label="Acercamiento">${icon('mas',Plus,'Acercar')}${icon('menos',Minus,'Alejar')}</div><div role="group" aria-label="Punto de vista">${icon('cenital',Mapa,'Vista desde arriba',cen)}${icon('pie',Footprints,'Caminar por el bosque',pie)}${icon('girar',Rotate3d,'Girar al arrastrar',V.cam.gira)}${icon('cielo',Telescope,'Mirar al cielo')}</div><div role="group" aria-label="Hora del día">${HORAS.map(([k,ic,t])=>icon('hora:'+k,ic,t,hora===k)).join('')}${btn('hora:sigue',I(ahora[1],19),'circle sigue','Cambiar la hora. Ahora: '+ahora[2].toLowerCase())}</div><div role="group" aria-label="Escena">${icon('pausa',V.pausa?Play:Pause,V.pausa?'Reanudar':'Pausar')}${icon('hide',Expand,'Ocultar controles')}</div>`
  }
  const rueda=giro($('giro'),V.cam,[ChevronUp,ChevronRight,ChevronDown,ChevronLeft].map(x=>I(x,20))),{norte}=rueda
  // ---------- lo que está pasando ----------
@@ -60,7 +60,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  const PISTA={huye:'Correr también es defenderse. La mayoría de las cacerías falla.',cola:'Un hueso de Allosaurus tiene un agujero que coincide con una de sus púas.',frente:'Un cuerno de Triceratops conserva mordidas de tiranosaurio que sanaron.',defensa:'Nadie lo vio: se deduce por la forma de su cuerpo.',duelo:'Así compiten hoy muchos animales. Que lo hicieran ellos es una suposición.',craneo:'Varios cráneos tienen heridas ya curadas, quizá de peleas entre ellos.',juego:'No quedan fósiles del juego: lo suponemos por las crías de hoy.',llamado:'Nadie sabe cómo sonaban. Este llamado es imaginado.'}
  function escena(x){
   clearTimeout(seVa);const e=$('escena');suceso=x
-  if(!x||reto||tour||abriendo!==false){e.hidden=true;return}
+  if(!x||reto||tour||ocupado()||abriendo!==false){e.hidden=true;return}
   e.innerHTML=btn('veEscena',`<img src="animales/${x.a.d.id}.webp" alt=""><span><b>${x.texto}</b><small>${PISTA[x.pista]||''}</small></span><i>Ver</i>`,'suceso','Ver: '+x.texto)+icon('cierraEscena',X,'Cerrar aviso');e.hidden=false
   seVa=setTimeout(()=>{e.hidden=true},13000)
  }
@@ -82,8 +82,8 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  // Cada etiqueta sigue a un animal que esté a la vista; si dos se enciman, queda la más cercana. Las manadas que
  // quedaron completas fuera de cuadro se anuncian en la orilla con una flecha: siempre se sabe hacia dónde caminar.
  function coloca(dt){
-  // Durante una misión o un recorrido nadie arma escenas: los animales se quedan donde se les busca.
-  V.tranquilo=!!reto||!!tour
+  // Durante una misión, un recorrido o la guía nadie arma escenas: los animales se quedan donde se les busca.
+  V.tranquilo=!!reto||!!tour||ocupado()
   const w=lienzo.clientWidth,h=lienzo.clientHeight,pie=V.cam.modo==='pie',dist=V.cam.actual.d,puestas=[],mov=angosto(),fw=ficha&&!mov?$('ficha').offsetWidth+16:0
   const y0=$('header').offsetHeight+4,y1=h-$('dock').offsetHeight-8,dq=$('donde'),dx=dq.offsetLeft+dq.offsetWidth+14,dy=dq.offsetTop+dq.offsetHeight+10,mq=$('mando').getBoundingClientRect(),gq=$('giro').getBoundingClientRect(),eq=$('escena').getBoundingClientRect(),my=mq.top,mh=mq.height,x1=w-fw-(mov?66:mq.width+44)
   const avisos=!pie&&!ficha&&!reto&&!tour&&dist>26,C=V.cam.C.position,ca=Math.cos(V.cam.actual.az),sa=Math.sin(V.cam.actual.az)
@@ -133,6 +133,17 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
    if(v){r.el.style.opacity=r.a.toFixed(2);r.el.style.transform=`translate3d(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px,0) translate(-50%,${r.f?-50:-100}%)`;r.el.style.pointerEvents=r.a>.5?'auto':'none'}
   }
  }
+ // Arrastrar o usar la rueda sobre una etiqueta mueve el valle, igual que en el paisaje. Un toque quieto sigue siendo del botón.
+ {let p=null,jalo=false
+ const R=$('rotulos'),pasa=(n,e,x=e.clientX,y=e.clientY)=>lienzo.dispatchEvent(new PointerEvent(n,{pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:p.b,buttons:e.buttons,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,clientX:x,clientY:y}))
+ R.addEventListener('pointerdown',e=>{jalo=false;p={id:e.pointerId,x:e.clientX,y:e.clientY,b:e.button}})
+ addEventListener('pointermove',e=>{
+  if(!p||e.pointerId!==p.id||Math.hypot(e.clientX-p.x,e.clientY-p.y)<(e.pointerType==='touch'?14:7))return
+  jalo=true;pasa('pointerdown',e,p.x,p.y);pasa('pointermove',e);p=null
+ })
+ for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{p=null;setTimeout(()=>{jalo=false})})
+ R.addEventListener('click',e=>{if(jalo){jalo=false;e.stopPropagation()}},true)
+ R.addEventListener('wheel',e=>{e.preventDefault();lienzo.dispatchEvent(new WheelEvent('wheel',e))},{passive:false})}
  // ---------- fichas ----------
  const chip=(op,o,t)=>btn(op+':'+o.id,foto(o)+'<span>'+(t||o.name||o.nombre)+'</span>','vecino')
  function fichaDino(d){
@@ -218,13 +229,13 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  function mision(){
   if(reto){reto=null;$('reto').hidden=true;document.body.classList.remove('enReto');etiqueta();muelle();return}
   para();cierra(false);const M=MISIONES[era],a=baraja(M.filter(m=>m.dino)).slice(0,3),b=baraja(M.filter(m=>m.planta&&V.ejemplar(m.planta))).slice(0,2)
-  reto={L:[a[0],b[0],a[1],b[1],a[2]].filter(Boolean),i:0,ok:0,falla:0,fin:false};document.body.classList.add('enReto')
+  reto={L:[a[0],b[0],a[1],b[1],a[2]].filter(Boolean),i:0,ok:0,falla:0,fin:false};escena(null);document.body.classList.add('enReto')
   V.cam.vuela({...VALLES[era].inicio,d:VALLES[era].inicio.d*.8},2);etiqueta();muelle();pintaReto()
  }
  function pintaReto(msj='',listo=false){
-  const s=$('reto'),r=reto;s.hidden=false
+  const s=$('reto'),r=reto,otra=ORDEN[(ORDEN.indexOf(era)+1)%ORDEN.length];s.hidden=false
   if(r.i>=r.L.length){
-   s.innerHTML=`<div class="retoTop"><div class="eyebrow">Misión cumplida</div>${icon('reto',X,'Cerrar')}</div><h3>${I(Star,24)} ${r.ok} de ${r.L.length} al primer intento</h3><div class="chips">${btn('retoOtro',I(Shuffle,16)+'Otra misión','primary')}${btn('era:'+(era+1)%3,'Ir al '+eras[(era+1)%3].name,'chip')}</div>`;return
+   s.innerHTML=`<div class="retoTop"><div class="eyebrow">Misión cumplida</div>${icon('reto',X,'Cerrar')}</div><h3>${I(Star,24)} ${r.ok} de ${r.L.length} al primer intento</h3><div class="chips">${btn('retoOtro',I(Shuffle,16)+'Otra misión','primary')}${btn('era:'+otra,'Ir al '+eras[otra].name,'chip')}</div>`;return
   }
   const m=r.L[r.i]
   s.innerHTML=`<div class="retoTop"><div class="eyebrow">Misión ${r.i+1} de ${r.L.length} · ${m.dino?'busca un animal':'busca una planta'}</div>${icon('reto',X,'Salir de la misión')}</div><h3>${m.pista}</h3>${msj?`<p role="status">${msj}</p>`:''}${listo?btn('retoSigue',r.i+1<r.L.length?'Siguiente pista':'Ver resultado','primary'):btn('retoAyuda',I(Lightbulb,15)+'Ayúdame a encontrarlo','textBtn')}`
@@ -251,15 +262,18 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
  }
  // ---------- abrir un periodo ----------
  // «en» es la región a la que se llega; sin ella, la que queda enfrente.
- async function abre(n,{progreso,en}={}){
-  if(abriendo===n)return
+ // Quien pide el periodo que ya viene en camino espera la misma llegada.
+ let llegando=null
+ const abre=(n,o)=>abriendo===n?llegando:llegando=arma(n,o)
+ async function arma(n,{progreso,en}={}){
   abriendo=n;if(reto)mision();para();cierra(false);era=n;hora='dia';zona=en||null;solapa='dinos';$('rotulos').innerHTML='';rotulos=[]
   document.documentElement.style.setProperty('--era',eras[n].color);document.body.classList.remove('night');donde();muelle();mando()
   await V.abre(n,progreso);if(era!==n)return
   abriendo=false;zona=en||V.region();donde();marcaTiempo();etiqueta();mando();encuadra()
  }
- function vista(k){V.cam.vista(k==='pie'?(V.cam.modo==='pie'?'aire':'pie'):V.cam.cenital?'aire':'cenital');if(k==='pie'&&V.cam.modo==='pie'){cierra(false);nota(matchMedia('(pointer:coarse)').matches?'Arrastra para mirar y toca el suelo para caminar':'Arrastra para mirar. Camina con W A S D o haz clic en el suelo',4600)}mando()}
- function ponHora(k){if(hora===k)return;hora=k;V.hora(HORA[k]??VALLES[era].hora,k==='tarde'?.9:0);document.body.classList.toggle('night',k==='noche');mando()}
+ function vista(k){V.cam.vista(k==='pie'?(V.cam.modo==='pie'?'aire':'pie'):V.cam.cenital?'aire':'cenital');if(k==='pie'&&V.cam.modo==='pie'){cierra(false);if(!ocupado())nota(matchMedia('(pointer:coarse)').matches?'Arrastra para mirar y toca el suelo para caminar':'Arrastra para mirar. Camina con W A S D o haz clic en el suelo',4600)}mando()}
+ // «sigue» pasa a la que sigue: en un celular la hora cambia con un solo botón.
+ function ponHora(k){if(k==='sigue'){const [q,,t]=HORAS[(HORAS.findIndex(h=>h[0]===hora)+1)%3];k=q;nota(t,1600)}if(hora===k)return;hora=k;V.hora(HORA[k]??VALLES[era].hora,k==='tarde'?.9:0);document.body.classList.toggle('night',k==='noche');mando()}
  function asa(){alta=!alta;const f=$('ficha');f.classList.toggle('alta',alta);const b=f.querySelector('.asa');b.setAttribute('aria-expanded',alta);b.setAttribute('aria-label',alta?'Reducir ficha':'Ampliar ficha')}
  // En el celular la ficha se sube, se baja o se cierra con el dedo.
  let jala=null
@@ -281,9 +295,9 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>''}){
   const y0=mov?d.offsetTop+d.offsetHeight+56:$('header').offsetHeight+62,y1=h-dq-(mov?96:74),x0=mov?14:76,x1=q.left-(mov?4:24)
   return [x0/w*2-1,x1/w*2-1,1-y1/h*2,1-y0/h*2]
  }
- return {norte,escena,veEscena,situa,abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
+ return {angosto,norte,escena,veEscena,situa,abre,cuadro,elige,libre,cierra,toca,sobre,mision,siguePista,ayuda,recorre,para,vista,ponHora,otra,mando,muelle,donde,etiqueta,encuadra,
   asa(){if(performance.now()-freno>260)asa()},
   cria(){const m=V.busca(ficha?.id);if(m)elige({tipo:'dino',id:m.d.id,q:m.ind.reduce((a,b)=>b.k<a.k?b:a)})},
   solapa(k){if(solapa===k)return;solapa=k;muelle();etiqueta()},
-  get era(){return era},get ficha(){return ficha},get tour(){return !!tour},get reto(){return reto},get zona(){return zona||VALLES[era].regiones.at(-1)},get tocoAlgo(){return tocoAlgo},get listo(){return abriendo===false}}
+  get era(){return era},get ficha(){return ficha},get tour(){return !!tour},get reto(){return reto},get hora(){return hora},get zona(){return zona||VALLES[era].regiones.at(-1)},get tocoAlgo(){return tocoAlgo},get listo(){return abriendo===false}}
 }

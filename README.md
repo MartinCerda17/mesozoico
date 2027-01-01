@@ -8,6 +8,7 @@ Cuatro valles vivos, del Triásico al Cretácico tardío, con 32 dinosaurios y 6
 
 ## Qué se puede hacer
 
+- **Aprender a usarla.** El botón **Guía** abre un recorrido de dos minutos en el que se hace todo de verdad, y al terminar da el sello de la sala. También trae los controles y dos PDF para imprimir.
 - **Recorrer el valle.** Arrastra para moverte, acerca con la rueda o con dos dedos y gira con la rueda de flechas, el clic derecho o dos dedos. Las flechas de la orilla señalan a las manadas que no se ven. **Caminar por el bosque** te baja a la altura de los ojos.
 - **Tocar un dinosaurio o una planta.** Su ficha dice cuándo y dónde vivió, qué comía o quién se la comía, y de dónde sale el dato. Muchas plantas enlazan a su pariente de hoy en [Botánica](https://martincerda17.github.io/botanica/).
 - **Verlos convivir.** Beben, comen de los árboles, se llaman, juegan, miden fuerzas y se defienden. Un aviso te lleva a verlo.
@@ -16,7 +17,7 @@ Cuatro valles vivos, del Triásico al Cretácico tardío, con 32 dinosaurios y 6
 - **Recorrido.** Visita a los animales del valle, del más antiguo al más reciente.
 - **Día, tarde y noche**, música tranquila y sonidos del bosque. La sala te saluda una vez por visita y quince de los dinosaurios cuentan su historia en voz alta. El botón de la bocina lo apaga todo y el navegador lo recuerda.
 
-Los enlaces se pueden compartir: `#triasico`, `#stegosaurus`, `#stegosaurus/cerca`, `#stegosaurus/3d`, `#planta/ginkgo-j`, `#plantas`, `#clase`.
+Los enlaces se pueden compartir: `#triasico`, `#stegosaurus`, `#stegosaurus/cerca`, `#stegosaurus/3d`, `#planta/ginkgo-j`, `#plantas`, `#clase`, `#fuentes`, `#guia`.
 
 ## Juega con ellos
 
@@ -58,7 +59,7 @@ Con Node.js 22 y Chrome instalados: `npm ci`, `npm run build` y `npm test`. Si C
 | Orden | Para qué |
 | --- | --- |
 | `npm run build` | Compila `src` en `docs/index.html` |
-| `npm test` | Tamaños de pantalla, valle, vista de cerca, ventanas, sonido, botón «atrás», peso y fluidez. Tarda alrededor de minuto y medio |
+| `npm test` | Tamaños de pantalla, valle, vista de cerca, ventanas, sonido, botón «atrás», guía, detalles que ya fallaron una vez, peso y fluidez. Tarda alrededor de cuatro minutos |
 | `npm run miniaturas` | Vuelve a retratar a los animales del catálogo y sus siluetas |
 | `npm run plantas` | Vuelve a retratar las plantas en `docs/plantas` |
 | `node taller/empacar.mjs` | Junta un modelo recién horneado en `docs/modelos`, a la medida de su ficha |
@@ -66,9 +67,9 @@ Con Node.js 22 y Chrome instalados: `npm ci`, `npm run build` y `npm test`. Si C
 
 - `src/valles.js` describe cada valle: ríos, regiones, manadas y flora. `src/valle.js` lo construye y lo dibuja, `src/mirador.js` es su interfaz, `src/manada.js` mueve a los animales y `src/vida.js` cuenta lo que pasa entre ellos.
 - `src/atlas.js` y `src/fichas.js` son los dinosaurios, `src/flora.js` las plantas y `src/misiones.js` las pistas.
-- `src/cerca.js`, `src/escena.js`, `src/mundo.js` y `src/fisica.js` forman la vista de cerca. `src/salon.js` son las ventanas: catálogos, comparador, clase y guía.
+- `src/cerca.js`, `src/escena.js`, `src/mundo.js` y `src/fisica.js` forman la vista de cerca. `src/salon.js` son las ventanas: catálogos, comparador, clase y fuentes. `src/guia.js` tiene los pasos de la guía.
 - `src/animal.js` carga cada modelo y calcula la marcha, la respiración, la mirada y la cola. `src/sonido.js` sintetiza llamadas, viento y aves.
-- `src/vivo` (plantas y paisaje) y `src/comun` (música, voz y botón «atrás») son copias exactas. El original vive en [Botánica](https://github.com/MartinCerda17/botanica): se cambia allá y se reparte con `npm run motor`.
+- `src/vivo` (plantas y paisaje) y `src/comun` (música, voz, guía y botón «atrás») son copias exactas. El original vive en [Botánica](https://github.com/MartinCerda17/botanica): se cambia allá y se reparte con `npm run motor`.
 - `docs/modelos` tiene un paquete de 1 a 3.5 MB por animal, que solo se descarga al elegirlo o verlo de cerca. `docs/ligeros` tiene las versiones del valle, de unos 360 kB.
 - Los modelos se esculpen y pintan con los programas de Python de `taller`, que necesitan Blender 5.3.
 - `pruebas/marcha.mjs` genera las tiras animadas que usa Meridiano. `pruebas/visor.mjs` y `pruebas/toma.mjs` sacan fotos para revisar un animal.

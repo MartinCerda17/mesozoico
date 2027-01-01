@@ -11,7 +11,7 @@
 @keyframes cruza{from{opacity:0;translate:-8px 0}}
 /* Etiquetas sobre las manadas */
 #rotulos{position:absolute;inset:0;overflow:hidden;contain:strict}
-.rotulo{position:absolute;left:0;top:0;visibility:hidden;will-change:transform,opacity;gap:9px;padding:4px 15px 4px 4px;border-radius:40px;background:#0b211ce0;border:1px solid #ffffed42;box-shadow:0 5px 20px #0516114d;white-space:nowrap;text-align:left;transition:background .25s,border-color .25s}
+.rotulo{touch-action:none;position:absolute;left:0;top:0;visibility:hidden;will-change:transform,opacity;gap:9px;padding:4px 15px 4px 4px;border-radius:40px;background:#0b211ce0;border:1px solid #ffffed42;box-shadow:0 5px 20px #0516114d;white-space:nowrap;text-align:left;transition:background .25s,border-color .25s}
 .rotulo:after{content:'';position:absolute;left:50%;top:100%;width:1px;height:13px;background:linear-gradient(#ffffed90,transparent)}
 .rotulo img{width:42px;height:34px;object-fit:contain;border-radius:30px;background:radial-gradient(circle at 50% 30%,#46615699,#1a342c);filter:brightness(1.18)}
 .rotulo b{display:block;font-size:14px;line-height:1.2}
@@ -29,11 +29,14 @@
 #mando>div{display:grid;gap:2px;padding:4px;border-radius:30px;background:#0b211cd6;border:1px solid #ffffed38;box-shadow:0 7px 28px #0815122e}
 #mando .circle{width:40px;height:40px}
 #mando [aria-pressed=true]{background:var(--gold);color:#1a271e}
+#mando .sigue{display:none}
 .conFicha #mando{right:calc(var(--margin) + var(--ficha) + 14px)}
 /* Aviso de lo que está pasando en el valle. */
 #escena{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--dock) + 18px);display:flex;align-items:center;gap:2px;max-width:min(560px,calc(100vw - 340px));padding:5px 6px 5px 5px;border-radius:22px;background:#0b211ceb;border:1px solid #ffffed38;box-shadow:0 12px 34px #0815124d;pointer-events:auto;transition:opacity .5s,translate .5s cubic-bezier(.2,.8,.2,1)}
 #escena[hidden]{display:none}
 @starting-style{#escena{opacity:0;translate:-50% 14px}}
+/* Con una ficha abierta, el aviso va entre la rueda de giro y los botones de cámara. */
+.conFicha #escena{left:calc(var(--margin) + 130px);right:calc(var(--margin) + var(--ficha) + 74px);width:fit-content;max-width:none;margin-inline:auto;translate:none}
 .suceso{display:flex;align-items:center;gap:12px;text-align:left;border-radius:18px;padding:5px 12px 5px 5px;min-height:50px}
 .suceso:hover{background:#dcffeb14}
 .suceso img{width:58px;height:42px;object-fit:contain;flex:none}
@@ -130,7 +133,7 @@
  body.enValle:not(.examining,.clean) #jungle{top:0;height:100%}
  .enValle header{padding-top:calc(6px + env(safe-area-inset-top));background:linear-gradient(#0b241ff2,#0b241fc9 70%,#0b241f8c);border:0}
  .enValle .vignette{background:linear-gradient(#0a201cb8 6%,transparent 27%,transparent 72%,#081c1766)}
- .enValle nav svg{display:none}.enValle nav{gap:4px}.enValle nav button{min-height:40px;font-size:13px;padding:0 2px}
+ nav svg{display:none}nav{gap:4px}nav button{font-size:13px;padding:0 2px}.enValle nav button{min-height:40px}
  #donde{top:calc(var(--header) + 9px)}
  #donde .eraName{font-size:clamp(29px,8vw,42px);padding:0;min-height:40px}
  .lugar{font-size:13px;min-height:30px}
@@ -142,8 +145,8 @@
  .suceso{flex:1;min-width:0}.suceso small{display:none}.suceso b{font-size:14px}.suceso>i{margin-left:auto}
  .conFicha #escena{display:none}
  #mando [aria-label="Acercamiento"],#mando [data-go=hide]{display:none}
- /* La hora cambia con un solo botón. */
- #mando [aria-label="Hora del día"] .circle:not([aria-pressed=true]){display:none}
+ /* La hora cambia con un solo botón, que pasa a la que sigue. */
+ #mando [aria-label="Hora del día"] .circle{display:none}#mando [aria-label="Hora del día"] .sigue{display:inline-flex;background:var(--gold);color:#1a271e}
  .conFicha #mando,.conFicha #donde{opacity:0;visibility:hidden}
  .enReto #donde{display:none}
  #dock{grid-template-rows:auto auto}
@@ -158,6 +161,7 @@
  #ficha{left:0;right:0;top:auto;bottom:0;width:auto;height:min(52dvh,560px);border-radius:24px 24px 0 0;border-width:1px 0 0;z-index:7}
  #ficha{background:linear-gradient(150deg,#15302a,#0b201c)}
  #message{bottom:calc(var(--dock) + 16px);left:var(--margin);right:76px;transform:none;width:fit-content;font-size:14px;padding:11px 17px}
+ .conFicha #message{bottom:calc(min(52dvh,560px) + 12px)}
  #ficha.alta{height:calc(100dvh - 60px - env(safe-area-inset-top))}
  @starting-style{#ficha{translate:0 40%}}
  .asa{display:grid;place-content:center;width:100%;height:26px;flex:none;touch-action:none;margin-bottom:-6px}
@@ -175,6 +179,7 @@
  .catalogCard.planta img{height:104px}
 }
 @media(max-height:550px) and (orientation:landscape){
+ #ficha .facts{display:flex}
  .enValle{--dock:74px;--header:46px}
  .enValle header{background:linear-gradient(#0b241fe6,transparent)}
  .enReto #donde{display:none}
@@ -190,7 +195,7 @@
  #reto{width:min(420px,60vw);margin-left:calc(min(420px,60vw)/-2);padding:9px 14px 11px;top:50px}#reto h3{font-size:16px;margin:5px 0 7px}
 }
 @media(pointer:coarse){#ficha .fichaTop .circle{width:44px;height:44px}#header .circle,#mando .circle{width:40px;height:40px}.solapas button{min-height:34px}.textBtn{min-height:34px}}
-@media(max-width:374px){.enValle nav{gap:0}.enValle nav button{font-size:11.5px;letter-spacing:-.02em}#header .top-actions{gap:4px}}
+@media(max-width:374px){nav{gap:0}nav button{font-size:11.5px;letter-spacing:-.02em}#header .top-actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){#cursorT,#mando,#viaje{transition:none}.llega #viaje:before{animation:none}@view-transition{navigation:none}}
 
 /* En un celular chico el botón de pausa cede su lugar a girar y al cielo. */
@@ -199,3 +204,32 @@
 @media (max-width:374px){#donde .eyebrow{letter-spacing:.02em;font-size:11px;white-space:nowrap}}
 @media (max-width:350px){#reto .eyebrow{font-size:10px;letter-spacing:.05em;white-space:nowrap}#reto h3{font-size:17.5px}}
 .masFuentes{display:flex;flex-direction:column;gap:2px;margin:-2px 0 12px}.masFuentes a{color:var(--gold);font-size:12.5px;line-height:1.35;padding:7px 0;display:inline-flex;gap:5px;align-items:baseline}
+
+/* Con dedo, también de cerca y en 3D se toca con holgura. */
+@media(pointer:coarse){
+ .climate .circle,.pads .circle,.labTop .circle,.labBottom .circle,#file .circle,.row>.circle{width:42px;height:42px}
+ .temp{height:42px;padding-inline:6px}.labTop .back,#heading .back{height:42px}
+}
+@media(pointer:coarse) and (max-width:374px){
+ /* No caben los cuatro en fila junto a «Volver al valle»: van de dos en dos. */
+ .climate{display:grid;grid-template-columns:42px 42px;border-radius:26px}.climate i{display:none}.temp{padding:0}.temp svg:last-child{display:none}
+}
+@media(pointer:coarse) and (max-height:550px) and (orientation:landscape){#juega{top:calc(var(--header) + 68px)}.jugar i{width:42px;height:42px}}
+/* La guía: el botón del encabezado y los colores de su tarjeta, su hoja y su invitación, que son de src/comun/guia.css. */
+.guiaB .gi{width:19px;height:19px}.guiaB span{display:none}
+@media(pointer:coarse){#header .guiaB{width:44px;height:44px;margin-block:-2px}}
+/* En una pantalla casi cuadrada, las secciones van sin dibujo para que quepan con los botones. */
+@media(min-width:761px) and (max-width:880px){nav svg{display:none}}
+@media(min-width:1181px){.top-actions .guiaB{width:auto;padding:0 15px 0 11px;border-radius:24px;gap:7px}.guiaB span{display:block}}
+@media(max-width:359px){#header [data-go=fullscreen]{display:none}}
+.guiaH,.guiaT,.guiaA,.guiaI{--gF:linear-gradient(150deg,#15302a,#0b201c);--gT:var(--cream);--gS:#c9d8d0;--gA:var(--gold);--gB:#1a271e;--gL:#dfffea33;--gL2:#ffffff14;--gTi:var(--f);--gI:auto calc(var(--margin) + 62px) calc(var(--dock) + 18px) auto}
+/* Donde están los animales: la tarjeta de la guía busca otro lugar. No se ve ni estorba. */
+#centro{position:absolute;left:24%;right:34%;top:var(--header);bottom:var(--dock);pointer-events:none}
+body:not(.enValle) #centro{left:20%;right:16%;top:28%;bottom:calc(var(--dock) + 60px)}.conFicha #centro{left:18%;right:calc(var(--margin) + var(--ficha) + 74px);top:24%}
+@media(max-width:760px),(max-aspect-ratio:9/11){
+ .guiaI{--gI:auto auto calc(var(--dock) + 12px) 12px}body .guiaI{width:min(330px,calc(100vw - 84px))}
+ #centro{left:0;right:0;top:calc(var(--header) + 100px)}
+ body:not(.enValle) #centro{left:0;right:0;top:calc(var(--header) + 100px);bottom:42%}
+ .conFicha #centro{left:0;right:0;top:var(--header);bottom:min(52dvh,560px)}
+}
+@media(max-height:550px) and (orientation:landscape){#centro,body:not(.enValle) #centro{left:52%;right:0;top:var(--header)}.enValle #centro{left:0;right:52%}.conFicha #centro{top:var(--header);bottom:50%}}

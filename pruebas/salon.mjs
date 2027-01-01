@@ -20,7 +20,7 @@ try{
  await clic('filtroP:-1');await p.waitForFunction(()=>{const i=[...document.querySelectorAll('.catalogCard img')].slice(0,6);return i.every(x=>x.complete&&x.naturalWidth>0)},{timeout:8000})
  await clic('dismiss');await clic('compare');assert.equal(await n('#cmp0 option'),list.length);await p.select('#cmp1','6');await escala();await clic('vistaCmp:todos');assert.equal(await n('.desfile .figura'),list.length+1);await escala();await clic('dismiss')
  await clic('how');assert.equal(await n('.refs a'),10);await clic('dismiss');await clic('period');assert.equal(await n('.zona'),3);await clic('zona:oxford')
- console.log('Clase, catálogos, comparador y guía OK')
+ console.log('Clase, catálogos, comparador y fuentes OK')
  for(const [r,s] of [['catalogo','.catalogCard'],['comparar','#cmp0'],['plantas','#queryP'],['planta/loto','#ficha h2'],['triasico','.mini']]){
   await p.goto(direccion+'?r='+r.replace('/','-')+'#'+r);await espera(s=>window.meso&&document.getElementById('viaje').hidden&&document.querySelector(s),s)
   if(r==='triasico')assert.equal(await n('.mini'),groups[0].length);if(r==='planta/loto')assert.equal(await txt('#ficha h2'),'Pariente del loto')

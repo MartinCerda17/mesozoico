@@ -34,7 +34,7 @@ const respira=()=>new Promise(r=>setTimeout(r))
 export const plantaDe=id=>ANTIGUAS[id]||ESPECIES[id]
 export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()=>{}}){
  const q=CALIDAD[nivel],S=new T.Scene(),D=dia(S,R,{sombra:q.sombra})
- let W=null,tranquilo=false,turno=0,t=0,sel=null,pausa=false,hora=null,velo=1,veloM=1,marca=0,anillo=null,atento=null
+ let W=null,noc=0,tranquilo=false,turno=0,t=0,sel=null,pausa=false,hora=null,velo=1,veloM=1,marca=0,anillo=null,atento=null
  const suelta={altura:(x,z)=>W?W.G.altura(x,z):0}
  const cam=paseo(lienzo,suelta,{limite:150,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?W.troncos.get((x>>3)*4096+(z>>3))||[]:[]})
  const F=new T.Frustum(),PV=new T.Matrix4(),E=new T.Sphere(),som=new T.Vector3(),cen=new T.Vector3(),v3=new T.Vector3()
@@ -54,7 +54,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    // Los animales se piden desde el principio; mientras llegan se siembra el valle.
    for(const m of v.manadas)traeLuego(m.id)
    for(const [n,o] of v.suelos){N.suelos.push(suelo(R,n,o,q.suelo));await da()}
-   hora=v.hora;D.pon({hora,azimut:v.azimut,era:v.cielo??era,agua:0,dorado:0,relleno:1.2,luna:LUNA});S.fog.near=v.neblina[0];S.fog.far=v.neblina[1]
+   hora=v.hora;D.pon({hora,azimut:v.azimut,era:v.cielo??era,agua:0,dorado:0,relleno:1.2,luna:LUNA});noc=clima.noche.value;S.fog.near=v.neblina[0];S.fog.far=v.neblina[1]
    N.G=terreno(R,{lado:LADO,semilla:v.semilla,ondula:v.ondula,borde:44,vega:26,rios:v.rios,lagos:v.lagos,claros:v.claros,verdor:v.verdor,tintes:v.regiones.map(z=>({x:z.x,z:z.z,r:z.r,c:z.tinte})),veredas:senderos(v)},{suelos:N.suelos,malla:nivel?256:192,mapa:512})
    S.add(N.G.malla);N.A=agua(N.G,D);S.add(N.A);N.noche=noche(S,N.G,{luciernagas:v.luciernagas?[180,380,680][nivel]:0,neblina:nivel?2:1});await da()
    nitidez.lejos=nivel>1?clamp(devicePixelRatio||1,1,1.5):1
@@ -118,7 +118,8 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   if(velo<.5&&cam.ocio<60)rit.cuadro(dt)
   const h=min(dt,.05);if(!pausa){t+=h;aire.tiempo.value=t}
   velo+=(veloM-velo)*(1-exp(-dt*(veloM?7:2.2)));if(Math.abs(velo-veloM)<.004)velo=veloM
-  clima.copaP.value.z=0;clima.humedad.value=0
+  // El clima es de los dos escenarios: al volver de la vista de cerca, el valle pone otra vez el suyo.
+  clima.copaP.value.z=0;clima.humedad.value=0;clima.noche.value=noc
   if(!pausa)W.vida.actualiza(h,{quieto:tranquilo,pie:cam.modo==='pie'?cam.pie:null})
   cam.actualiza(h);estrella(h);prepara(h);W.noche.actualiza(cam.modo==='pie'?cam.pie:cam.actual,clima.noche.value,lienzo.height);S.environmentIntensity=ambiental()
   // Desde arriba se mira a través de menos bruma.
@@ -186,7 +187,8 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   m.lleva(en-4)
  }
  // Al llegar se baja desde lo alto hasta la manada: completa, de tres cuartos y del lado del sol.
- function llegada(caja){
+ function llegada(caja,seg=4.4){
+  if(!W)return // otro periodo empezó a cargar antes de llegar a este
   const m=busca(W.v.llega)||W.M[0],sol=Math.atan2(D.dir.x,D.dir.z),dif=x=>Math.abs(Math.atan2(sin(x-sol),Math.cos(x-sol)));let hx=0,hz=0,x=0,z=0
   for(const q of m.ind){hx+=Math.cos(q.rumbo);hz-=sin(q.rumbo);x+=q.x/m.ind.length;z+=q.z/m.ind.length}
   const f=Math.atan2(hx,hz),az=dif(f+.98)<dif(f-.98)?f+.98:f-.98,L=[...m.ind].sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z)),k=holga()
@@ -194,7 +196,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   // separada, se queda con los que van juntos.
   const P=o=>{const c=Math.cos(o.rumbo),s=-sin(o.rumbo),a=m.vel*4.6,q={x:o.x+c*a,y:o.y,z:o.z+s*a,L:o.L,alto:o.alto};return [{x:q.x+c*q.L*.4,y:q.y+q.alto,z:q.z+s*q.L*.4},{x:q.x-c*q.L*.5,y:q.y+q.alto*.4,z:q.z-s*q.L*.5},{x:q.x,y:q.y,z:q.z}]}
   let v;do{v=cam.encuadra(L.flatMap(P),{az,d0:42*k,d1:84*k,caja});L.pop()}while(!v.cabe&&L.length)
-  cam.vuela({x:v.x,z:v.z,d:v.d,az},4.4)
+  cam.vuela({x:v.x,z:v.z,d:v.d,az},seg)
  }
  // El paisaje de una región, a la altura de los árboles. Es el mismo encuadre de la foto con la que se llega desde el mapa.
  function asoma(id){
@@ -252,7 +254,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   get mundo(){return W},get sel(){return sel},get era(){return W?.era},
   region(){return W?region(W.v,cam.actual.x,cam.actual.z):null},
   get pausa(){return pausa},set pausa(x){pausa=x},
-  async hora(h,dorado=0){hora=h;if(!W)return;veloM=1;await new Promise(r=>setTimeout(r,calma?0:420));D.pon({hora:h,dorado});sombra(W);veloM=0},
+  async hora(h,dorado=0){hora=h;if(!W)return;veloM=1;await new Promise(r=>setTimeout(r,calma?0:420));D.pon({hora:h,dorado});noc=clima.noche.value;sombra(W);veloM=0},
   ruge(q){const m=q?.manada;if(m?.ruge(q))setTimeout(()=>avisa('rugido',q),320)},
   set velo(x){velo=veloM=x},get ritmo(){return {pr:rit.pr,ligero:rit.ligero,visibles:W?.B.visibles}}}
 }

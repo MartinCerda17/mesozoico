@@ -1,0 +1,85 @@
+/* La guía de las salas. Cada sala pone sus colores: --gF fondo, --gT tinta, --gS tinta suave, --gA acento, --gB tinta sobre el acento, --gL raya, --gL2 relleno, --gTi letra de los títulos. */
+.guiaH, .guiaT, .guiaI { font-size: 15.5px; line-height: 1.5; color: var(--gT, #f4f1e6); background: var(--gF, #101a22); border: 1px solid var(--gL, #ffffff26); box-shadow: 0 24px 70px #0009; text-align: left; letter-spacing: normal; box-sizing: border-box; margin: 0; padding: 0 }
+.guiaH :is(h2, h3, p, ul), .guiaT :is(h2, p), .guiaI p { margin: 0; padding: 0; list-style: none; color: inherit }
+.guiaH h2, .guiaH h3, .guiaT h2 { font-family: var(--gTi, fraunces, Fraunces, Georgia, serif); font-weight: 480; letter-spacing: -.02em; line-height: 1.12; text-wrap: balance }
+.guiaH button, .guiaH a, .guiaT button, .guiaI button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+.guiaH :focus-visible, .guiaT :focus-visible, .guiaI :focus-visible { outline: 2.5px solid var(--gA, #ffcf7d); outline-offset: 2px; border-radius: 10px }
+.guiaH h2:focus, .guiaT h2:focus { outline: none }
+.gi { width: 20px; height: 20px; flex: none; display: block }
+.guiaH .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.gTope { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+:is(.guiaH, .guiaT) .gX { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none }
+:is(.guiaH, .guiaT) .gX:hover { background: var(--gL2, #ffffff14) }
+
+/* La hoja */
+.guiaH { position: fixed; inset: 0; margin: auto; width: min(620px, calc(100vw - 28px)); max-width: none; height: fit-content; max-height: min(780px, calc(100dvh - 28px)); border-radius: 26px; overflow: hidden; flex-direction: column }
+.guiaH[open] { display: flex }
+.guiaH::backdrop { background: #03070c8c }
+.guiaH > .gTope { padding: 18px 14px 6px 26px }
+.guiaH > .gTope h2 { font-size: clamp(25px, 4.4vw, 32px) }
+.gCuerpo { overflow: auto; overscroll-behavior: contain; padding: 8px 26px 26px; scrollbar-width: thin; display: grid; gap: 14px }
+.gCuerpo section { border-top: 1px solid var(--gL, #ffffff26); padding-top: 16px; margin-top: 6px }
+.gCuerpo h3 { font-size: 19px; margin-bottom: 8px }
+.gCuerpo section > p, .gLema { color: var(--gS, #b9c4cc) }
+.guiaH .gGrande { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 15px 20px; border-radius: 18px; background: var(--gA, #ffcf7d); color: var(--gB, #14202a); text-align: left }
+.gGrande b { display: block; font-size: 17.5px; font-weight: 650 } .gGrande small { font-size: 14px; color: inherit } .gGrande .gi { width: 26px; height: 26px }
+.gCaps, .gIdeas { display: flex; flex-wrap: wrap; gap: 8px }
+:is(.gCaps button, .gIdeas a, .guiaH .gOtra) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--gL, #ffffff26); border-radius: 24px; font-size: 14.5px; font-weight: 550 }
+.guiaH .gCaps button, .guiaH .gIdeas a, .guiaH .gOtra { border: 1px solid var(--gL, #ffffff26); padding: 0 16px }
+:is(.gCaps button, .gIdeas a, .gOtra):hover, .gPdf a:hover { background: var(--gL2, #ffffff14) }
+.gCaps .gi, .gIdeas .gi { width: 17px; height: 17px } .gCaps .gi { color: var(--gA, #ffcf7d) }
+.guiaH .gOtra { justify-self: start }
+.guiaH table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.4 }
+.guiaH :is(th, td) { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border: 0; border-bottom: 1px solid var(--gL, #ffffff26); font-weight: 400; color: var(--gS, #b9c4cc); background: none }
+.guiaH tbody th { color: inherit; font-weight: 600 } .guiaH thead th { font-size: 13px; padding-top: 0 } .guiaH tr:last-child > * { border-bottom: 0 }
+@media (pointer: coarse) { .guiaH .deRaton { display: none } .guiaH thead { display: none } }
+@media (hover: hover) and (pointer: fine) { .guiaH .deDedo { display: none } }
+.gPdf { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px }
+.guiaH .gPdf a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--gL, #ffffff26); border-radius: 16px; min-height: 64px; height: 100%; box-sizing: border-box }
+.gPdf b, .gPdf small { display: block } .gPdf b { font-weight: 620 } .gPdf small { font-size: 13.5px; color: var(--gS, #b9c4cc) } .gPdf .gi { width: 24px; height: 24px; color: var(--gA, #ffcf7d) }
+.sellos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px !important }
+@media (max-width: 350px) { .sellos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px } }
+.sellos .s { display: grid; justify-items: center; gap: 5px; font-size: 12.5px; text-align: center; padding: 4px 0; border-radius: 14px; color: var(--gS, #b9c4cc) }
+.sellos a.s:hover { background: var(--gL2, #ffffff14) }
+.sello { width: min(68px, 15vw); height: auto; color: var(--gS, #b9c4cc); opacity: .5; rotate: -8deg }
+.sello.gOn { color: color-mix(in srgb, var(--c) var(--gSello, 100%), #000); opacity: 1 }
+li:nth-child(even) .sello { rotate: 7deg }
+
+/* La tarjeta de cada paso y el aro que señala */
+.guiaT, .guiaA, .guiaI { position: fixed; inset: 0 auto auto 0; z-index: 2147483000; display: none }
+.guiaT.ve, .guiaA.ve, .guiaI.ve { display: block }
+.guiaT { width: min(344px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; border-radius: 20px; padding: 6px 8px 14px 18px; -webkit-user-select: none; user-select: none }
+.gCap { font-size: 13px; font-weight: 600; color: var(--gA, #ffcf7d) }
+.gPaso { padding-right: 10px }
+.guiaT h2 { font-size: 23px }
+.guiaT .gD { margin-top: 6px; color: var(--gS, #b9c4cc) }
+.guiaT .gHaz { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 9px 13px; border-radius: 14px; background: var(--gL2, #ffffff14); font-weight: 580; line-height: 1.35 }
+.gG { flex: none; color: var(--gA, #ffcf7d) } .gG .gi { width: 25px; height: 25px }
+.gHaz.ya .gG { background: var(--gA, #ffcf7d); color: var(--gB, #14202a); border-radius: 50%; padding: 4px } .gHaz.ya .gi { width: 17px; height: 17px; stroke-width: 2.6 }
+.gPie { display: flex; align-items: center; gap: 6px; margin-top: 13px; padding-right: 10px; transition: opacity .2s }
+.guiaT[aria-busy] .gPie { opacity: .5; transition-delay: .3s }
+.gVa { flex: 1; height: 4px; border-radius: 4px; background: var(--gL2, #ffffff14); overflow: hidden; margin-right: 8px }
+.gVa i { display: block; height: 100%; background: var(--gA, #ffcf7d); transform-origin: 0 50%; border-radius: inherit }
+:is(.guiaT, .guiaI) .gAtras { min-height: 44px; padding: 0 13px; border-radius: 24px; font-size: 14.5px; font-weight: 550; color: var(--gS, #b9c4cc) }
+:is(.guiaT, .guiaI) .gSigue { min-height: 44px; padding: 0 18px; border-radius: 24px; font-size: 15px; font-weight: 640; box-shadow: inset 0 0 0 1px var(--gL, #ffffff26) }
+:is(.guiaT, .guiaI) .gSigue.ya { background: var(--gA, #ffcf7d); color: var(--gB, #14202a); box-shadow: none }
+.guiaA { pointer-events: none; background: none; border: 2.5px solid var(--gA, #ffcf7d); padding: 0; margin: 0; box-sizing: border-box; overflow: visible; box-shadow: 0 0 0 5px color-mix(in srgb, var(--gA, #ffcf7d) 28%, transparent), 0 0 0 200vmax #03070c61 }
+.guiaA.no, .guiaA.hecho { opacity: 0 }
+.guiaI { inset: var(--gI, auto 16px 16px auto); width: min(330px, calc(100vw - 24px)); height: auto; border-radius: 20px; padding: 14px 18px 12px }
+.guiaI div { display: flex; gap: 6px; margin-top: 10px }
+@media (max-width: 480px) {
+  .guiaH { width: 100vw; max-height: calc(100dvh - 24px); margin: auto 0 0; border-radius: 26px 26px 0 0; border-width: 1px 0 0 } .guiaH > .gTope { padding: 12px 10px 4px 20px } .gCuerpo { padding: 6px 20px max(20px, env(safe-area-inset-bottom)) }
+  .guiaT { padding: 3px 6px 11px 16px } .guiaT h2 { font-size: 21px } .guiaT .gD { margin-top: 4px; font-size: 15px } .guiaT .gHaz { margin-top: 9px } .gPie { margin-top: 10px }
+}
+@media (max-height: 460px) { .guiaT { width: min(400px, calc(100vw - 24px)); padding-top: 2px } .guiaT h2 { font-size: 19px } .guiaT .gHaz, .gPie { margin-top: 7px } }
+@media (prefers-reduced-motion: no-preference) {
+  .guiaT { transition: translate .25s cubic-bezier(.2, .75, .25, 1); animation: guiaE .4s ease-out } .guiaI, .guiaH[open] { animation: guiaE .5s ease-out }
+  .guiaA { transition: translate .5s cubic-bezier(.2, .75, .25, 1), width .5s cubic-bezier(.2, .75, .25, 1), height .5s cubic-bezier(.2, .75, .25, 1), opacity .5s }
+  .gVa i { transition: scale .5s ease-out }
+  .gHaz:not(.ya) .gm { animation: guiaM 4s ease-in-out infinite } .gHaz:not(.ya) .toca .gm { animation-name: guiaP }
+  .sello.nuevo { animation: guiaS .7s .35s cubic-bezier(.2, .75, .25, 1) backwards }
+}
+@keyframes guiaE { from { opacity: 0 } }
+@keyframes guiaM { 0%, 100% { transform: translateX(-2px) } 50% { transform: translateX(3px) } }
+@keyframes guiaP { 0%, 60%, 100% { transform: none } 75% { transform: translateY(-2px) } }
+@keyframes guiaS { from { opacity: 0; scale: 1.8; rotate: 14deg } }
