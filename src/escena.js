@@ -75,14 +75,15 @@ export function habitat(canvas,{R,foto},valle){
   const t=q.tinte;bov.u.era.value=lugar.era;bov.suelo.setRGB(.11*t[0],.085*t[1],.05*t[2]);par.tono.v=[.36*t[0],.28*t[1],.19*t[2]];envT=0;cie.era(min(2,d.era))
  }
  // Al dormir se devuelve lo prestado: el valle puede cambiar de periodo y soltar sus plantas.
- function suelta(){turno++;mundo?.libera();mundo=null;mundoK='';fis?.vacia();aire.sacude.value.w=0;aire.viento.value=1;aire.nitido.value=-.9;for(const n of['cieloA','sueloA'])if(luzV)aire[n].value.copy(luzV[n]);if(luzV)aire.lupa.value=luzV.lupa;luzV=null}
+ function devuelve(){mundo?.libera();mundo=null;mundoK='';fis?.vacia()}
+ function suelta(){turno++;devuelve();aire.sacude.value.w=0;aire.viento.value=1;aire.nitido.value=-.9;for(const n of['cieloA','sueloA'])if(luzV)aire[n].value.copy(luzV[n]);if(luzV)aire.lupa.value=luzV.lupa;luzV=null}
  let luzV=null
  const pide=()=>{luzV??={cieloA:aire.cieloA.value.clone(),sueloA:aire.sueloA.value.clone(),lupa:aire.lupa.value}}
  function escena(){return enLab?lab.S:S}
  async function choose(next){
   d=next;const mio=++turno
   try{
-   const nu=await get(next.id);if(mio!==turno)return
+   const [nu]=await Promise.all([get(next.id),valle.afina(next.id)]);if(mio!==turno)return
    const cambia=()=>{if(mio!==turno)return
     an?.raiz.removeFromParent();otro?.raiz.removeFromParent();otro=null;comida=null;comeN=0;an=nu;visto=next;an.mira(null);an.est.azote=0;coloca();paisaje();escena().add(an.raiz);fase=.1;rug=-9;rug0=false;mov=1;ocio=t+14+random()*8;veloM=0;az=azM=chico?.16:.20;el=elM=.065
     for(let i=0;i<30;i++)an.mueve(1/40,{fase:.1,mov:pausa?0:1})
@@ -110,12 +111,13 @@ export function habitat(canvas,{R,foto},valle){
   return fis.suelta(tipo,p0,v,r)
  }
  function gesture(){rug=t;rug0=true;pausa=false}
- function alimenta(){
+ // otra: cuántas porciones se quedaron cortas. Cada una se lanza un poco más allá.
+ function alimenta(otra=0){
   if(!an||enLab||comida)return false
   pausa=false;const tipo=d.id==='spinosaurus'?'pez':d.meat?'carne':'hojas',m=boca(),r=clamp(an.D.cabeza.e*k*(tipo==='hojas'?.34:.28),.11,.40),x=min(m.x+.9+r*2,screenW*.46)
-  const p1=V(x,r+.05,.12);let o
+  const p1=V(x,r+.05,.12-1.3*otra);let o
   if(tipo==='pez'){const p0=V(x+1.2,max(NIV,altura(x+1.2+avance,-5.3))+r+.1,-5.3);par.agua(p0.x,NIV,p0.z,1.4);onda(p0.x+avance,p0.z,1.3);suena('agua',1);o=lanza(tipo,p1,r,p0)}else o=lanza(tipo,p1,r)
-  comida={o,t:0,f:0};return tipo
+  comida={o,t:0,f:0,otra};return tipo
  }
  function rocas(){
   if(!an||enLab||!fis)return;pausa=false
@@ -190,8 +192,8 @@ export function habitat(canvas,{R,foto},valle){
   const f=rafaga.value;f.z+=dt*8.5;f.w*=exp(-dt*1.15);const o=foto.u.onda.value;o.z+=dt*.62;o.w*=exp(-dt*2.6);if(o.w<.01)o.w=0
   let come=0,quiere=ruge>.05||rug0?0:1
   if(comida){const m=boca(),w=comida.o;comida.t+=h
-   // Sale de junto a la cámara, o del río si es un pez: hasta que cae se sabe si quedó atrás o en el agua.
-   if(comida.f===0){if(comida.t>12||comida.t>1.5&&(w.p.x<m.x-1.2||altura(w.p.x+avance,w.p.z)<NIV-.04)){comida=null}else if(w.p.x-m.x<.35+an.D.cabeza.e*k*.25&&abs(w.p.z-m.z)<2.6&&comida.t>.5){comida.f=1;comida.t=0}}
+   // Sale de junto a la cámara, o del río si es un pez: hasta que cae se sabe si quedó atrás o en el agua. Entonces llega otra.
+   if(comida.f===0){if(comida.t>12||comida.t>1.5&&(w.p.x<m.x-1.2||altura(w.p.x+avance,w.p.z)<NIV-.04)){const n=comida.otra;comida=null;if(n<2)alimenta(n+1)}else if(w.p.x-m.x<.35+an.D.cabeza.e*k*.25&&abs(w.p.z-m.z)<2.6&&comida.t>.5){comida.f=1;comida.t=0}}
    else if(comida.f===1){quiere=0;come=1;if(comida.t>.9/Math.sqrt(1/max(.6,an.E**.5))+.35){comida.f=2;comida.t=0;suena('mordida',1)}}
    else{quiere=0;const u=comida.t;come=u<.45?1:max(0,.35-.2*(u-.45));w.v.set(0,0,0);w.w.multiplyScalar(.8);w.p.lerp(m,1-exp(-h*(u<.12?10:26)));w.come=max(0,1-max(0,u-.55)/1.5);if(h>0&&random()<.5&&u<1.9)par.migaja(m,d.id==='spinosaurus'?[.7,.75,.75]:d.meat?[.42,.10,.08]:[.17,.27,.06]);if(u>2.1){fis.quita(w);comida=null;an.est.parp=1}}
    if(comida&&comida.f)an.mira({x:clamp(-w.p.z*.3,-.3,.3),y:0})
@@ -249,7 +251,7 @@ export function habitat(canvas,{R,foto},valle){
  function screen(p){const v=p.project(enLab?labCam:cam);return [(v.x+1)*.5*canvas.clientWidth,(1-v.y)*.5*canvas.clientHeight]}
  control.addEventListener('start',()=>{enfoque=null})
  talla();new ResizeObserver(talla).observe(canvas)
- return {get duerme(){return duerme},set duerme(x){duerme=x;dedos.clear();if(x){control.enabled=false;suelta()}else{pide();envT=0;talla()}},detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
+ return {get duerme(){return duerme},set duerme(x){duerme=x;dedos.clear();if(x){control.enabled=false;suelta()}else{pide();envT=0;talla()}},devuelve,detail,choose,animate,inspect,hit,toca,alimenta,rocas,azota,listo:pListo,oye(f){suena=f},focus:l=>an?screen(punto(l)):[-999,-999],
  get arrastre(){return arrastre},get paused(){return pausa},pause:v=>pausa=v,gesture,get lab(){return enLab},turn(){return control.autoRotate=!control.autoRotate},zoom,
  reset(){acercaM=1;azM=.2;elM=.065;control.autoRotate=false;if(an)coloca()},rate:v=>vel=v,get motion(){return [fase,t]},get camera(){return labCam.position.toArray()},
  // para revisar tomas

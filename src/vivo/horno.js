@@ -1,4 +1,4 @@
-import { DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, Scene, Vector2, Vector3, WebGLRenderTarget } from 'three'
+import { DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RepeatWrapping, Scene, Vector2, Vector3, WebGLArrayRenderTarget, WebGLRenderTarget } from 'three'
 import { Malla, tono } from './base.js'
 
 // El horno dibuja una sola vez, en la tarjeta gráfica, lo que después se repite miles de veces:
@@ -124,6 +124,39 @@ function material(fs, uniforms = {}, vs = VS) {
   if (!m) hechos.set(k, (m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: vs, fragmentShader: fs, uniforms, side: DoubleSide, blending: NoBlending })))
   else for (const u in uniforms) m.uniforms[u].value = uniforms[u].value
   return m
+}
+
+// Manchas grandes del suelo (humedad, prados, tonos): ruido que solo cambia cada varios metros. Calcularlo en cada pixel y en
+// cada cuadro era la mitad del costo del suelo; así se calcula una vez. La textura guarda tres juegos de cuatro
+// manchas y, en la esquina que sobra, puntos al azar que se repiten cada 256: con una lectura dan el grano fino.
+const MANCHAS = `precision highp float;in vec2 v;uniform float lado,lugar;out vec4 o;${RUIDO}
+void main(){vec2 q=v*2.,c=min(floor(q),1.),p=(q-c-.5)*lado;
+ o=c.y<.5?(c.x<.5?vec4(ru(p*.21),fb(p*.035+3.),ru(p*.13+9.),fb(p*.013+20.)):vec4(fb(p*.075+11.),fb(p*.055+40.),ru(p*.06+11.),ru(p*.045+3.))):(c.x<.5?vec4(fb(p*.16+31.),fb(p*.05+70.),fb(p*.22),fb(p*.045)):vec4(hz(mod(floor(gl_FragCoord.xy)-lugar,256.)+.5)));}`
+export function manchas(R, lado, px = 1024) {
+  const t = new WebGLRenderTarget(px * 2, px * 2, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter })
+  cuadro.material = material(MANCHAS, { lado: { value: lado }, lugar: { value: px } }, PLANO)
+  R.setRenderTarget(t)
+  R.render(teatro, camara)
+  R.setRenderTarget(null)
+  return t
+}
+
+// Junta varios tapetes en una sola textura de capas: primero sus colores y luego sus relieves. Una tarjeta admite dieciséis
+// texturas por material; sueltos, los tapetes ocupaban la mitad.
+export function capas(R, tapetes, aniso = 4) {
+  const { width: px } = tapetes[0].color.image ?? tapetes[0].color,
+    todas = [...tapetes.map((x) => x.color), ...tapetes.map((x) => x.normal)],
+    t = new WebGLArrayRenderTarget(px, px, todas.length, { depthBuffer: false, generateMipmaps: false, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, anisotropy: aniso }),
+    m = material('precision highp float;in vec2 v;uniform sampler2D a;out vec4 o;void main(){o=texelFetch(a,ivec2(gl_FragCoord.xy),0);}', { a: { value: null } }, PLANO)
+  cuadro.material = m
+  todas.forEach((x, i) => {
+    m.uniforms.a.value = x
+    t.texture.generateMipmaps = i === todas.length - 1
+    R.setRenderTarget(t, i)
+    R.render(teatro, camara)
+  })
+  R.setRenderTarget(null)
+  return t
 }
 
 // Hornea varias cartas en una cuadrícula. dibujos: funciones que llenan una Malla en x ∈ [-.5, .5], y ∈ [0, 1].

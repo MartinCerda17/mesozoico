@@ -103,19 +103,28 @@ function copa(sp, r) {
     dk = pow((c.llega ?? 1.9) * paso, 2)
   let desde = 0
   const mira = () => {
+    // Los nodos nuevos, en una lista plana: esta vuelta se repite millones de veces.
+    const a = max(desde, ceil(m * 0.6)),
+      T = new Float64Array(max(0, N.length - a) * 3)
+    for (let k = a, j = 0; k < N.length; k++) for (let h = 0; h < 3; h++) T[j++] = N[k][h]
     for (let i = 0; i < M; i++) {
       if (!vivo[i]) continue
       const [x, y, z] = luz[i]
-      for (let k = desde; k < N.length; k++) {
-        if (k < m * 0.6) continue
-        const n = N[k],
-          d = (n[0] - x) ** 2 + (n[1] - y) ** 2 + (n[2] - z) ** 2
-        if (d < d2[i]) {
-          d2[i] = d
-          cerca[i] = k
+      let q = d2[i],
+        c = cerca[i]
+      for (let j = 0, k = a; j < T.length; j += 3, k++) {
+        const p = T[j] - x,
+          s = T[j + 1] - y,
+          t = T[j + 2] - z,
+          d = p * p + s * s + t * t
+        if (d < q) {
+          q = d
+          c = k
         }
       }
-      if (d2[i] < dk) vivo[i] = 0
+      d2[i] = q
+      cerca[i] = c
+      if (q < dk) vivo[i] = 0
     }
     desde = N.length
   }

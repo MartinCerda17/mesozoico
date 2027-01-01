@@ -15,6 +15,8 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  let era=1,zona=null,solapa='dinos',ficha=null,hora='dia',reto=null,tour=0,abriendo=false,rotulos=[],tic=0,tocoAlgo=false,alta=false
  const cuaderno=guarda.lee('meso-cuaderno',{dinos:[],plantas:[]})
  const vistos=k=>cuaderno[k]||[],angosto=()=>innerWidth<=760||innerWidth/innerHeight<9/11
+ // De pie, la ficha es una hoja que se jala desde abajo; acostado va a un lado, completa. La misma regla está en valle.css.
+ const DE_PIE=matchMedia('(max-width:760px) and (min-height:551px),(max-width:760px) and (orientation:portrait),(max-aspect-ratio:9/11)'),hoja=()=>DE_PIE.matches
  const plantas=()=>floraDe(era),dinos=()=>groups[era]
  function anota(k,id){if(vistos(k).includes(id))return false;cuaderno[k]=[...vistos(k),id];guarda.pon('meso-cuaderno',cuaderno);return true}
 
@@ -84,12 +86,13 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  function coloca(dt){
   // Durante una misión, un recorrido o la guía nadie arma escenas: los animales se quedan donde se les busca.
   V.tranquilo=!!reto||!!tour||ocupado()
-  const w=lienzo.clientWidth,h=lienzo.clientHeight,pie=V.cam.modo==='pie',dist=V.cam.actual.d,puestas=[],mov=angosto(),fw=ficha&&!mov?$('ficha').offsetWidth+16:0
+  const w=lienzo.clientWidth,h=lienzo.clientHeight,pie=V.cam.modo==='pie',dist=V.cam.actual.d,puestas=[],mov=angosto(),fw=ficha&&!hoja()?$('ficha').offsetWidth+16:0
   const y0=$('header').offsetHeight+4,y1=h-$('dock').offsetHeight-8,dq=$('donde'),dx=dq.offsetLeft+dq.offsetWidth+14,dy=dq.offsetTop+dq.offsetHeight+10,mq=$('mando').getBoundingClientRect(),gq=$('giro').getBoundingClientRect(),eq=$('escena').getBoundingClientRect(),my=mq.top,mh=mq.height,x1=w-fw-(mov?66:mq.width+44)
   const avisos=!pie&&!ficha&&!reto&&!tour&&dist>26,C=V.cam.C.position,ca=Math.cos(V.cam.actual.az),sa=Math.sin(V.cam.actual.az)
   const fuera=o=>{const p=V.pantalla(o.x,o.y+o.alto*.5,o.z);return !p.fr||p.x<6||p.x>w-fw-6||p.y<y0||p.y>y1}
   // ¿La etiqueta cabe sobre este punto, sin tapar el título ni los botones?
-  const lugar=(r,x,y,z)=>{const p=V.pantalla(x,y,z),mx=r.w*.5+8,px=Math.min(w-fw-mx,Math.max(mx,p.x));return {p,px,dentro:p.fr&&p.y>y0+r.h&&p.y<y1&&p.x>4&&p.x<w-fw-4&&!(p.y-r.h<dy&&px-r.w*.5<dx)&&!(px+r.w*.5>x1+20&&p.y>my-8&&p.y-r.h<my+mh+8)}}
+  // Si el título o la barra de botones le estorban por poco, baja hasta librarlos: queda sobre el animal y se sigue leyendo.
+  const lugar=(r,x,y,z)=>{const p=V.pantalla(x,y,z),mx=r.w*.5+8,px=Math.min(w-fw-mx,Math.max(mx,p.x)),tope=Math.max(y0,px-r.w*.5<dx?dy:0,mh<90&&px+r.w*.5>mq.left-10?my+mh+8:0)+r.h+1,py=p.y<tope&&p.y>tope-46?tope:p.y;return {p,px,py,dentro:p.fr&&py>=tope&&py<y1&&p.x>4&&p.x<w-fw-4&&!(px+r.w*.5>x1+20&&py>my-8&&py-r.h<my+mh+8)}}
   const cabe=(r,o)=>lugar(r,o.x,o.y+o.alto*1.12,o.z).dentro
   for(const r of rotulos){
    let x,y,z,lejos=0
@@ -103,10 +106,10 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
     // La planta que se rotula es la más cercana al centro de la vista.
     if((r.t-=dt)<0){r.t=1.6+Math.random();r.q=V.ejemplar(r.p.id)}
     const q=r.q;if(!q){r.ve=0;continue}
-    x=q.x;z=q.z;y=q.y+q.alto*1.02;r.D=Math.hypot(C.x-x,C.y-y,C.z-z);lejos=r.D>q.alto*1.1+6&&r.D<150&&ficha?.id!==r.p.id
+    x=q.x;z=q.z;y=q.y+q.alto*1.02;r.D=Math.hypot(C.x-x,C.y-y,C.z-z);lejos=!ficha&&r.D>q.alto*1.1+6&&r.D<150
    }
-   const {p,px,dentro}=lugar(r,x,y,z);let f=0
-   r.x=px;r.y=p.y;r.ve=lejos&&dentro&&!pie
+   const {p,px,py,dentro}=lugar(r,x,y,z);let f=0
+   r.x=px;r.y=py;r.ve=lejos&&dentro&&!pie
    if(r.m&&r.solo&&avisos){
     // Lo que quedó detrás de la cámara se señala hacia abajo, del lado que le toca.
     if(!p.fr){const ex=x-C.x,ez=z-C.z;p.x=w*.5+(ca*ex-sa*ez)/(Math.abs(sa*ex+ca*ez)+1)*w*.6;p.y=h*2}
@@ -151,8 +154,8 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
   return `<div class="fichaTop"><div class="eyebrow">${epoca(d)}</div>${icon('cierra',X,'Cerrar ficha')}</div>
   <h2>${d.name}</h2><p class="significa">«${f.nombre}»</p>
   <div class="facts"><span>${I(d.meat?Beef:Leaf,16)}${d.diet}</span><span>${I(Ruler,16)}≈ ${num(d.length)} m</span><span>${I(Clock3,16)}${d.age} Ma</span></div>
-  <div class="acciones">${escucha(d.id)}${btn('cerca',I(Eye,17)+'Verlo de cerca','accion fuerte')}${btn('open',I(Box,17)+'En 3D','accion')}${btn('ruge',I(AudioLines,17)+'Rugir','accion')}${m&&m.ind.some(q=>q.k<.7)?btn('cria',I(Baby,17)+'La cría','accion'):''}</div>
-  <h3>${d.headline}</h3><p class="cuento" data-cuento="${d.id}">${f.historia}</p>
+  <div class="acciones">${escucha(d.id)}${btn('cerca',I(Eye,17)+'Verlo de cerca','accion fuerte')}${btn('open',I(Box,17)+'En 3D','accion mas')}${btn('ruge',I(AudioLines,17)+'Rugir','accion')}${m&&m.ind.some(q=>q.k<.7)?btn('cria',I(Baby,17)+'La cría','accion mas'):''}</div>
+  <h3 class="gancho">${d.headline}</h3><p class="cuento" data-cuento="${d.id}">${f.historia}</p>
   <h4>${d.meat?'Cómo cazaba':'Cómo vivía'}</h4><p>${d.text}</p>
   ${otros.length?'<h4>Vivía junto a</h4><div class="vecinos">'+otros.map(o=>chip('mira',o)).join('')+'</div>':''}
   ${verde.length?'<h4>Plantas de su bosque</h4><div class="vecinos">'+verde.map(o=>chip('planta',o,o.corto||o.nombre)).join('')+'</div>':''}
@@ -168,7 +171,7 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
   <h2>${p.nombre}</h2><p class="significa"><i>${p.cientifico}</i></p>
   <div class="facts"><span>${I(Ruler,16)}${p.altura}</span><span>${I(Clock3,16)}${p.cuando||eras[era].name}</span></div>
   <div class="acciones">${escucha('planta-'+p.id)}${btn('otra',I(Shuffle,17)+'Ver otra','accion fuerte')}${p.hoy?`<a class="accion" href="${sala('botanica',p.hoy)}">${I(Sprout,17)}Su pariente de hoy</a>`:''}</div>
-  <h3>${p.titulo}</h3><p class="cuento" data-cuento="planta-${p.id}">${p.texto}</p>
+  <h3 class="gancho">${p.titulo}</h3><p class="cuento" data-cuento="planta-${p.id}">${p.texto}</p>
   <h4>Qué se encontró</h4><p>${p.hallazgo}</p>
   <h4>Qué imaginamos</h4><p>${p.idea}</p>
   <h4>Pariente vivo</h4><p>${p.pariente}</p>
@@ -177,19 +180,21 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  }
  function abreFicha(o,html){
   const f=$('ficha'),nueva=!ficha;ficha=o;alta=false
-  f.innerHTML=`<button type="button" class="asa" data-go="asa" aria-expanded="false" aria-label="Ampliar ficha"><i></i></button><div class="fichaCuerpo" tabindex="-1">${html}</div>`
+  // La agarradera va después del texto: con teclado o lector, al terminar la frase lo que sigue es «Ampliar ficha».
+  f.innerHTML=`<div class="fichaCuerpo" tabindex="-1">${html}</div><button type="button" class="asa" data-go="asa" aria-expanded="false" aria-label="Ampliar ficha"><i></i></button>`;sueltaHoja()
   f.hidden=false;f.classList.remove('alta');f.querySelector('.fichaCuerpo').scrollTop=0
-  document.body.classList.add('conFicha');encuadra();muelle();avisa('ficha',o)
+  document.body.classList.add('conFicha');mideHoja();encuadra();muelle();avisa('ficha',o)
   if(nueva)f.querySelector('.fichaCuerpo').focus({preventScroll:true})
  }
  // La ficha ocupa un lado: el centro de la imagen se recorre al espacio libre.
  function encuadra(){
   if(!ficha){V.cam.corre(0,0);return}
-  if(angosto())V.cam.corre(0,.40);else V.cam.corre(-Math.min(.36,($('ficha').offsetWidth+20)/innerWidth),.03)
+  // En el celular, lo elegido queda al centro de lo que dejan libre la cabecera y la hoja.
+  if(hoja()){const h=lienzo.clientHeight;V.cam.corre(0,1-($('header').getBoundingClientRect().bottom+h-(alta?altaDe():chica))/h)}else V.cam.corre(-Math.min(.36,($('ficha').offsetWidth+20)/innerWidth),.03)
  }
  function cierra(mueve=true){
   if(!ficha)return false
-  ficha=null;$('ficha').hidden=true;document.body.classList.remove('conFicha');encuadra();V.elige(null);muelle();avisa('ficha',null)
+  ficha=null;sueltaHoja();$('ficha').hidden=true;document.body.classList.remove('conFicha');encuadra();V.elige(null);muelle();avisa('ficha',null)
   if(mueve&&V.cam.modo!=='pie'&&V.cam.actual.d<26)V.cam.vuela({d:34},1.6)
   return true
  }
@@ -274,12 +279,45 @@ export function mirador({V,lienzo,nota,avisa,escucha=()=>'',ocupado=()=>false}){
  function vista(k){V.cam.vista(k==='pie'?(V.cam.modo==='pie'?'aire':'pie'):V.cam.cenital?'aire':'cenital');if(k==='pie'&&V.cam.modo==='pie'){cierra(false);if(!ocupado())nota(matchMedia('(pointer:coarse)').matches?'Arrastra para mirar y toca el suelo para caminar':'Arrastra para mirar. Camina con W A S D o haz clic en el suelo',4600)}mando()}
  // «sigue» pasa a la que sigue: en un celular la hora cambia con un solo botón.
  function ponHora(k){if(k==='sigue'){const [q,,t]=HORAS[(HORAS.findIndex(h=>h[0]===hora)+1)%3];k=q;nota(t,1600)}if(hora===k)return;hora=k;V.hora(HORA[k]??VALLES[era].hora,k==='tarde'?.9:0);document.body.classList.toggle('night',k==='noche');mando()}
- function asa(){alta=!alta;const f=$('ficha');f.classList.toggle('alta',alta);const b=f.querySelector('.asa');b.setAttribute('aria-expanded',alta);b.setAttribute('aria-label',alta?'Reducir ficha':'Ampliar ficha')}
+ // Se abre chica: nombre, botones y una frase, para que el animal se vea entero. Al jalarla o tocar la frase, crece.
+ let chica=230
+ const altaDe=()=>Math.min(innerHeight*.62,640)
+ function mideHoja(){
+  const f=$('ficha');if(!ficha||!hoja()||!f.offsetHeight)return
+  const c=f.querySelector('.fichaCuerpo'),era=f.classList.contains('alta');f.classList.remove('alta')
+  // Acostado se pudo haber recorrido el texto: chica, siempre empieza por el nombre.
+  if(!era)c.scrollTop=0
+  chica=Math.round(Math.max(140,Math.min(innerHeight*.5,f.querySelector('.gancho').getBoundingClientRect().bottom-f.getBoundingClientRect().top+c.scrollTop+17+parseFloat(getComputedStyle(f).paddingBottom))))
+  f.classList.toggle('alta',era);document.body.style.setProperty('--chica',chica+'px')
+ }
+ addEventListener('resize',()=>{if(ficha){mideHoja();encuadra()}})
+ function asa(){alta=!alta;const f=$('ficha'),b=f.querySelector('.asa'),c=f.querySelector('.fichaCuerpo');if(!alta)c.scrollTop=0;f.classList.toggle('alta',alta);b.setAttribute('aria-expanded',alta);b.setAttribute('aria-label',alta?'Reducir ficha':'Ampliar ficha')
+  // Quien la amplió con el teclado sigue leyendo desde el texto.
+  if(alta&&document.activeElement===b)c.focus({preventScroll:true});encuadra()}
  // En el celular la ficha se sube, se baja o se cierra con el dedo.
  let jala=null
- $('ficha').addEventListener('pointerdown',e=>{if(!angosto()||!e.target.closest('.asa,.fichaTop')||e.target.closest('.circle'))return;jala={y:e.clientY,t:e.timeStamp,m:0};$('ficha').setPointerCapture(e.pointerId)})
- $('ficha').addEventListener('pointermove',e=>{if(!jala)return;jala.m=e.clientY-jala.y;if(Math.abs(jala.m)>4)$('ficha').style.cssText='transition:none;translate:0 '+Math.max(-40,jala.m)+'px'})
- for(const n of['pointerup','pointercancel'])$('ficha').addEventListener(n,()=>{if(!jala)return;const m=jala.m;jala=null;$('ficha').style.cssText='';if(m>70){alta?asa():cierra()}else if(m<-40&&!alta)asa();if(Math.abs(m)>6)freno=performance.now()})
+ function sueltaHoja(){jala=null;$('ficha').style.cssText='';$('ficha').classList.remove('crece')}
+ const amplia=()=>{if(ficha&&hoja()&&!alta)asa()}
+ $('ficha').addEventListener('wheel',e=>{if(e.deltaY>0&&!e.ctrlKey)amplia()},{passive:true})
+ $('ficha').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='PageDown')amplia()})
+ $('ficha').addEventListener('pointerdown',e=>{if(!e.isPrimary||!hoja()||alta&&!e.target.closest('.asa,.fichaTop'))return;jala={id:e.pointerId,y:e.clientY,m:0,h:$('ficha').offsetHeight}})
+ $('ficha').addEventListener('pointermove',e=>{
+  // Solo cuenta el primer dedo.
+  if(e.pointerId!==jala?.id)return
+  // Con ratón se pudo soltar afuera de la ficha.
+  if(e.pointerType==='mouse'&&!e.buttons)return sueltaHoja()
+  // Un dedo nunca cae quieto: hasta 14 px sigue siendo un toque al botón.
+  const f=$('ficha'),m=jala.m=e.clientY-jala.y,toque=e.pointerType==='touch'?14:7;if(!jala.va&&Math.abs(m)<toque)return
+  if(!jala.va){jala.va=Math.sign(m)*toque;f.setPointerCapture(e.pointerId)}
+  const n=m-jala.va
+  // La hoja sigue al dedo: crece hasta su tamaño completo y, más abajo de la chica, se va.
+  f.style.cssText=`transition:none;height:${Math.min(altaDe(),Math.max(chica,jala.h-n))}px;translate:0 ${Math.max(0,chica-jala.h+n)}px`
+  // Al crecer ya trae su texto.
+  f.classList.toggle('crece',!alta&&jala.h-n>chica)
+ })
+ // Lo que se jala no aprieta además el botón que quedó debajo del dedo.
+ $('ficha').addEventListener('click',e=>{if(performance.now()-freno<260){e.stopPropagation();e.preventDefault()}else if(hoja()&&!alta&&e.target.closest('.gancho'))asa()},true)
+ for(const n of['pointerup','pointercancel'])$('ficha').addEventListener(n,e=>{if(e.pointerId!==jala?.id)return;const {m,h,va}=jala;sueltaHoja();if(!va)return;if(h-m<chica-60){para();cierra()}else if(alta?m>60:m<-40)asa();freno=performance.now()})
  let freno=0
  function cuadro(dt){
   if(!V.mundo)return

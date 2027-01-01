@@ -24,7 +24,7 @@ export const recorrido=M=>{
    {id:'valle',titulo:'El valle',pasos:[
     {t:'Recorre el valle',d:'Es más grande de lo que se ve, y hay manadas por todos lados.',haz:'Arrastra el paisaje',gesto:'arrastra',en:paisaje,antes:M.valle,mira:M.arrastrado,listo:(a,b)=>b-a>60,ya:M.angosta()?'¡Eso! Y todavía falta mucho por recorrer.':'¡Eso! Los círculos de la orilla son más manadas.'},
     {t:'Acércate',d:'De lejos parece un mapa. De cerca, estás entre los árboles.',haz:matchMedia('(pointer:coarse)').matches?'Separa dos dedos':'Usa la rueda o toca +',gesto:'acerca',en:paisaje,antes(){tope=0;return M.valle()},mira:M.lejos,listo:(a,b)=>{tope=b&&Math.max(tope,b);return b<tope*.8},ya:'Así se llega a cualquier rincón.'},
-    {t:'Toca un dinosaurio',d:'Todos tienen su ficha. Las plantas también.',haz:'Toca uno, en el valle o aquí abajo',en:senala(VUELVE,...DINO),evita:leyendo,antes:M.manada,mira:M.ficha,listo:(a,b)=>b==='dino',ya:'Esta es su ficha. ¿Cuánto medía?'}
+    {t:'Toca un dinosaurio',d:'Todos tienen su ficha. Las plantas también.',haz:'Toca uno, en el valle o aquí abajo',en:senala(VUELVE,...DINO),evita:leyendo,antes:M.manada,mira:M.ficha,listo:(a,b)=>b==='dino',ya:'Esta es su ficha. Busca cuánto medía.'}
    ]},
    {id:'cerca',titulo:'Frente a frente',pasos:[
     {t:'Míralo de cerca',d:'Ponte frente a él, a unos pasos.',haz:'Toca «Verlo de cerca»',en:senala(CERCANO,...DINO),evita:()=>M.cerca()?evita():(M.angosta()?'#header':CON_FICHA)+', #ficha .fichaTop, #ficha .fichaCuerpo>:not(.acciones)',antes:M.conFicha,mira:M.cerca,listo:(a,b)=>b,ya:'Ahí está. Tócalo para acariciarlo.'},

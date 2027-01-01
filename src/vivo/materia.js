@@ -41,12 +41,13 @@ const TRAMA = `
 float trama(vec2 p){p=floor(p);return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `
 // Desvanecido entre niveles de detalle: dos versiones del mismo árbol usan pixeles complementarios.
-// ind = [azar, crecimiento, número, qué tanto se ve]. Lo último baja a cero cuando la copa tapa lo que se mira.
-const V_TRAMO = `uniform vec4 tramo;uniform vec3 ojo;uniform float lupa;attribute vec4 ind;varying vec3 vTramo;varying vec4 vInd;varying float vPegada;
+// ind = [azar, crecimiento, número, qué tanto se ve]. Lo último baja a cero cuando la copa tapa lo que se mira, y hasta −1
+// cuando estorba a la planta elegida: entonces se van también el pie del tronco y la sombra.
+const V_TRAMO = `uniform vec4 tramo;uniform vec2 solo;uniform vec3 ojo;uniform float lupa;attribute vec4 ind;varying vec3 vTramo;varying vec4 vInd;varying float vPegada;
 // Lo que queda pegado a la cámara se desvanece: nada tapa la vista de golpe.
 void midePegada(vec3 p,float a,float b){vPegada=smoothstep(a,b,distance(p,ojo));}
 float azV(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void mideTramo(vec3 o,float esc){float d=distance(o,ojo)*lupa/max(esc,.001);// Primero entra el nivel nuevo completo y después sale el viejo: nunca quedan huecos.
+void mideTramo(vec3 o,float esc){float d=distance(o,ojo)*lupa/max(esc,.001);if(ind.z==solo.x)d*=solo.y;// Primero entra el nivel nuevo completo y después sale el viejo: nunca quedan huecos.
  vTramo.x=tramo.y>0.?smoothstep(tramo.x,mix(tramo.x,tramo.y,.5),d):1.;vTramo.y=1.-smoothstep(mix(tramo.z,tramo.w,.5),tramo.w,d);vTramo.z=ind.w;vInd=ind;}
 `
 const F_TRAMO = `
@@ -54,7 +55,7 @@ varying vec3 vTramo;varying vec4 vInd;varying float vPegada;${TRAMA}
 // Lo que se desvanece pierde muestras de cada pixel, no pixeles completos: con cuatro muestras se funde sin punteado.
 uniform float muestras;float velo=1.;
 void cortaTramo(){float f=vTramo.x*vTramo.y*vTramo.z*vPegada;if(f<.999)velo=floor(f*muestras+trama(gl_FragCoord.xy))/muestras;if(velo<=0.)discard;}
-void cortaTramoS(){float t=trama(gl_FragCoord.xy);if(t>=vTramo.y||t<1.-vTramo.x)discard;}
+void cortaTramoS(){float t=trama(gl_FragCoord.xy);if(t>=vTramo.y||t<1.-vTramo.x||t<-vInd.w)discard;}
 `
 const VIENTO = `uniform float tiempo,viento;uniform vec2 porte;uniform vec4 sacude;
 vec3 mece(vec3 p,vec3 o,float hoja,float az){float h=clamp(p.y/porte.x,0.,1.2),f=dot(o.xz,vec2(.045,.062)),r=.55+.45*sin(tiempo*.31+f*1.7);
@@ -66,12 +67,15 @@ vec3 mece(vec3 p,vec3 o,float hoja,float az){float h=clamp(p.y/porte.x,0.,1.2),f
  return d;}
 `
 // Se leen al compilar: así cada página puede enlazar su propio reloj.
-const u = (extra) => extra
+// solo: el número de la planta elegida y cuánto se le acorta la distancia. Ella sola se ve con más detalle, no toda su especie.
+const u = (extra) => ({ ...extra, solo: { value: new Vector2(-1, 1) } })
 const comunes = ['nitido', 'tiempo', 'viento', 'sacude', 'ojo', 'cieloA', 'sueloA', 'muestras', 'lupa', 'granoT']
 export const F_AMBIENTE = `uniform vec3 cieloA,sueloA;
 vec3 ambiente(vec3 n){float y=dot(n,viewMatrix[1].xyz)*.5+.5;return mix(sueloA,cieloA,y*y*(3.-2.*y));}
 `
 
+// La sombra lleva su propio tramo: puede venir de otro nivel de detalle que el que se ve.
+const aparte = (u) => ({ ...u, tramo: { value: u.tramo.value.clone() }, solo: { value: u.solo.value.clone() } })
 export function parcha(m, clave, uniforms, vert, frag) {
   m.onBeforeCompile = (s) => {
     comun(s)
@@ -89,8 +93,11 @@ export function parcha(m, clave, uniforms, vert, frag) {
   }
   m.customProgramCacheKey = () => clave
   m.uniforms = uniforms
+  m.parche = [clave, vert, frag]
   return m
 }
+// El mismo material con su propio alcance: para dos grupos de una especie que cambian de detalle a distancias distintas.
+export const gemelo = (m) => parcha(m.clone(), m.parche[0], aparte(m.uniforms), m.parche[1], m.parche[2])
 
 // ---------- Follaje ----------
 // temporada: x = cuánta hoja hay, y = floración, z = otoño, w = fruto
@@ -185,7 +192,7 @@ ${GRANO}`
   parcha(
     d,
     'follajeS' + clave,
-    uniforms,
+    aparte(uniforms),
     [
       ['#include <common>', '#include <common>\n#define uv4 uvH\nattribute vec4 uvH;\n' + V_HOJA],
       ['#include <begin_vertex>', V_HOJA_FIN],
@@ -218,7 +225,7 @@ ${V_TRAMO}${VIENTO}`
 #endif
  vec3 transformed=position;
  ${conEje ? 'float cr=crece*ind.y,nace=smoothstep(vida.x-.02,vida.x+.30,cr*1.32)*(.3+.7*cr);transformed=mix(eje,position,nace);' : ''}
- transformed+=mece(transformed,oIns,0.,0.);mideTramo(oIns,eIns);midePegada(oIns,-1.,0.);vTramo.z=max(ind.w,1.-smoothstep(.1,1.5,(position.y+length(position.xz)*.5)*eIns));// Del árbol que se aparta queda el pie del tronco, para saber que ahí está.
+ transformed+=mece(transformed,oIns,0.,0.);mideTramo(oIns,eIns);midePegada(oIns,-1.,0.);vTramo.z=max(ind.w,(1.-smoothstep(.1,1.5,(position.y+length(position.xz)*.5)*eIns))*clamp(1.+ind.w,0.,1.));// Del árbol que se aparta queda el pie del tronco, para saber que ahí está.
  vPiel=uv;vMad=vida;${conEje ? 'vMad.y=nace;' : ''}vMundo=(modelMatrix*vec4(transformed,1.)).xyz;vAlto=position.y*eIns;
 `
   const m = parcha(
@@ -245,7 +252,7 @@ ${V_TRAMO}${VIENTO}`
   const d = parcha(
     new MeshDepthMaterial({ depthPacking: RGBADepthPacking }),
     'maderaS' + (conEje ? 1 : 0) + clave,
-    uniforms,
+    aparte(uniforms),
     [
       ['#include <common>', '#include <common>\n' + V],
       ['#include <begin_vertex>', fin],
@@ -300,7 +307,7 @@ ${V_EPOCA}${V_TRAMO}${VIENTO}`,
     d = parcha(
       new MeshDepthMaterial({ side: DoubleSide, depthPacking: RGBADepthPacking }),
       'solidoS' + (conEje ? 1 : 0),
-      uniforms,
+      aparte(uniforms),
       [
         ['#include <common>', '#include <common>\n' + V],
         ['#include <begin_vertex>', fin],

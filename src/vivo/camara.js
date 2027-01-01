@@ -1,22 +1,23 @@
-import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
+import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
 import { PI, abs, asin, atan2, cos, exp, hypot, limita, log, max, mezcla, min, sin, suave } from './base.js'
 
-// Cámara de paseo. De lejos se mira como un mapa; al acercarse baja sola hasta quedar entre los árboles.
+// Cámara de paseo. Siempre mira de tres cuartos, nunca como un plano; al acercarse baja sola hasta quedar entre los árboles.
 // Modo «aire»: arrastrar mueve, rueda o pellizco acerca, clic derecho o dos dedos giran e inclinan.
-// Con `gira` encendido, un solo dedo o el clic normal giran. Al inclinar hasta abajo, la mirada sigue hacia el cielo.
+// Con `gira` encendido, un solo dedo o el clic normal giran. Cada gesto hace una sola cosa: lo que se mira no se sale de su lugar.
 // Modo «pie»: se camina a la altura de los ojos.
 const TAU = PI * 2,
-  arriba = new Vector3(0, 1, 0),
   suave1 = (dt, v) => 1 - exp(-dt * v),
-  CIELO = 1.2 // cuánto se puede levantar la mirada sobre el horizonte, en radianes
-export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 40, ojos = 1.62, alTocar, alMover, estorbos, quieta = false } = {}) {
+  CIELO = 1.2, // cuánto se puede levantar la mirada sobre el horizonte, en radianes
+  TOPE = 1.05, // lo más alto que sube la cámara al inclinar: unos 60 grados
+  MAPA = 1.1 // con «Ver desde arriba»: muy alta, pero sin aplastar las plantas
+export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 40, ojos = 1.62, alTocar, alMover, estorbos, quieta = false, picado = 0.62, orilla = 1e4, copas = 24 } = {}) {
   const C = new PerspectiveCamera(fov, 1, 0.25, 1400),
-    // m = meta, a = actual
-    m = { x: 0, z: 0, d: 80, az: 0, inc: 0, alza: 0, fija: 0 },
+    // m = meta, a = actual. inc = inclinación que se suma a la de esa distancia; cie = cuánto se levanta la mirada al cielo;
+    // fija = 1 cuando hay algo elegido al centro, a la altura «alza».
+    m = { x: 0, z: 0, d: 80, az: 0, inc: 0, cie: 0, alza: 0, fija: 0 },
     a = { ...m },
     pie = { x: 0, z: 0, az: 0, el: 0, vx: 0, vz: 0, meta: null, bal: 0 },
     rayo = new Raycaster(),
-    pl = new Plane(arriba, 0),
     p2 = new Vector2(),
     v = new Vector3(),
     w = new Vector3(),
@@ -37,40 +38,106 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     ocio = 0,
     tope = cerca,
     vivo = true,
-    gira = false
-  const mando = { x: 0, y: 0, vx: 0, vy: 0 }
-  // Qué tan inclinada mira según la distancia: rasante de cerca, casi vertical de lejos.
-  const inclina = (d) => mezcla(0.16, 1.08, suave(log(cerca), log(lejos * 0.95), log(d)))
-  // Lo más bajo que llega la cámara: de cerca, casi al suelo; de lejos se queda sobre las copas para no meterse entre troncos.
-  const rasa = (d) => mezcla(0.06, asin(min(0.7, 32 / d)), suave(26, 70, d))
-  const eleva = (d, inc) => limita(inclina(d) + inc, rasa(d), 1.5)
-  const elev = (e) => mezcla(eleva(e.d, e.inc), 1.5, cenitalA)
-  // Lo que sobra al llegar abajo se vuelve mirada hacia arriba.
-  const mirada = (e) => limita(rasa(e.d) - inclina(e.d) - e.inc, 0, CIELO) * (1 - cenitalA)
-  let giro = null
-  const inclinaMas = (x) => {
-    m.inc = limita(m.inc + x, rasa(m.d) - inclina(m.d) - CIELO, 1.5 - inclina(m.d))
+    gira = false,
+    alCielo = false,
+    enCielo = false, // se llegó con el telescopio: no hay nada elegido, solo cielo
+    tocada = false,
+    empujaba = 0
+  const mando = { x: 0, y: 0, vx: 0, vy: 0 },
+    // Lo que sigue corriendo el jardín al soltarlo, en metros por segundo.
+    vuelta = { x: 0, z: 0, t: 0 }
+  // Qué tan inclinada mira según la distancia: rasante de cerca, de tres cuartos de lejos.
+  const inclina = (d) => mezcla(0.16, picado, suave(1.4, 5.1, log(d)))
+  // Metros libres que guarda la cámara sobre el suelo. Junto a una planta chica baja casi hasta él.
+  const libra = (d) => limita(0.12 + 0.15 * d, 0.3, 1.5)
+  // Lo más bajo que llega: de cerca, casi al suelo; de lejos se queda sobre las copas para no meterse entre troncos.
+  // Con algo elegido puede bajar hasta la altura de los ojos y mirarlo desde abajo; al alejarse vuelve a subir.
+  const rasa = (d) => mezcla(0.06, min(inclina(d), asin(min(0.6, copas / d))), suave(26, 70, d))
+  // Desde muy lejos la cámara queda fuera del terreno. Solo baja mientras abajo de la imagen siga habiendo suelo:
+  // más allá de la orilla se verían los cerros por detrás y un fondo vacío.
+  const fuera = (e) => {
+    const sx = sin(e.az),
+      sz = cos(e.az),
+      hay = min((orilla - e.x * Math.sign(sx)) / max(1e-4, abs(sx)), (orilla - e.z * Math.sign(sz)) / max(1e-4, abs(sz))),
+      medio = (fov * PI) / 360
+    return min(inclina(e.d), asin(min(1, (e.d * sin(medio)) / max(1, hay))) - medio)
   }
-  const suelo = (px, py, y = altoA) => {
-    const r = lienzo.getBoundingClientRect()
-    p2.set(((px - r.left) / r.width) * 2 - 1, 1 - ((py - r.top) / r.height) * 2)
-    rayo.setFromCamera(p2, C)
-    pl.constant = -y
-    return rayo.ray.intersectPlane(pl, v) && v.distanceTo(C.position) < 900 ? v : null
+  const cercano = (e) => 1 - suave(45, 90, e.d / max(1, e.alza / 9))
+  // De lejos pasa por encima de los árboles que crecen donde está.
+  const alto = (d) => mezcla(libra(d), copas, suave(45, 120, d))
+  const ras = (e, h) => asin(limita((h - e.alza) / e.d, -0.42, 0.6))
+  // El segundo límite es el mismo de `coloca`: si la mirada bajara más, al regresar habría un tramo que no responde.
+  const piso = (e) => max(mezcla(max(rasa(e.d), fuera(e)), ras(e, libra(e.d)), e.fija * cercano(e)), mezcla(-0.42, ras(e, alto(e.d)), e.fija))
+  const elev = (e) => mezcla(limita(inclina(e.d) + e.inc, piso(e), TOPE), MAPA, cenitalA)
+  const mirada = (e) => e.cie * (1 - cenitalA)
+  let giro = null
+  const encaja = (e) => {
+    e.inc = limita(e.inc, piso(e) - inclina(e.d), TOPE - inclina(e.d))
+    return e
+  }
+  // Lo que cambian los gestos. Si la cámara va en camino a algo elegido, es su destino: así llega aunque alguien la toque antes.
+  const hacia = () => (vuelo?.a.fija > 0.5 ? vuelo.a : m)
+  // Al bajar hasta el horizonte la cámara se detiene. Para seguir hacia el cielo hay que soltar y volver a jalar,
+  // y con una planta elegida nunca pasa: siempre queda al centro.
+  const empieza = () => {
+    const e = hacia()
+    alCielo = e.cie > 0 || ((e.fija < 0.5 || enCielo) && !seguido && !cenital && abajo(e))
+  }
+  const abajo = (e) => e.inc < piso(e) - inclina(e.d) + 0.02
+  const inclinaMas = (x) => {
+    const e = hacia()
+    if (alCielo && (e.cie > 0 || (x < 0 && abajo(e)))) e.cie = limita(e.cie - x, 0, CIELO)
+    else if (!e.cie) ((e.inc += x), encaja(e))
+  }
+  // Cambia la distancia y conserva la inclinación que cada quien eligió, como parte de lo que se puede a esa distancia.
+  const lejania = (d) => {
+    const e = hacia(),
+      antes = e.d,
+      tras = (d) => (e.inc < 0 ? piso({ ...e, d }) : TOPE) - inclina(d),
+      parte = e.inc ? e.inc / (tras(antes) || 1) : 0
+    e.d = limita(d, tope, lejos)
+    // Del cielo se regresa a la vista de siempre, no a ras del suelo.
+    e.inc = limita(parte, 0, 1) * tras(e.d) * (enCielo && d > antes ? (antes / d) ** 2 : 1)
+    // Al alejarse, la mirada baja del cielo y regresa al paisaje, que se vuelve a mover al arrastrar. Aunque ya no pueda irse más lejos.
+    if (d > antes) {
+      e.cie = e.cie > 0.02 ? e.cie * (antes / d) ** 2 : 0
+      if (enCielo && !e.cie) {
+        Object.assign(m, e, { alza: 0, fija: 0, inc: 0 })
+        vuelo = null
+        enCielo = false
+      }
+    }
+    return 1 - e.d / antes
+  }
+  // Cuántos metros de suelo son estos pixeles de la pantalla. Sale de la distancia y no de dónde cae el rayo:
+  // cerca del horizonte un pixel serían cien metros y la vista saldría disparada.
+  const metros = (dx, dy, d) => {
+    const k = (2 * d * Math.tan((C.fov * PI) / 360)) / (lienzo.clientHeight || 1),
+      s = -(dy * k) / max(0.5, sin(elev(a))),
+      sa = sin(a.az),
+      ca = cos(a.az)
+    return [ca * dx * k - sa * s, -sa * dx * k - ca * s]
+  }
+  const corre1 = (dx, dy) => {
+    const [x, z] = metros(dx, dy, a.d)
+    m.x -= x
+    m.z -= z
+    acota(m)
+    return [x, z]
   }
   function coloca() {
     if (pieA < 0.999) {
       const e = elev(a),
         y = altoA + mezcla(mezcla(1.6, 0, suave(12, 60, a.d)), a.alza, a.fija)
       w.set(a.x + sin(a.az) * cos(e) * a.d, y + sin(e) * a.d, a.z + cos(a.az) * cos(e) * a.d)
-      w.y = max(w.y, T.altura(w.x, w.z) + 1.1)
+      w.y = max(w.y, T.altura(w.x, w.z) + alto(a.d))
       C.position.copy(w)
       C.up.set(0, 1, 0)
       if (e > 1.4) C.up.set(-sin(a.az), 0.25, -cos(a.az)).normalize()
-      const alto = mirada(a)
-      if (alto > 0.0005) {
+      const sube = mirada(a)
+      if (sube > 0.0005) {
         const l = hypot(a.x - w.x, a.z - w.z) || 1,
-          g = atan2(y - w.y, l) + alto
+          g = atan2(y - w.y, l) + sube
         C.lookAt(w.x + ((a.x - w.x) / l) * cos(g), w.y + sin(g), w.z + ((a.z - w.z) / l) * cos(g))
       } else C.lookAt(a.x, y, a.z)
     }
@@ -96,26 +163,31 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
   }
   function acerca(f, px, py) {
     corta()
-    const antes = m.d
-    m.d = limita(m.d * f, tope, lejos)
-    // Se acerca hacia donde apunta el cursor.
-    if (px != null && !seguido) {
-      const q = suelo(px, py)
-      if (q) {
-        const k = 1 - m.d / antes
-        m.x += (q.x - m.x) * k
-        m.z += (q.z - m.z) * k
-        acota(m)
-      }
+    para()
+    const antes = hacia().d,
+      k = lejania(antes * f)
+    // Se acerca hacia donde apunta el cursor, sin quitar del centro lo elegido.
+    if (px != null && !seguido && hacia().fija < 0.5) {
+      const r = lienzo.getBoundingClientRect(),
+        [x, z] = metros(px - r.left - (r.width * (1 - correA[0])) / 2, py - r.top - (r.height * (1 + correA[1])) / 2, antes)
+      m.x += x * k
+      m.z += z * k
+      acota(m)
     }
     if (cenital && m.d < 26) cenital = 0
     ocio = 0
-    corta()
+    tocada = true
   }
-  // Al interrumpir un vuelo se conserva la altura a la que iba a llegar.
+  // Un vuelo se interrumpe al tocar, menos el que va hacia algo elegido.
+  // Lo que no es posición queda como iba a quedar: si no, al soltar algo elegido el jardín ya no se movería al arrastrar.
   const corta = () => {
-    if (vuelo) ((m.alza = vuelo.a.alza), (m.fija = vuelo.a.fija))
+    if (!vuelo || hacia() !== m) return
+    const { alza, fija, cie } = vuelo.a
+    Object.assign(m, { alza, fija, cie })
     vuelo = null
+  }
+  const para = () => {
+    vuelta.x = vuelta.z = 0
   }
   const toque = (e) => ({ x: e.clientX, y: e.clientY })
   const baja = (e) => {
@@ -124,17 +196,53 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     lienzo.setPointerCapture?.(e.pointerId)
     ded.set(e.pointerId, toque(e))
     ocio = 0
+    tocada = true
     corta()
+    para()
+    empieza()
     if (ded.size === 1) {
       const orden = e.button === 2 || e.button === 1 || e.ctrlKey || e.shiftKey
-      arrastre = { ...toque(e), t: performance.now(), n: 0, gira: gira || orden || !!seguido || m.fija > 0.5, orden, tipo: e.pointerType }
-      const q = modo === 'aire' && suelo(e.clientX, e.clientY)
-      presa = q ? { x: q.x, z: q.z } : null
+      arrastre = { ...toque(e), t: performance.now(), n: 0, gira: gira || orden || !!seguido || hacia().fija > 0.5, orden, tipo: e.pointerType }
+      presa = modo === 'aire'
     } else if (ded.size === 2) {
-      const [p, q] = [...ded.values()]
-      pinza = { d: hypot(p.x - q.x, p.y - q.y), g: atan2(q.y - p.y, q.x - p.x), cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2 }
+      pinza = { ...entre(), hace: '', vira: 0 }
+      pinza.de = pinza
       arrastre = null
     }
+  }
+  // Lo que miden dos dedos: distancia, ángulo, centro y la altura de cada uno.
+  const entre = () => {
+    const [p, q] = [...ded.values()]
+    return { d: hypot(p.x - q.x, p.y - q.y), g: atan2(q.y - p.y, q.x - p.x), cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2, y0: p.y, y1: q.y }
+  }
+  const lado = (g) => ((((g + PI) % TAU) + TAU) % TAU) - PI
+  // Dos dedos que suben o bajan parejos inclinan; si se abren, se cierran o giran, acercan y rotan. Se decide al empezar y
+  // no cambia hasta soltar: así un pellizco no inclina la vista sin querer.
+  function pellizca() {
+    const n = entre(),
+      o = pinza,
+      b = o.de
+    if (!o.hace) {
+      const u = n.y0 - b.y0,
+        w = n.y1 - b.y1,
+        abre = abs(n.d - b.d),
+        parejos = min(abs(u), abs(w))
+      if (u * w > 0 && parejos > 8 && abre < parejos * 0.6 && abs(n.cx - b.cx) < parejos) o.hace = 'inclina'
+      else if (abre > 12 || abs(n.cx - b.cx) > 14 || abs(lado(n.g - b.g)) > 0.16) o.hace = 'acerca'
+      else return
+      return void Object.assign(o, n)
+    }
+    if (o.hace === 'inclina') ((cenital = 0), inclinaMas((n.cy - o.cy) * 0.0048))
+    else {
+      const dg = lado(n.g - o.g)
+      o.vira += dg
+      // Girar pide un poco de decisión: al pellizcar, los dedos siempre se tuercen algo.
+      if (o.rota) hacia().az += dg
+      else if (abs(o.vira) > 0.2) o.rota = true
+      if (hacia().fija < 0.5 && !seguido) corre1(n.cx - o.cx, n.cy - o.cy)
+      acerca(o.d / max(20, n.d), n.cx, n.cy)
+    }
+    Object.assign(o, n)
   }
   const mueve = (e) => {
     const ant = ded.get(e.pointerId)
@@ -144,23 +252,7 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       dy = n.y - ant.y
     ded.set(e.pointerId, n)
     ocio = 0
-    if (pinza && ded.size >= 2) {
-      const [p, q] = [...ded.values()],
-        d = hypot(p.x - q.x, p.y - q.y),
-        g = atan2(q.y - p.y, q.x - p.x),
-        cx = (p.x + q.x) / 2,
-        cy = (p.y + q.y) / 2
-      if (modo === 'aire') {
-        let dg = g - pinza.g
-        if (dg > PI) dg -= TAU
-        if (dg < -PI) dg += TAU
-        m.az += dg
-        acerca(pinza.d / max(20, d), cx, cy)
-        inclinaMas((cy - pinza.cy) * 0.004)
-      }
-      pinza = { d, g, cx, cy }
-      return
-    }
+    if (pinza && ded.size >= 2) return void (modo === 'aire' && pellizca())
     if (!arrastre) return
     arrastre.n += abs(dx) + abs(dy)
     if (arrastre.n < 6) return
@@ -168,22 +260,18 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       pie.az += dx * 0.0042
       pie.el = limita(pie.el + dy * 0.0036, -1.1, 1.35)
     } else if (arrastre.gira) {
-      m.az -= dx * 0.006
-      inclinaMas(dy * 0.005)
+      hacia().az -= dx * 0.006
+      inclinaMas(dy * 0.0036)
       cenital = 0
     } else if (presa) {
-      const q = suelo(n.x, n.y)
-      if (q) {
-        soltarSeguido()
-        // El punto agarrado se queda debajo del dedo.
-        const ex = presa.x - q.x,
-          ez = presa.z - q.z,
-          t = min(1, 90 / (hypot(ex, ez) + 0.01))
-        m.x = a.x + ex * t
-        m.z = a.z + ez * t
-        m.alza = m.fija = 0
-        acota(m)
-      }
+      soltarSeguido()
+      // El jardín se mueve lo mismo que el dedo, siempre parejo. Al soltarlo todavía corre un poco.
+      const [x, z] = corre1(dx, dy),
+        t = performance.now(),
+        k = 1000 / limita(t - vuelta.t, 8, 60)
+      vuelta.x = mezcla(vuelta.x, -x * k, 0.4)
+      vuelta.z = mezcla(vuelta.z, -z * k, 0.4)
+      vuelta.t = t
     }
   }
   const sube = (e) => {
@@ -191,11 +279,14 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     if (ded.size < 2) pinza = null
     if (arrastre && arrastre.n < (arrastre.tipo === 'touch' ? 14 : 7) && performance.now() - arrastre.t < 600 && !arrastre.orden && e.type === 'pointerup') alTocar?.(e.clientX, e.clientY)
     if (!ded.size) arrastre = presa = null
+    // Si el dedo ya estaba quieto al soltar, el jardín se queda donde está.
+    if (quieta || performance.now() - vuelta.t > 70) para()
   }
   const rueda = (e) => {
     if (!vivo) return
     e.preventDefault()
-    const k = e.deltaMode === 1 ? 18 : 1
+    // Pellizcar sobre el panel táctil llega como rueda con Ctrl y en pasos muy chicos.
+    const k = e.deltaMode === 1 ? 18 : e.ctrlKey ? 5 : 1
     if (modo === 'pie') return camina(-e.deltaY * k * 0.01)
     acerca(exp(limita(e.deltaY * k, -160, 160) * 0.0021), e.clientX, e.clientY)
   }
@@ -210,12 +301,17 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     if (!k || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.type === 'keyup') return void teclas.delete(k)
     if (!vivo || e.target.closest?.('input,textarea,select,[contenteditable],[role=dialog]:not(.guiaT)')) return
+    // Con la ficha enfocada, las flechas son para leerla; las letras siguen girando la vista.
+    if (/^(Arrow|Page)/.test(e.key) && e.target.closest?.('#ficha')) return
+    if (!teclas.has(k) && (k === 'r' || k === 'f')) empieza()
     teclas.add(k)
+    tocada = true
     e.preventDefault()
   }
   const limpia = () => teclas.clear()
   function soltarSeguido() {
     vuelo = null
+    enCielo = false
     m.alza = m.fija = 0
     tope = cerca
     if (!seguido) return
@@ -241,18 +337,22 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     if (teclas.size) {
       ocio = 0
       corta()
+      para()
     }
     // Botones de giro: arrancan y frenan con suavidad.
     mando.vx += (mando.x - mando.vx) * suave1(dt, mando.x ? 6 : 9)
     mando.vy += (mando.y - mando.vy) * suave1(dt, mando.y ? 6 : 9)
     if (mando.x || mando.y) {
       ocio = 0
+      tocada = true
       corta()
+      para()
       cenital = 0
     }
+    if (!empujaba !== !mando.y) ((empujaba = mando.y), mando.y && empieza())
     if (abs(mando.vx) + abs(mando.vy) > 0.002) {
       if (modo === 'pie') ((pie.az += mando.vx * dt), (pie.el = limita(pie.el - mando.vy * dt, -1.1, 1.35)))
-      else ((m.az += mando.vx * dt), inclinaMas(mando.vy * dt))
+      else ((hacia().az += mando.vx * dt), inclinaMas(mando.vy * dt))
     }
     if (modo === 'aire') {
       const vel = dt * (6 + a.d * 0.75),
@@ -264,42 +364,57 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
         m.z += (-sin(m.az) * fx + cos(m.az) * fz) * vel
         acota(m)
       }
-      if (k('q')) m.az -= dt * 1.1
-      if (k('e')) m.az += dt * 1.1
+      if (k('q')) hacia().az -= dt * 1.1
+      if (k('e')) hacia().az += dt * 1.1
       if (k('r')) inclinaMas(-dt * 0.8)
       if (k('f')) inclinaMas(dt * 0.8)
-      if (k('+')) m.d = max(tope, m.d * exp(-dt * 1.2))
-      if (k('-')) m.d = min(lejos, m.d * exp(dt * 1.2))
+      if (k('+')) lejania(hacia().d * exp(-dt * 1.2))
+      if (k('-')) lejania(hacia().d * exp(dt * 1.2))
     }
     if (vuelo) {
       vuelo.t = min(1, vuelo.t + dt / vuelo.dura)
       const u = vuelo.t,
         s = u * u * u * (u * (6 * u - 15) + 10),
         o = vuelo.de,
-        f = vuelo.a
+        f = vuelo.a,
+        g = vuelo.va
+      // Acercarse o inclinar a medio vuelo cambia la llegada; aquí se sigue poco a poco, para que no brinque.
+      for (const n in g) g[n] += (f[n] - g[n]) * suave1(dt, 7)
       if (f.obj) ((f.x = f.obj.x), (f.z = f.obj.z))
       a.x = m.x = mezcla(o.x, f.x, s)
       a.z = m.z = mezcla(o.z, f.z, s)
       // En vuelos largos primero sube sobre las copas: se entiende hacia dónde va.
-      a.d = m.d = exp(mezcla(log(o.d), log(f.d), s)) * (1 + vuelo.arco * sin(PI * u))
+      a.d = m.d = exp(mezcla(log(o.d), log(g.d), s)) * (1 + vuelo.arco * sin(PI * u))
       a.az = m.az = mezcla(o.az, f.az, s)
-      a.inc = m.inc = mezcla(o.inc, f.inc, s)
+      a.inc = m.inc = mezcla(o.inc, g.inc, s)
+      a.cie = m.cie = mezcla(o.cie, g.cie, s)
       a.alza = m.alza = mezcla(o.alza, f.alza, s)
       a.fija = m.fija = mezcla(o.fija, f.fija, s)
-      if (u >= 1) vuelo = null
+      if (u >= 1) {
+        Object.assign(m, { d: f.d, inc: f.inc, cie: f.cie })
+        vuelo = null
+      }
     } else {
       if (seguido) {
         m.x = seguido.x
         m.z = seguido.z
       }
-      // Deriva lenta cuando nadie toca nada: la escena nunca se siente congelada.
-      if (!quieta && ocio > 9 && modo === 'aire' && !seguido) m.az += dt * 0.012
-      const s = suave1(dt, arrastre && !arrastre.gira ? 22 : 8.5)
+      if (!ded.size && abs(vuelta.x) + abs(vuelta.z) > 0.01 * a.d) {
+        m.x += vuelta.x * dt
+        m.z += vuelta.z * dt
+        acota(m)
+        const q = exp(-dt * 5.5)
+        ;((vuelta.x *= q), (vuelta.z *= q))
+      }
+      // Deriva lenta al llegar, con el jardín completo a la vista. Después de tocarla, la vista se queda donde la dejaron.
+      if (!quieta && ocio > (tocada ? 60 : 9) && a.d > 110 && modo === 'aire' && !seguido) m.az += dt * 0.012
+      const s = suave1(dt, arrastre && !arrastre.gira ? 26 : 8.5)
       a.x += (m.x - a.x) * s
       a.z += (m.z - a.z) * s
       a.d += (m.d - a.d) * suave1(dt, 7)
       a.az += (m.az - a.az) * suave1(dt, 8)
       a.inc += (m.inc - a.inc) * suave1(dt, 7)
+      a.cie += (m.cie - a.cie) * suave1(dt, 7)
       a.alza += (m.alza - a.alza) * suave1(dt, 3)
       a.fija += (m.fija - a.fija) * suave1(dt, 3)
     }
@@ -371,6 +486,9 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       m.x = a.x = pie.x - sin(pie.az) * 4
       m.z = a.z = pie.z - cos(pie.az) * 4
     }
+    // Junto a una planta chica, lo más cercano que se dibuja también se acerca.
+    const nr = limita(a.d * 0.1, 0.06, 0.25)
+    if (abs(nr - C.near) > 0.004) ((C.near = nr), lentea())
     coloca()
     // Cuando hay una ficha abierta, el centro de la imagen se corre hacia el lado libre.
     if (corre[0] !== correA[0] || corre[1] !== correA[1]) {
@@ -396,6 +514,10 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     pie,
     get modo() {
       return modo
+    },
+    // A dónde va: durante un vuelo, su final.
+    get destino() {
+      return vuelo?.a ?? m
     },
     get volando() {
       return !!vuelo
@@ -424,8 +546,13 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       return rayo.ray
     },
     pon(o) {
-      corta()
+      vuelo = null
+      para()
+      if (o.inc != null) m.cie = 0
       Object.assign(m, o)
+      encaja(m)
+      alCielo = m.cie > 0
+      enCielo = false
       Object.assign(a, m)
       altoA = max(0, T.altura(a.x, a.z))
       coloca()
@@ -433,14 +560,17 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     vuela(o, dura = 2.4) {
       if (modo === 'pie') this.vista('aire')
       seguido = null
-      const f = { ...m, inc: 0, alza: 0, fija: o.alza == null ? 0 : 1, ...o }
+      para()
+      const f = encaja({ ...m, obj: undefined, inc: 0, cie: 0, alza: 0, fija: o.alza == null ? 0 : 1, ...o })
       tope = o.cerca ?? cerca
+      alCielo = f.cie > 0
+      enCielo = alCielo && f.fija > 0.5
       let g = f.az - a.az
       g = ((((g + PI) % TAU) + TAU) % TAU) - PI
       f.az = a.az + g
       const l = hypot(f.x - a.x, f.z - a.z)
       cenital = o.cenital ? 1 : 0
-      vuelo = { de: { ...a }, a: f, t: 0, dura: quieta ? 0.01 : dura * (1 + min(0.8, l / 220)), arco: limita((l * 0.5) / Math.sqrt(a.d * f.d) - 1, 0, 5) }
+      vuelo = { de: { ...a }, a: f, va: { d: f.d, inc: f.inc, cie: f.cie }, t: 0, dura: quieta ? 0.01 : dura * (1 + min(0.8, l / 220)), arco: limita((l * 0.5) / Math.sqrt(a.d * f.d) - 1, 0, 5) }
       ocio = 0
     },
     // La toma más cercana en la que caben estos puntos { x, y, z }. caja = [izquierda, derecha, abajo, arriba], de -1 a 1,
@@ -457,7 +587,7 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       for (const p of puntos) ((cx += p.x / puntos.length), (cz += p.z / puntos.length))
       // Qué tanto llenan la caja vistos desde esa distancia; de paso centra la mira.
       const llena = (d) => {
-        const e = eleva(d, inc),
+        const e = limita(inclina(d) + inc, max(rasa(d), fuera({ x: cx, z: cz, d, az })), TOPE),
           se = sin(e),
           ce = cos(e)
         let r = 9
@@ -508,6 +638,14 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
       seguido = o
     },
     suelta: soltarSeguido,
+    // Vuelve a la vista normal, con el norte arriba, sin soltar lo elegido.
+    endereza() {
+      const { x, z, d, alza, fija } = hacia(),
+        s = seguido,
+        t = tope
+      this.vuela({ x, z, d, az: 0, inc: 0, ...(fija > 0.5 && !enCielo ? { alza, cerca: t } : {}), ...(s ? { obj: s } : {}) }, 1.4)
+      seguido = s
+    },
     acerca: (f) => acerca(f),
     vista(q) {
       ocio = 0
@@ -529,11 +667,19 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
         if (modo === 'pie') {
           m.d = a.d = 16
           m.az = a.az = pie.az
-          m.inc = a.inc = 0
+          m.inc = a.inc = m.cie = a.cie = 0
           modo = 'aire'
         }
         cenital = q === 'cenital' ? 1 : 0
-        if (q === 'cenital') m.d = max(m.d, 95)
+        if (q === 'cenital') {
+          // Si iba en camino a otra parte, sube sobre el lugar al que iba.
+          if (vuelo) Object.assign(m, vuelo.a)
+          if (enCielo) m.fija = m.alza = 0
+          vuelo = null
+          enCielo = false
+          m.d = max(m.d, 95)
+          m.cie = 0
+        }
       }
       alMover?.('vista')
     },
@@ -577,8 +723,10 @@ export function paseo(lienzo, T, { limite = 150, cerca = 5, lejos = 150, fov = 4
     get mirada() {
       return modo === 'pie' ? pie.el : mirada(a)
     },
-    // La inclinación que hace falta para levantar la vista estos radianes sobre el horizonte.
-    haciaArriba: (d, alto) => rasa(d) - inclina(d) - limita(alto, 0, CIELO),
+    // La inclinación con la que se mira a este ángulo sobre el horizonte, en radianes, desde esa distancia.
+    aNivel: (d, e) => e - inclina(d),
+    // Para `vuela` y `pon`: la cámara hasta abajo y la vista levantada estos radianes sobre el horizonte.
+    haciaArriba: (alto) => ({ inc: -9, cie: limita(alto, 0, CIELO) }),
     set activa(x) {
       vivo = x
       mando.x = mando.y = 0

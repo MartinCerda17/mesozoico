@@ -13,7 +13,8 @@ const cruza=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.
 const PASOS=[['Recorre el valle','arrastra'],['Acércate','acerca'],['Toca un dinosaurio','#strip .mini','#strip'],['Míralo de cerca','#ficha [data-go="cerca"]'],['Juega con él','#juega [data-go="comida"]','#juega'],['Que se haga de noche','#weather [data-go="night"]'],['Vuelve al valle','#heading [data-go="valle"]'],['Camina entre ellos','#mando [data-go="pie"]'],['Viaja en el tiempo','#dock [data-go="era:2"]','#dock .geoScale'],['Ahora sigue tú','','#header nav']]
 const abre=async(w,h,movil,ruta='')=>{
  const s=await sala(ruta,{w,h,guia:true,extra:{isMobile:movil,hasTouch:movil}}),{p}=s,de=`${w}×${h}`
- const toca=async q=>{const e=await p.waitForSelector(q,{visible:true,timeout:8000}),b=await e.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;if(movil)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y)}
+ // Se toca lo que ya está quieto, como haría una persona: la tarjeta se muda de lugar al abrir una ficha.
+ const toca=async q=>{const e=await p.waitForSelector(q,{visible:true,timeout:8000});let b=await e.boundingBox();for(let i=0;i<20;i++){await delay(50);const c=await e.boundingBox();if(!c)break;const ya=Math.hypot(c.x-b.x,c.y-b.y)<.5;b=c;if(ya)break}const x=b.x+b.width/2,y=b.y+b.height/2;if(movil)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y)}
  // Un lugar del paisaje sin botones encima, con espacio para arrastrar.
  const libre=()=>p.evaluate(()=>{for(let k=0;k<400;k++){const x=innerWidth*(.1+.75*(k*.618%1)),y=innerHeight*(.2+.55*(k*.383%1));if([[0,0],[-24,0],[24,0],[0,18],[0,-18]].every(([a,b])=>document.elementFromPoint(x+a,y+b)?.id==='jungle'))return [x,y]}})
  const hace={
@@ -61,10 +62,10 @@ async function recorre(w,h,movil){
   assert.deepEqual(errores,[]);console.log(de+': '+PASOS.length+' pasos hechos '+(movil?'con el dedo':'con el ratón')+', sello, Escape y «atrás» OK')
  }finally{await cierra()}
 }
-// En un celular de poca altura, al abrir la ficha se leen el nombre y los datos de los que habla la tarjeta.
+// En un celular de poca altura, al abrir la ficha se lee el nombre y lo que la tarjeta menciona: de pie, los botones y el asa para jalarla; acostado, sus datos.
 async function fichaLibre(w,h){
  const {p,de,toca,llega,errores,cierra}=await abre(w,h,true,'jurasico'),ve=()=>p.evaluate(()=>{
-  const q=['#ficha h2','#ficha .facts'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();let n=0,v=0;for(let i=1;i<12;i++)for(let j=1;j<6;j++){n++;const e=document.elementFromPoint(r.x+r.width*i/12,r.y+r.height*j/6);if(e?.closest('#ficha'))v++}return v/n});return q})
+  const q=['#ficha h2',...(document.querySelector('#ficha .asa').offsetWidth?['#ficha .asa','#ficha .acciones']:['#ficha .facts'])].map(s=>{const r=document.querySelector(s).getBoundingClientRect();let n=0,v=0;for(let i=1;i<12;i++)for(let j=1;j<6;j++){n++;const e=document.elementFromPoint(r.x+r.width*i/12,r.y+r.height*j/6);if(e?.closest('#ficha'))v++}return v/n});return q})
  try{
   await p.evaluate(()=>meso.G.empieza());await llega(0);await delay(600);for(const i of [1,2]){await toca('.guiaT [data-guia=sigue]');await llega(i);await delay(700)}
   await toca('#strip .mini');await p.waitForFunction(()=>meso.G.hecho,{timeout:7000});await delay(1500);assert.equal(await p.evaluate(()=>document.getElementById('app').scrollTop+scrollY),0,de+': la página se movió para enseñar algo');let v=await ve();assert(v.every(x=>x>.95),`${de}: la tarjeta tapa la ficha de la que habla ${v}`)

@@ -35,7 +35,7 @@ const cam = new OrthographicCamera()
 
 export function retrato(R, E, { px = 128, variante = 0 } = {}) {
   const partes = E.partes.filter((p) => p.v === variante),
-    p = partes[Math.min(1, partes.length - 1)],
+    p = partes.find((p) => p.l === 1) ?? partes[partes.length - 1],
     esc = new Scene(),
     tira = []
   let radio = 1,
@@ -47,7 +47,7 @@ export function retrato(R, E, { px = 128, variante = 0 } = {}) {
     o.frustumCulled = false
     esc.add(o)
     tira.push(m)
-    q.g.computeBoundingBox()
+    if (!q.g.boundingBox) q.g.computeBoundingBox()
   }
   if (p.madera) {
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: V_MAD, fragmentShader: F_MAD, side: FrontSide, blending: NoBlending, uniforms: p.madera.uniforms }),
@@ -55,7 +55,7 @@ export function retrato(R, E, { px = 128, variante = 0 } = {}) {
     o.frustumCulled = false
     esc.add(o)
     tira.push(m)
-    p.madera.g.computeBoundingBox()
+    if (!p.madera.g.boundingBox) p.madera.g.computeBoundingBox()
   }
   if (p.solido) {
     const m = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: V_SOL, fragmentShader: F_SOL, side: DoubleSide, blending: NoBlending, uniforms: p.solido.uniforms }),
@@ -63,7 +63,7 @@ export function retrato(R, E, { px = 128, variante = 0 } = {}) {
     o.frustumCulled = false
     esc.add(o)
     tira.push(m)
-    p.solido.g.computeBoundingBox()
+    if (!p.solido.g.boundingBox) p.solido.g.computeBoundingBox()
   }
   // Cubo que contiene la planta desde cualquier ángulo.
   const b = [p.follaje, p.madera, p.solido].filter(Boolean).map((q) => q.g.boundingBox),
@@ -108,7 +108,7 @@ export function retrato(R, E, { px = 128, variante = 0 } = {}) {
 const plano = new PlaneGeometry(2, 2)
 // Una carta por árbol. El ángulo se decide en el vértice y los retratos vecinos se mezclan por trama.
 export function lejanos(E, ret, tope, tramo) {
-  const uniforms = { foto: { value: ret.t.textures[0] }, fotoN: { value: ret.t.textures[1] }, medida: { value: new Vector2(ret.radio, ret.cy) }, tramo: { value: new Vector4(...tramo) }, cal: { value: new Vector4(...(E.sp.lejos || [1, 1, 1, 0.37])) },
+  const uniforms = { foto: { value: ret.t.textures[0] }, fotoN: { value: ret.t.textures[1] }, medida: { value: new Vector2(ret.radio, ret.cy) }, tramo: { value: new Vector4(...tramo) }, solo: { value: new Vector2(-1, 1) }, cal: { value: new Vector4(...(E.sp.lejos || [1, 1, 1, 0.37])) },
     // Un tronco corto bajo un penacho recibe sol: no va a la sombra de una copa.
     alSol: { value: E.sp.roseta && E.sp.tronco ? 1 : 0 }, temporada: E.temporada }
   const m = new MeshLambertMaterial({ alphaToCoverage: true, side: DoubleSide })
@@ -120,7 +120,7 @@ export function lejanos(E, ret, tope, tramo) {
       [
         '#include <common>',
         `#include <common>
-attribute vec4 ind;uniform vec2 medida;uniform vec4 tramo;uniform vec3 ojo;uniform float lupa;varying vec3 vPl,vEj;varying vec2 vPs;varying vec2 vOct;varying float vFun;varying vec4 vInd;varying mat3 vGiro;`,
+attribute vec4 ind;uniform vec2 medida,solo;uniform vec4 tramo;uniform vec3 ojo;uniform float lupa;varying vec3 vPl,vEj;varying vec2 vPs;varying vec2 vOct;varying float vFun;varying vec4 vInd;varying mat3 vGiro;`,
       ],
       ['#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);'],
       [
@@ -128,7 +128,7 @@ attribute vec4 ind;uniform vec2 medida;uniform vec4 tramo;uniform vec3 ojo;unifo
         `mat4 mI=modelMatrix*instanceMatrix;float eI=length(mI[1].xyz);vec3 oI=mI[3].xyz;vec3 cI=oI+vec3(0.,medida.y*eI,0.);vec3 ve=normalize(ojo-cI);ve.y=max(ve.y,.03);ve=normalize(ve);
  vec3 rI=normalize(cross(vec3(0.,1.,0.),ve)),uI=cross(ve,rI);vec3 pI=(rI*position.x+uI*position.y)*medida.x;vPs=position.xy;
  mat3 gI=mat3(mI[0].xyz/eI,mI[1].xyz/eI,mI[2].xyz/eI);vGiro=gI;vPl=transpose(gI)*pI/medida.x;vec3 dO=transpose(gI)*ve;vEj=dO;dO/=abs(dO.x)+dO.y+abs(dO.z);vOct=vec2(dO.x+dO.z,dO.x-dO.z)*.5+.5;
- float dI=distance(oI,ojo)*lupa/eI;vFun=smoothstep(tramo.x,mix(tramo.x,tramo.y,.5),dI);vInd=ind;vec3 transformed=transpose(gI)*(pI+vec3(0.,medida.y,0.))+transpose(gI)*ve*medida.x*.35;`,
+ float dI=distance(oI,ojo)*lupa/eI;if(ind.z==solo.x)dI*=solo.y;vFun=smoothstep(tramo.x,mix(tramo.x,tramo.y,.5),dI);vInd=ind;vec3 transformed=transpose(gI)*(pI+vec3(0.,medida.y,0.))+transpose(gI)*ve*medida.x*.35;`,
       ],
     ],
     [

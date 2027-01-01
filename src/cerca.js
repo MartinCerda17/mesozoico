@@ -138,5 +138,7 @@ export function cerca({canvas,motor,valle,audio,nota,vuelve,alElegir=()=>{}}){
   if((tic+=dt)>.22){tic=0;audio.update(!g.lab&&env.rain,env.night,g.motion[1])}
  }
  return {elige,inspecciona,act,cuadro,cierraClima,suelta,get d(){return d},get lab(){return g.lab},get listo(){return !!g.motion[1]},get taller(){return g.taller},guardados:()=>saved,
+  // El valle va a cambiar de periodo: se le regresan las plantas antes de que las suelte.
+  devuelve:()=>g.devuelve(),
   duerme(x){g.duerme=x;if(x){suelta();cierraClima();document.body.classList.remove('rain')}}}
 }

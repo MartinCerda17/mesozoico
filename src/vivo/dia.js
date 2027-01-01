@@ -65,9 +65,14 @@ export function dia(S, R, { era = 1, sombra = 2048, neblina = [90, 420], reflejo
     lista = true
   }
   // La caja de sombra abarca lo que se ve. Se mueve por texeles completos para que no tiemble.
-  function sigue(centro, radio) {
+  // alterna: si casi no se ha movido, la sombra se vuelve a dibujar un cuadro sí y otro no. Nadie lo nota y cuesta la mitad.
+  const fue = new Vector3()
+  let va = 0
+  function sigue(centro, radio, alterna = false) {
     const paso = 1.22,
       q = Math.pow(paso, Math.ceil(Math.log(max(6, radio)) / Math.log(paso)))
+    if (alterna && q === lado && (va ^= 1) && centro.distanceToSquared(fue) < q * q * 0.0004) return
+    fue.copy(centro)
     if (q !== lado) {
       lado = q
       const c = sol.shadow.camera

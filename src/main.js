@@ -81,7 +81,7 @@ async function baja(region,id){
   v.classList.add('sale');viaje++
   setTimeout(()=>{v.hidden=true;raiz.classList.remove('llega')},calma?0:1400)
   if(id&&selected(id)?.era===n){await new Promise(r=>setTimeout(r,calma?0:650));await ve(id)}
-  else if(!calma)V.cam.vuela({...o,d:35,az:o.az+.16,inc:V.cam.haciaArriba(35,.08)},8)
+  else if(!calma)V.cam.vuela({...o,d:35,az:o.az+.16,...V.cam.haciaArriba(.08)},8)
  }finally{for(const m of manos)m.inert=false}
  return true
 }
@@ -190,6 +190,7 @@ function limpia(){const on=body.classList.toggle('clean');$('return').hidden=!on
 // Lo que el valle avisa hacia afuera.
 let espera=null
 function deValle(que,x){
+ if(que==='cierra')return C?.devuelve()
  if(M)marca()
  if(que==='ficha'){if(!M?.tour)audio.calla();if(x){G?.noInvita();audio.toca(x.tipo==='planta'?2:1);if(x.tipo==='dino')estado.d=selected(x.id)}}
  // En el recorrido se queda con cada animal hasta que termina la voz o da tiempo de leer.
@@ -238,14 +239,17 @@ canvas.addEventListener('pointermove',e=>{
  t.style.cssText='display:block;left:'+Math.min(e.clientX+16,innerWidth-200)+'px;top:'+(e.clientY-42)+'px';t.innerHTML='<span class="dotTag">'+n+'</span>'
 })
 canvas.addEventListener('pointerleave',()=>$('tag').style.display='none')
-let last=0,alterno=0,tic=0
+let last=0,tic=0,sinTarjeta=false
 function loop(ms){
+ if(sinTarjeta)return
  requestAnimationFrame(loop)
+ // Una pantalla de 120 o 144 cuadros pide el doble de trabajo y aquí no se nota: con sesenta se ve igual de suave.
+ if(ms-last<9.5)return
  const dt=Math.min((ms-last)/1000,.185)
  if(S.abierto||G?.hoja||document.hidden){last=ms;return}
  if(modo==='cerca'){last=ms;return C.cuadro(dt)}
- // Si nadie toca nada por un minuto, dibuja la mitad de los cuadros y ahorra batería.
- if(V.cam.ocio>60&&!M.tour&&(alterno^=1))return
+ // Si nadie toca nada, baja a treinta cuadros y ahorra batería.
+ if(V.reposa()&&!M.tour&&ms-last<28)return
  last=ms;V.anima(dt);M.cuadro(dt)
  if((tic+=dt)>.25){tic=0;audio.update(false,body.classList.contains('night'),ms/1000)}
 }
@@ -302,12 +306,13 @@ function boot(){
  try{mot=motor(canvas)}catch(e){
   console.error(e);$('viaje').innerHTML='<strong>Mesozoico</strong><p>Para recorrer el valle, abre esta página en un navegador con WebGL 2 y aceleración gráfica.</p>'+ext('Volver al museo',museum);return
  }
- V=valle({...mot,lienzo:canvas,nivel:nivelDeEquipo(mot.R.getContext()),calma,avisa:deValle,alTocar:(x,y)=>{if(!S.abierto&&M.listo)M.toca(x,y)}})
+ V=valle({...mot,lienzo:canvas,nivel:nivelDeEquipo(mot.R.getContext()),calma,avisa:deValle,alTocar:(x,y)=>{if(!S.abierto&&M.listo){M.para();M.toca(x,y)}}})
  M=mirador({V,lienzo:canvas,nota,avisa:deValle,escucha:audio.boton,ocupado:()=>!!G&&(G.capas>0||G.invitando)})
  S=salon({estado:()=>estado,guardados:()=>C?.guardados()||[],alAbrir(){G?.noInvita();M.para();cabeza();marca()},alCerrar(){cabeza();last=performance.now();marca()}})
  $('app').insertAdjacentHTML('beforeend','<button id="return" hidden class="glass back" data-go="hide">'+I(ArrowLeft,16)+'Ver controles</button>')
  // Si el equipo reinicia la tarjeta de video, lo que se pintó en ella se pierde. La dirección guarda el lugar: se vuelve a cargar.
- canvas.addEventListener('webglcontextrestored',()=>location.reload())
+ // Mientras, no se dibuja: las mallas ya no tienen copia en la memoria.
+ canvas.addEventListener('webglcontextlost',()=>{sinTarjeta=true});canvas.addEventListener('webglcontextrestored',()=>location.reload())
  preparaGuia();cabeza();V.mide();new ResizeObserver(()=>{if(modo==='valle'){V.mide();M.encuadra()}}).observe(canvas)
  const directo=pedido()[0];sitio().then(visible).then(()=>{setTimeout(audio.saluda,700,'saludo','mesozoico');if(!directo)G.invita(7200)}).catch(e=>{console.error(e);$('viaje').innerHTML='<strong>Mesozoico</strong><p>No se pudo preparar el valle. Revisa tu conexión y vuelve a abrir la página.</p>'+ext('Volver al museo',museum)})
  requestAnimationFrame(loop)

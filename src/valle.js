@@ -22,16 +22,20 @@ import {ritmo} from './vivo/ritmo.js'
 const {min,max,hypot,exp,sin,round,PI}=Math,clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,ss=T.MathUtils.smoothstep
 // Lo que cambia según el equipo: 0 celular, 1 equipo modesto, 2 computadora.
 const CALIDAD=[
- {px:256,retrato:80,sombra:1024,lejana:1024,hierba:.34,arbol:.78,suelo:512,variantes:1,alcance:62,aniso:2,muestras:4},
- {px:384,retrato:128,sombra:1536,lejana:2048,hierba:.65,arbol:1,suelo:1024,variantes:2,alcance:90,aniso:4,muestras:4},
- {px:512,retrato:160,sombra:2048,lejana:2048,hierba:1,arbol:1,suelo:1024,variantes:2,alcance:120,aniso:4,muestras:4}]
+ {px:256,cupo:10,retrato:80,sombra:1024,lejana:1024,hierba:.34,arbol:.78,suelo:512,variantes:1,alcance:62,aniso:2,muestras:4},
+ {px:384,cupo:20,retrato:128,sombra:1536,lejana:2048,hierba:.65,arbol:1,suelo:1024,variantes:2,alcance:90,aniso:4,muestras:4},
+ {px:512,cupo:32,retrato:160,sombra:2048,lejana:2048,hierba:1,arbol:1,suelo:1024,variantes:2,alcance:120,aniso:4,muestras:4}]
 const LADO=500
 // La luna sale baja, a un lado del valle: cabe en la misma mirada que el agua y los animales.
 const LUNA=[-.45,.32,.5],AZ_LUNA=Math.atan2(.45,-.5)
 // Color promedio de una planta, para pintarla en el suelo cuando está muy lejos.
 const medio=sp=>{const c=(sp.hoja?.col||['#3a5a28','#7a9a45']).map(x=>new T.Color(x)),l=c.length;return [0,1,2].map(i=>c.reduce((s,x)=>s+x.toArray()[i],0)/l*.82)}
 const azar=(x,z)=>{const s=sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s)}
-const respira=()=>new Promise(r=>setTimeout(r))
+// Cede el paso cada 40 ms, no en cada pieza: con muchas pausas seguidas, el navegador hace esperar 4 ms en cada una.
+let plazo=0
+const respira=async()=>{if(performance.now()<plazo)return;await(globalThis.scheduler?.yield?scheduler.yield():new Promise(r=>setTimeout(r)));plazo=performance.now()+40}
+// Las pruebas que revisan vértices piden que no se suelten: ?mallas
+const GUARDA=/[?&]mallas\b/.test(location.search)
 export const plantaDe=id=>ANTIGUAS[id]||ESPECIES[id]
 export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()=>{}}){
  const q=CALIDAD[nivel],S=new T.Scene(),D=dia(S,R,{sombra:q.sombra})
@@ -52,12 +56,12 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   }
   return sal
  }
- const cam=paseo(lienzo,suelta,{limite:150,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?[...(W.troncos.get((x>>3)*4096+(z>>3))||[]),...cuerpos(x,z)]:[]})
+ const cam=paseo(lienzo,suelta,{limite:150,orilla:LADO/2-14,copas:38,cerca:4.5,lejos:215,fov:38,quieta:calma,alTocar,alMover:x=>avisa('camara',x),estorbos:(x,z)=>W?[...(W.troncos.get((x>>3)*4096+(z>>3))||[]),...cuerpos(x,z)]:[]})
  const F=new T.Frustum(),PV=new T.Matrix4(),E=new T.Sphere(),som=new T.Vector3(),cen=new T.Vector3(),v3=new T.Vector3()
  const ve=(x,y,z,r)=>{E.center.set(x,y,z);E.radius=r;return F.intersectsSphere(E)}
  function cierra(){
   if(!W)return
-  W.noche.libera();W.C.forEach(x=>x.libera());W.vida.libera();W.M.forEach(m=>m.libera());W.B.libera();S.remove(W.G.malla,W.A);W.G.libera();W.A.userData.libera();W.suelos.forEach(x=>x.libera());W=null
+  avisa('cierra');W.noche.libera();W.C.forEach(x=>x.libera());W.vida.libera();W.M.forEach(m=>m.libera());W.B.libera();S.remove(W.G.malla,W.A);W.G.libera();W.A.userData.libera();W.suelos.forEach(x=>x.libera());W=null
  }
  // Construye un valle por pasos cortos: la página nunca se queda congelada.
  async function abre(era,progreso=()=>{}){
@@ -72,6 +76,8 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    for(const [n,o] of v.suelos){N.suelos.push(suelo(R,n,o,q.suelo));await da()}
    hora=v.hora;D.pon({hora,azimut:v.azimut,era:v.cielo??era,agua:0,dorado:0,relleno:1.2,luna:LUNA});noc=clima.noche.value;S.fog.near=v.neblina[0];S.fog.far=v.neblina[1]
    N.G=terreno(R,{lado:LADO,semilla:v.semilla,ondula:v.ondula,borde:44,vega:26,rios:v.rios,lagos:v.lagos,claros:v.claros,verdor:v.verdor,tintes:v.regiones.map(z=>({x:z.x,z:z.z,r:z.r,c:z.tinte,seca:z.seca})),veredas:senderos(v)},{suelos:N.suelos,malla:nivel?256:192,mapa:512})
+   // El terreno ya tiene su copia de los suelos. La vista de cerca solo usa el primero y el tercero.
+   N.suelos[1].libera();N.suelos[3].libera()
    S.add(N.G.malla);N.A=agua(N.G,D);S.add(N.A);N.noche=noche(S,N.G,{luciernagas:v.luciernagas?[180,380,680][nivel]:0,neblina:nivel?2:1});
    // El suelo verde de entonces: helechos bajos, licopodios y musgo. Todavía no había praderas de pasto.
    {const c=[.3,.6,1][nivel],H=v.tapiz||{},comun={pie:['#2c3a18','#3a4b20'],punta:['#55803a','#86a04a'],seco:['#7d6238','#9a7d49'],...H};
@@ -80,7 +86,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
      cesped(S,N.G,{ancho:20,n:11500*c,hojas:12,tramos:2,radio:.1,hoja:.0062,talla:[.025,.07],ralo:.5,comba:.9,semilla:25,...comun,punta:['#6d8a3a','#93a04c']})]}
    await da()
    nitidez.lejos=nivel>1?clamp(devicePixelRatio||1,1,1.5):1
-   N.B=bosque(S,R,{px:q.retrato})
+   N.B=bosque(S,R,{px:q.retrato,alista:o=>foto.prepara(o,cam.C,S)})
    const receta=v.flora.map(e=>({...e,n:round(e.n*(e.bajo?q.hierba:q.arbol))}))
    const sitios=reparte(N.G,receta,{sem:v.semilla,libre:(x,z,e)=>{
     const zona=region(v,x,z).id,ralo=e.ralo?.[zona]
@@ -91,7 +97,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    for(const e of receta){
     const l=sitios.get(e.id),sp=plantaDe(e.id);if(!l.length){await da();continue}
     if(e.agua)for(const p of l)p.y=.03
-    const E=especie(R,sp,{px:e.bajo?max(192,q.px/2):q.px,corte:q.px,variantes:q.variantes})
+    const E=especie(R,sp,{px:e.bajo?max(192,q.px/2):q.px,corte:q.px,variantes:q.variantes,luego:true,ligera:!GUARDA})
     const g=N.B.siembra(E,l,e.bajo?{lejos:false,alcance:q.alcance,celda:14}:{foto:sp.alto>20&&nivel?1.4:sp.alto>7?1:sp.alto>3?.7:.45});g.id=e.id;N.especies.set(e.id,g)
     if(sp.tronco&&!sp.leno)for(const p of l){const k=(p.x>>3)*4096+(p.z>>3);for(const [i,j] of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const c=k+i*4096+j;N.troncos.has(c)||N.troncos.set(c,[]);N.troncos.get(c).push({x:p.x,z:p.z,r:(sp.tronco.radio||.2)*p.talla*1.3})}}
     await da()
@@ -103,7 +109,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    for(const [i,m] of v.manadas.entries()){await manada(S,N.G,m,selected(m.id),N.G.veredas[i],{aniso:q.aniso,estorbos:(x,z)=>N.troncos.get((x>>3)*4096+(z>>3))||[]}).then(x=>N.M.push(x),e=>{falta=e;console.warn('No llegó la manada de '+m.id,e)});await da()}
    if(!N.M.length)throw falta
    claro(N,N.M.find(m=>m.d.id===v.llega));W=N;N.vida=vida({W:N,avisa,camara:{distancia:o=>hypot(o.x-cam.actual.x,o.z-cam.actual.z)+cam.actual.d*.4}});cam.pon({...v.inicio,inc:0,alza:0})
-   aire.ojo.value.copy(cam.C.position);prepara(.016);await R.compileAsync(S,cam.C);if(mio!==turno)throw 'otro'
+   aire.ojo.value.copy(cam.C.position);prepara(.016);await foto.prepara(S,cam.C);if(mio!==turno)throw 'otro'
    progreso(1);veloM=0;velo=1;avisa('listo',era)
   }catch(e){
    if(W!==N){N.noche?.libera();N.C?.forEach(x=>x.libera());N.M.forEach(m=>m.libera());N.B?.libera();for(const o of[N.G?.malla,N.A])if(o)S.remove(o);N.G?.libera();N.A?.userData.libera();N.suelos.forEach(x=>x.libera())}
@@ -120,14 +126,16 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   for(const m of W.M)m.actualiza(pausa?0:dt,C.position,ve,{atento})
   // Las copas que tapan lo elegido se abren; de lejos el bosque queda entero y se cierra poco a poco.
   let foco={x:a.x,y:0,z:a.z,r:0,dt}
-  if(sel?.tipo==='dino'&&a.d<60)foco={x:sel.q.x,y:sel.q.y+sel.q.alto*.5,z:sel.q.z,r:sel.q.L*.42,dt}
-  else if(sel?.tipo==='planta'&&a.d<75)foco={x:sel.x,y:sel.y+sel.alto*.55,z:sel.z,r:min(3,sel.radio*.6),dt,g:sel.g,i:sel.i}
+  if(sel?.tipo==='dino'&&a.d<60)foco={x:sel.q.x,y:sel.q.y+sel.q.alto*.5,z:sel.q.z,r:sel.q.L*.42,dt,pie:sel.q.y+sel.q.alto*.3}
+  else if(sel?.tipo==='planta'&&a.d<130)foco={x:sel.x,y:sel.y+sel.alto*.5,z:sel.z,r:clamp(max(sel.ancho*.9,sel.alto*.3),.1,12),dt,g:sel.g,i:sel.i,pie:sel.y+sel.alto*(mix(.24,.06,ss(sel.alto,.5,2.5))-.12*ss(sel.alto,4,12))}
   // Al entrar entre los árboles, las copas entre la cámara y el lugar que se mira también se abren.
   else if(!pie&&a.d<86*holga())foco={x:a.x,y:max(0,W.G.altura(a.x,a.z))+1.4,z:a.z,r:clamp(a.d/holga()*.17,2.2,9),dt}
+  // La versión de muy cerca de cada planta se arma por partes, entre un cuadro y otro, cuando alguien se acerca.
+  {const p=!pie&&sel?.tipo==='planta'?sel:null;W.B.cuida(dt,{ms:cam.volando?2.5:5,cupo:q.cupo,quieto:!cam.volando&&cam.ocio>.3,urge:p?.g,cual:p?.i,lejos:p?hypot(C.position.x-p.x,C.position.y-p.y,C.position.z-p.z)/p.talla:0})}
   W.B.reparte(C,som,foco)
   v3.set(0,0,-1).applyQuaternion(C.quaternion);for(const c of W.C)c.sigue(C.position,v3,pie?null:a,pie?1:1-ss(a.d,c.hasta*.7,c.hasta))
-  if(pie){v3.set(0,0,-1).applyQuaternion(C.quaternion);cen.set(C.position.x+v3.x*22,0,C.position.z+v3.z*22);D.sigue(cen,34)}
-  else{cen.set(a.x,0,a.z);D.sigue(cen,clamp(a.d*.82,18,150))}
+  if(pie){v3.set(0,0,-1).applyQuaternion(C.quaternion);cen.set(C.position.x+v3.x*22,0,C.position.z+v3.z*22);D.sigue(cen,34,true)}
+  else{cen.set(a.x,0,a.z);D.sigue(cen,clamp(a.d*.82,18,150),true)}
  }
  // Si el equipo no alcanza, baja la resolución antes que la fluidez, y al final aligera el bosque.
  const rit=ritmo(min(devicePixelRatio||1,[1.25,1.3,1.5][nivel]),r=>{aire.lupa.value=r.ligero?1.6:1;mide()})
@@ -135,10 +143,12 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   const w=lienzo.clientWidth,h=lienzo.clientHeight;if(!w||!h)return
   R.setPixelRatio(rit.pr);R.setSize(w,h,false);cam.mide(w,h)
  }
+ // Sin nadie moviendo nada, el valle se dibuja a treinta cuadros: los animales van despacio y se ahorra la mitad.
+ const reposa=()=>cam.ocio>12&&!cam.volando&&velo===veloM
  function anima(dt){
   if(!W)return false
   // En reposo se dibuja a la mitad a propósito: eso no cuenta como lentitud.
-  if(velo<.5&&cam.ocio<60)rit.cuadro(dt)
+  if(velo<.5&&!reposa())rit.cuadro(dt)
   const h=min(dt,.05);if(!pausa){t+=h;aire.tiempo.value=t}
   velo+=(veloM-velo)*(1-exp(-dt*(veloM?7:2.2)));if(Math.abs(velo-veloM)<.004)velo=veloM
   // El clima es de los dos escenarios: al volver de la vista de cerca, el valle pone otra vez el suyo.
@@ -170,7 +180,7 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   if(mej&&(!piso||mej.t<s+mej.q.L))return {tipo:'dino',id:mej.q.d.id,q:mej.q,p:mej.p}
   const b=W.B.toca(ry,piso,{chicas:cam.actual.d<70||cam.modo==='pie',vale:g=>g.id!=='roca'&&g.id!=='arenisca'&&g.id!=='leno'})
   // La misma forma puede ser otra planta según la región: la ficha sale del lugar donde crece.
-  const f=b&&cual(W.era,b.g.id,region(W.v,b.x,b.z).id);if(f)return {tipo:'planta',...b,id:f.id}
+  const f=b&&cual(W.era,b.g.id,region(W.v,b.x,b.z).id);if(f)return {tipo:'planta',...b,ancho:b.g.ancho*b.g.t[b.i],id:f.id}
   return piso?{tipo:'suelo',x:piso.x,z:piso.z}:null
  }
  // El animal elegido se cambia por su modelo completo cuando la cámara ya llegó. Solo en computadora y sin ahorro de datos.
@@ -189,8 +199,26 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
   sel=o;if(!o){cam.suelta();return}
   if(o.tipo==='dino')detalla(o.q)
   if(!vuela)return
-  if(o.tipo==='dino'){const z=o.q,d=(z.L*1.34+4.8)*holga();cam.vuela({x:z.x,z:z.z,obj:z,d,alza:z.alto*.50,inc:-.10,az:lado(z),cerca:max(3,z.L*.5)},2.6);cam.sigue(z)}
-  else{const d=max(2.5,o.alto*(1.75+.3*ss(o.alto,4,14))+o.radio*.55+.5)*(1+(holga()-1)*.5);cam.vuela({x:o.x,z:o.z,d,alza:o.alto*.47,inc:o.alto>5?-.12:.04,cerca:min(4.5,max(1.3,o.alto*.7))},2.4)}
+  if(o.tipo==='dino'){const z=o.q,d=(z.L*1.34+4.8)*holga();cam.vuela({x:z.x,z:z.z,obj:z,d,alza:z.alto*.50,inc:cam.aNivel(d,.17),az:lado(z),cerca:max(3,z.L*.5)},2.6);cam.sigue(z)}
+  else{
+   // De pie, en el celular, lo que manda es lo ancho de la copa.
+   const d=max(max(1.6,o.alto*(1.72+.34*ss(o.alto,4,14))+o.radio*.5+.35)*(1+(holga()-1)*.58),o.ancho*1.8/(.69*cam.C.aspect))
+   cam.vuela({x:o.x,z:o.z,d,alza:o.alto*.5,inc:cam.aNivel(d,mix(mix(.5,.33,ss(o.alto,.12,.5)),.13,ss(o.alto,.6,9))),cerca:clamp(o.alto*.8,.55,4.5),az:mira(o,d)},2.4)
+  }
+ }
+ // Se busca un ángulo sin troncos gruesos ni copas en medio, del lado al que le da el sol y cerca del que ya se tenía.
+ function mira(o,d){
+  const a0=cam.actual.az,sol=Math.atan2(D.dir.x,D.dir.z);let mej=a0,k=1e9
+  for(let i=0;i<12;i++){
+   const az=a0+(i%2?1:-1)*Math.ceil(i/2)*.42,sa=sin(az),cz=Math.cos(az);let pena=Math.ceil(i/2)*.35+1.8*ss(Math.abs(Math.atan2(sin(az-sol),Math.cos(az-sol))),1.3,2.7)
+   for(const g of W.especies.values())if(g.alto>1.5)for(let j=0;j<g.n;j++){
+    if(g===o.g&&j===o.i)continue
+    const dx=g.x[j]-o.x,dz=g.z[j]-o.z,u=dx*sa+dz*cz;if(u<.4||u>d)continue
+    if(Math.abs(dx*cz-dz*sa)<g.radio*g.t[j]*.55+.4)pena+=.3
+   }
+   if(pena<k){k=pena;mej=az}
+  }
+  return mej
  }
  // La manada protagonista empieza en el mejor claro de su sendero: con sol y sin copas encima. Después camina libre.
  function claro(N,m){
@@ -224,20 +252,21 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
  // El paisaje de una región, a la altura de los árboles. Es el mismo encuadre de la foto con la que se llega desde el mapa.
  function asoma(id){
   const r=W?.v.regiones.find(r=>r.id===id);if(!r)return null
-  const o={x:r.x,z:r.z,d:42,az:r.mira,inc:cam.haciaArriba(42,.1),alza:0,fija:0};sel=null;cam.suelta();cam.pon(o);return o
+  const o={x:r.x,z:r.z,d:42,az:r.mira,inc:cam.aNivel(42,.275),cie:.1,alza:0,fija:0};sel=null;cam.suelta();cam.pon(o);return o
  }
  // Se mira al animal de tres cuartos y de frente, por el costado más cercano a la cámara.
  function lado(z){const a=cam.actual.az,dif=x=>Math.abs(Math.atan2(sin(x-a),Math.cos(x-a))),p=z.rumbo+PI/2+.98,q=z.rumbo+PI/2-.98;return dif(p)<dif(q)?p:q}
  // Dos animales en la misma toma: la cámara se pone de lado y los sigue juntos.
  function pareja(a,b){
   sel=null;cam.suelta();const D=hypot(a.x-b.x,a.z-b.z),L=max(a.L,b.L),g=Math.atan2(b.x-a.x,b.z-a.z)+PI/2,gira=x=>Math.abs(Math.atan2(sin(x-cam.actual.az),Math.cos(x-cam.actual.az))),az=gira(g)<gira(g+PI)?g:g+PI
-  const o={get x(){return(a.x+b.x)/2},get z(){return(a.z+b.z)/2}};cam.vuela({x:o.x,z:o.z,obj:o,d:max(9,(D+L*1.3)*1.45)*holga(),alza:max(a.alto,b.alto)*.4,inc:.05,az,cerca:max(4,L*.6)},3);cam.sigue(o)
+  const o={get x(){return(a.x+b.x)/2},get z(){return(a.z+b.z)/2}};cam.vuela({x:o.x,z:o.z,obj:o,d:max(9,(D+L*1.3)*1.45)*holga(),alza:max(a.alto,b.alto)*.4,inc:.04,az,cerca:max(4,L*.6)},3);cam.sigue(o)
  }
  // Mirar al cielo: desde la orilla más abierta, hacia donde sale la luna. A pie, solo se levanta la cabeza.
+ // Viendo al cielo no hay suelo de donde agarrar: arrastrar mira alrededor.
  function cielo(){
   if(cam.modo==='pie'){cam.voltea(AZ_LUNA,.36);return}
   const a=cam.actual,l=W.v.mirador||W.v.lagos[0],d=(l.r||14)*1.25+12
-  sel=null;cam.suelta();cam.vuela({x:l.x,z:l.z,d,az:AZ_LUNA+(l.gira||0),inc:cam.haciaArriba(d,.55),cerca:8},hypot(a.x-l.x,a.z-l.z)>40?3.4:2.6)
+  sel=null;cam.suelta();cam.vuela({x:l.x,z:l.z,d,az:AZ_LUNA+(l.gira||0),...cam.haciaArriba(.55),alza:.76,fija:1,cerca:8},hypot(a.x-l.x,a.z-l.z)>40?3.4:2.6)
  }
  // De noche cae una estrella fugaz de vez en cuando, cerca de donde se mira. Con movimiento reducido no hay.
  let fug=4;const fz=D.bov.u.fugaz.value
@@ -251,6 +280,11 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
  // En una pantalla angosta cabe menos a lo ancho: la cámara se aleja para que se vea completo.
  const holga=()=>{const k=cam.C.aspect;return k<1?1+(1-k)*.95:1}
  const busca=id=>W?.M.find(m=>m.d.id===id)
+ // «Verlo de cerca» usa las plantas de la región con todo su detalle: las que falten se arman antes de entrar, sin congelar la página.
+ async function afina(id){
+  const w=W,r=w?.v.manadas.find(m=>m.id===id)?.region
+  for(const e of w?.v.flora||[]){const E=(!e.en||e.en.includes(r))&&w.especies.get(e.id)?.E;if(E?.falta)for(const _ of E.afina()){await respira();if(W!==w)return}}
+ }
  // Un ejemplar de la planta: el más cercano a donde se mira y con espacio para verlo, o uno al azar lejos de «lejosDe».
  function ejemplar(id,lejosDe){
   const f=FLORA[id];if(!f||!W)return null
@@ -263,6 +297,8 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
     if(lejosDe){if(hypot(x-lejosDe.x,z-lejosDe.z)<20)continue;d=Math.random()}
     else{
      d=hypot(x-a.x,z-a.z)+Math.abs(s.t[i]-1)*40+(W.G.claro(x,z)>.2||W.G.vereda(x,z)<9?0:26)
+     // Entre árboles pegados tampoco se distinguiría: mejor una con aire alrededor.
+     if(s.alto>2.5){const R=s.radio*s.t[i]*1.5+2;for(const o of W.especies.values())if(o.alto>2.5)for(let j=0;j<o.n;j++)if((o!==s||j!==i)&&Math.abs(o.x[j]-x)<R&&Math.abs(o.z[j]-z)<R)d+=7}
      // Junto a un animal grande no se vería la planta.
      for(const m of W.M)for(const q of m.ind)if(hypot(x-q.x,z-q.z)<q.L*.8+3)d+=70
     }
@@ -270,11 +306,11 @@ export function valle({R,foto,lienzo,nivel=2,calma=false,avisa=()=>{},alTocar=()
    }
    if(g)break
   }
-  return g&&{tipo:'planta',id,g,i:m,x:g.x[m],y:g.y[m],z:g.z[m],talla:g.t[m],alto:g.alto*g.t[m],radio:g.radio*g.t[m]}
+  return g&&{tipo:'planta',id,g,i:m,x:g.x[m],y:g.y[m],z:g.z[m],talla:g.t[m],alto:g.alto*g.t[m],radio:g.radio*g.t[m],ancho:g.ancho*g.t[m]}
  }
  function pantalla(x,y,z){v3.set(x,y,z).project(cam.C);return {x:(v3.x+1)/2*lienzo.clientWidth,y:(1-v3.y)/2*lienzo.clientHeight,fr:v3.z<1,ve:v3.z<1&&Math.abs(v3.x)<1.02&&Math.abs(v3.y)<1.02}}
- return {S,cam,D,cielo,pareja,get vida(){return W?.vida},set tranquilo(x){tranquilo=x},abre,cierra,anima,mide,toca,elige,llegada,asoma,busca,ejemplar,pantalla,nivel,
-  get mundo(){return W},get sel(){return sel},get era(){return W?.era},
+ return {S,cam,D,cielo,pareja,get vida(){return W?.vida},set tranquilo(x){tranquilo=x},abre,cierra,anima,mide,toca,elige,llegada,asoma,busca,afina,ejemplar,pantalla,nivel,
+  get mundo(){return W},get sel(){return sel},get era(){return W?.era},reposa,
   region(){return W?region(W.v,cam.actual.x,cam.actual.z):null},
   get pausa(){return pausa},set pausa(x){pausa=x},
   async hora(h,dorado=0){hora=h;if(!W)return;veloM=1;await new Promise(r=>setTimeout(r,calma?0:420));D.pon({hora:h,dorado});noc=clima.noche.value;sombra(W);veloM=0},

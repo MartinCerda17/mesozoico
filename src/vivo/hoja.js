@@ -1,4 +1,4 @@
-import { CLASE, DORADO, PI, RAD, TAU, abs, coloca, cos, exp, floor, funde, hypot, limita, max, mezcla, min, pow, rampa, round, sign, sin, suave, tono, unidad } from './base.js'
+import { CLASE, DORADO, Malla, PI, RAD, TAU, abs, coloca, cos, exp, floor, funde, hypot, limita, max, mezcla, min, pow, rampa, round, sign, sin, suave, tono, unidad } from './base.js'
 
 // Hojas y pétalos. Crecen hacia +Y, miran hacia +Z y miden «largo» sin contar el pecíolo.
 //
@@ -308,7 +308,12 @@ function dibujaHoja(M, h, r, op = {}) {
 }
 
 // Ramita dentro del cuadro x ∈ [-.5, .5], y ∈ [0, 1]: lo que se hornea en una carta del follaje.
-export function ramita(M, sp, r, { desnuda = false, extra } = {}) {
+// moldes: cuántas hojas distintas se dibujan. Las demás son copias giradas y de otra talla: en una carta chica no se distingue
+// y una ramita de treinta hojas se hace en la quinta parte del tiempo.
+const guardados = new WeakMap()
+// Ya horneada la especie, sus moldes no se vuelven a usar.
+export const sueltaMoldes = (sp) => guardados.delete(sp)
+export function ramita(M, sp, r, { desnuda = false, extra, moldes = 0, fino = sp.ramita.fino ?? ((sp.ramita.hojas ?? 12) > 60 ? 0.5 : 0.7) } = {}) {
   const q = sp.ramita,
     n = q.hojas ?? 12,
     madera = q.madera || '#6a5a41',
@@ -358,6 +363,11 @@ export function ramita(M, sp, r, { desnuda = false, extra } = {}) {
   if (extra) extra(M, soportes, r)
   if (desnuda) return M
   const total = soportes.reduce((s, x) => s + x[1], 0)
+  let L = null
+  if (moldes) {
+    if (!guardados.has(sp)) guardados.set(sp, {})
+    L = guardados.get(sp)[fino] ??= Array.from({ length: moldes }, () => { const m = new Malla(); hoja(m, sp.hoja, r, { fino }); return m })
+  }
   for (const [donde, l, ang] of soportes) {
     const m = max(2, round((n * l) / total))
     for (let i = 0; i < m; i++) {
@@ -368,7 +378,9 @@ export function ramita(M, sp, r, { desnuda = false, extra } = {}) {
         const fin = i === m - 1 && q.filo !== 'opuesta',
           a = ang + (fin ? 0 : s * mezcla(q.angulo ?? 62, 30, t * t) * RAD) + (r() - 0.5) * 0.45,
           k = (q.talla ?? 0.3) * mezcla(1, 0.72, t) * (0.85 + 0.3 * r())
-        M.con(coloca([p[0], p[1], p[2] + (r() - 0.3) * 0.03], [sin(a), cos(a), (r() - 0.25) * (q.fondo ?? 0.7)], (r() - 0.5) * (q.tuerce ?? 0.9), k / sp.hoja.largo), () => hoja(M, sp.hoja, r, { fino: q.fino ?? (n > 60 ? 0.5 : 0.7) }))
+        const lugar = coloca([p[0], p[1], p[2] + (r() - 0.3) * 0.03], [sin(a), cos(a), (r() - 0.25) * (q.fondo ?? 0.7)], (r() - 0.5) * (q.tuerce ?? 0.9), k / sp.hoja.largo)
+        if (L) M.pega(L[floor(r() * L.length)], lugar)
+        else M.con(lugar, () => hoja(M, sp.hoja, r, { fino }))
       }
     }
   }

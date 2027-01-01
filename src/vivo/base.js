@@ -105,6 +105,8 @@ export class Malla {
       { pos, nor, uv, col, dat, ver, idx } = this,
       P = o.pos,
       N = o.nor
+    // Por aquí pasan cientos de miles de vértices al abrir: la matriz se lee una vez y no en cada uno.
+    const [e0, e1, e2, , e4, e5, e6, , e8, e9, e10, , e12, e13, e14] = e
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i],
         y = P[i + 1],
@@ -112,11 +114,11 @@ export class Malla {
         a = N[i],
         b = N[i + 1],
         c = N[i + 2],
-        p = e[0] * a + e[4] * b + e[8] * c,
-        q = e[1] * a + e[5] * b + e[9] * c,
-        r = e[2] * a + e[6] * b + e[10] * c,
+        p = e0 * a + e4 * b + e8 * c,
+        q = e1 * a + e5 * b + e9 * c,
+        r = e2 * a + e6 * b + e10 * c,
         l = 1 / (sqrt(p * p + q * q + r * r) || 1)
-      pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14])
+      pos.push(e0 * x + e4 * y + e8 * z + e12, e1 * x + e5 * y + e9 * z + e13, e2 * x + e6 * y + e10 * z + e14)
       nor.push(p * l, q * l, r * l)
     }
     for (let i = 0; i < o.uv.length; i++) uv.push(o.uv[i])

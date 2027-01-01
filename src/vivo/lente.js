@@ -44,7 +44,11 @@ export function lente(R){
  let w=0,h=0
  function talla(){const s=u.res.value;R.getDrawingBufferSize(s);if(s.x===w&&s.y===h)return;w=s.x;h=s.y;rt.setSize(w,h);ao.setSize(max2(w/2),max2(h/2));bl.forEach((b,i)=>b.setSize(max2(w/2**(i+1)),max2(h/2**(i+1))));up.forEach((b,i)=>b.setSize(max2(w/2**(i+1)),max2(h/2**(i+1))))}
  const max2=x=>Math.max(2,Math.floor(x))
- return {u,mAO,pinta(escena,camara,{abre=1,oclusion=1}={}){
+ return {u,mAO,
+ // Compila antes de mostrar. Debe ser con el mismo destino en el que se pinta: si no, se preparan programas que nadie usa
+ // y los buenos se compilan de golpe, a la vista de todos. que: lo nuevo; donde: la escena con sus luces.
+ prepara(que,camara,donde=que){R.setRenderTarget(rt);try{return R.compileAsync(que,camara,donde)}finally{R.setRenderTarget(null)}},
+ pinta(escena,camara,{abre=1,oclusion=1}={}){
   talla();cam.near.value=camara.near;cam.far.value=camara.far;const tn=Math.tan(camara.fov*Math.PI/360)/camara.zoom;cam.tan.value.set(tn*camara.aspect,tn);u.abre.value=abre
   R.setRenderTarget(rt);R.render(escena,camara)
   if(oclusion){mAO.uniforms.px.value.set(1/w,1/h);pasa(mAO,ao)}else{R.setRenderTarget(ao);R.setClearColor(0xffffff,1);R.clear();R.setClearColor(0,1)}

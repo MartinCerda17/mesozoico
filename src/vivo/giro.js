@@ -7,7 +7,7 @@ export function giro(g, cam, iconos) {
   const para = () => { p = null; cam.empuja(0, 0); g.classList.remove('activo') }, k = (v) => Math.max(-1, Math.min(1, v / 42))
   function norte() {
     if (cam.modo === 'pie') return cam.voltea(0, 0.03)
-    cam.vuela({ x: cam.actual.x, z: cam.actual.z, d: cam.actual.d, az: 0, inc: 0 }, 1.4)
+    cam.endereza()
   }
   g.addEventListener('pointerdown', (e) => {
     if (e.button) return
